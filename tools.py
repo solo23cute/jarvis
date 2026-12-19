@@ -630,6 +630,17 @@ def export_build(project):
     return f"Built {archive}"
 
 
+def open_in_editor(project):
+    """Open a project folder in VS Code, so you can see and edit the files Jarvis writes."""
+    base = _project_dir(project)
+    code = shutil.which("code")
+    if not code:
+        return ("VS Code's 'code' command was not found. In VS Code, press Ctrl+Shift+P, then choose "
+                "'Shell Command: Install code command in PATH', and try again.")
+    subprocess.Popen([code, str(base)])
+    return f"Opened {base.name} in VS Code."
+
+
 # ---------------------------------------------------------------- registry
 
 TOOLS = {
@@ -653,6 +664,7 @@ TOOLS = {
     "design_level": design_level,
     "make_web_game": make_web_game,
     "export_build": export_build,
+    "open_in_editor": open_in_editor,
 }
 
 

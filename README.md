@@ -225,7 +225,15 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 - **Not built here:** the `.exe` and APK need a Windows PC and an Android build setup. The scripts are
   ready to run, but I could not build or test them in this environment.
 
-## 16. Without Ollama
+## 16. Working in VS Code
+
+- Say "open sky-runner in VS Code". Jarvis opens the project folder. Code it writes shows up in VS Code as it's created.
+- VS Code needs its `code` command on your PATH. In VS Code, press Ctrl+Shift+P and choose
+  "Shell Command: Install code command in PATH".
+- To compile `llama-cpp-python`, install the **Visual Studio** C++ workload ("Desktop development with C++").
+  VS Code alone is not a compiler.
+
+## 17. Without Ollama
 
 Jarvis's chat brain now runs without Ollama. It loads the model file directly through `llama-cpp-python`:
 - `python get_model.py` downloads Qwen2.5-Coder 7B (free, about 4.7 GB) into `~/jarvis_models`.
