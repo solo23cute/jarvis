@@ -10,6 +10,11 @@ WORKSPACE = Path(os.environ.get("JARVIS_WORKSPACE", Path.home() / "jarvis_projec
 # then run:  ollama pull qwen2.5-coder:7b
 OLLAMA_URL = os.environ.get("JARVIS_OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("JARVIS_MODEL", "qwen2.5-coder:7b")
+# Chat brain: "auto" tries Ollama, then falls back to the built-in model file (no Ollama needed).
+# Set "llamacpp" to skip Ollama entirely, or "ollama" to use Ollama only.
+LLM_BACKEND = os.environ.get("JARVIS_LLM", "auto")
+LLAMA_MODEL_PATH = Path(os.environ.get("JARVIS_GGUF", Path.home() / "jarvis_models" / "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf")).expanduser()
+LLAMA_CTX = int(os.environ.get("JARVIS_CTX", "4096"))
 
 # Wake word. Jarvis listens for this word before it starts a conversation.
 WAKE_WORD = os.environ.get("JARVIS_WAKE", "jarvis").lower()

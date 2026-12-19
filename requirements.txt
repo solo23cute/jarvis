@@ -1,5 +1,8 @@
 # Everything here is free and open source.
 # Core
+# Chat brain without Ollama: llama-cpp-python runs the model file (needs a C++ compiler on some systems)
+llama-cpp-python
+huggingface_hub
 pyttsx3
 SpeechRecognition
 vosk

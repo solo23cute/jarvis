@@ -4,7 +4,7 @@ import re
 import urllib.error
 import urllib.request
 
-from config import OLLAMA_MODEL, OLLAMA_URL
+from config import LLAMA_CTX, LLAMA_MODEL_PATH, LLM_BACKEND, OLLAMA_MODEL, OLLAMA_URL
 from tools import tool_help
 
 PERSONA = """You are Jarvis: a witty, warm, and highly skilled senior software engineer, game designer,
@@ -46,7 +46,7 @@ class BrainOffline(Exception):
     pass
 
 
-def chat(messages):
+def _chat_ollama(messages):
     """Send the message list to Ollama and return the text of the reply."""
     payload = json.dumps({
         "model": OLLAMA_MODEL,
@@ -86,3 +86,36 @@ def parse_reply(text):
     if not isinstance(obj.get("args"), dict):
         obj["args"] = {}
     return obj
+
+
+_llama = None  # the loaded model, kept between messages
+
+
+def _chat_llamacpp(messages):
+    """Run the model file directly with llama-cpp-python. No Ollama or other app needed."""
+    global _llama
+    try:
+        from llama_cpp import Llama
+    except ImportError as exc:
+        raise BrainOffline("The built-in model needs llama-cpp-python. Run: pip install llama-cpp-python") from exc
+    if not LLAMA_MODEL_PATH.exists():
+        raise BrainOffline(f"No model file at {LLAMA_MODEL_PATH}. Run: python get_model.py")
+    if _llama is None:
+        _llama = Llama(model_path=str(LLAMA_MODEL_PATH), n_ctx=LLAMA_CTX, verbose=False)
+    result = _llama.create_chat_completion(messages=messages, temperature=0.3, max_tokens=1024,
+                                           response_format={"type": "json_object"})
+    return result["choices"][0]["message"]["content"]
+
+
+def chat(messages):
+    """Get a reply from the chat brain: Ollama, the built-in model file, or both in auto mode."""
+    if LLM_BACKEND == "llamacpp":
+        return _chat_llamacpp(messages)
+    if LLM_BACKEND == "ollama":
+        return _chat_ollama(messages)
+    try:
+        return _chat_ollama(messages)
+    except BrainOffline:
+        if not LLAMA_MODEL_PATH.exists():
+            raise
+        return _chat_llamacpp(messages)

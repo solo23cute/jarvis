@@ -6,7 +6,7 @@
 git clone https://github.com/solo23cute/jarvis.git
 cd jarvis
 pip install -r requirements.txt
-ollama pull qwen2.5-coder:7b
+python get_model.py          # downloads the chat model once (about 4.7 GB)
 python main.py --check
 ```
 No GitHub clone? Use the green **Code > Download ZIP** button, unzip it, and run the same commands.
@@ -224,3 +224,15 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   your PC's Jarvis web app full screen. You need Tailscale for HTTPS between your phone and PC.
 - **Not built here:** the `.exe` and APK need a Windows PC and an Android build setup. The scripts are
   ready to run, but I could not build or test them in this environment.
+
+## 16. Without Ollama
+
+Jarvis's chat brain now runs without Ollama. It loads the model file directly through `llama-cpp-python`:
+- `python get_model.py` downloads Qwen2.5-Coder 7B (free, about 4.7 GB) into `~/jarvis_models`.
+- `pip install -r requirements.txt` installs `llama-cpp-python`. On Windows, install Visual Studio Build Tools
+  (C++ workload) if the install needs compiling. On Mac, install Xcode command line tools.
+- `JARVIS_LLM=auto` (default) tries Ollama first, then uses the model file. `JARVIS_LLM=llamacpp` skips Ollama.
+
+**Still needs a vision model (Ollama):** the screen helper (`jarvis_vision.py`) and the desktop agent
+(`desktop_agent.py`) need a model that can see images. Without Ollama, those two features are off for now.
+Voice, chat, coding, games, graphics, the phone app, and the Windows and Android builds all work without Ollama.

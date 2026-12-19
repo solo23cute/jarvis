@@ -1,6 +1,5 @@
 """One conversation turn. Shared by the PC console (main.py) and the phone server (server.py)."""
 from brain import PERSONA, BrainOffline, chat, parse_reply
-from config import OLLAMA_MODEL
 from tools import run_tool
 
 MAX_STEPS = 5  # how many tool calls one request may chain together
@@ -16,8 +15,8 @@ def run_turn(user_text, history, emit):
         try:
             raw = chat([{"role": "system", "content": PERSONA}] + history[-30:])
         except BrainOffline:
-            emit("say", "My local brain is not running. Start Ollama, then pull a model with "
-                 f"ollama pull {OLLAMA_MODEL}, and try again.")
+            emit("say", "My local brain is not running. Run python get_model.py to download it, "
+                 "then try again.")
             return
         history.append({"role": "assistant", "content": raw})
         reply = parse_reply(raw)
