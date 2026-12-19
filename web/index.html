@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101420">
+<title>Jarvis</title>
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png">
+<style>
+body{margin:0;background:#101420;color:#e8eef9;font-family:system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:14px;border-bottom:1px solid #1f2a40;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+header button{background:#1b2538;color:#e8eef9;border:1px solid #2a3850;border-radius:10px;padding:8px 12px;font-size:14px}
+#games{display:none;padding:10px 14px;border-bottom:1px solid #1f2a40;max-height:40vh;overflow-y:auto}
+.row{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #1b2538}
+.row b{flex:1}
+.row a{color:#7cb7ff;text-decoration:none;padding:6px 10px;border:1px solid #2a3850;border-radius:8px}
+#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;line-height:1.4;white-space:pre-wrap}
+.you{align-self:flex-end;background:#2a4a7a}
+.jarvis{align-self:flex-start;background:#1b2538}
+.tool{align-self:flex-start;font-size:12px;color:#8fa3c4;font-family:monospace;white-space:pre-wrap;max-width:95%}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid #1f2a40;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+input{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:1px solid #2a3850;background:#0c1220;color:inherit}
+form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background:#3b82f6;color:#fff}
+#mic.on{background:#e11d48}
+#mic:disabled{background:#333}
+</style></head><body>
+<header><span>Jarvis</span><div><button id="driveBtn">Drive PC</button> <button id="gamesBtn">My games</button></div></header>
+<div id="games"></div>
+<div id="drive" style="display:none;padding:10px 14px;border-bottom:1px solid #1f2a40">
+  <div style="display:flex;gap:8px;margin-bottom:8px">
+    <input id="taskIn" placeholder="What should Jarvis do on your PC?" style="flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;border:1px solid #2a3850;background:#0c1220;color:inherit">
+    <button id="taskGo" style="padding:0 14px;border-radius:10px;border:0;background:#3b82f6;color:#fff">Start</button>
+    <button id="taskStop" style="padding:0 14px;border-radius:10px;border:0;background:#e11d48;color:#fff">Stop</button>
+  </div>
+  <div id="taskLog" style="font-family:monospace;font-size:12px;color:#8fa3c4;max-height:30vh;overflow-y:auto;white-space:pre-wrap"></div>
+  <p style="font-size:12px;color:#8fa3c4">Risky steps (sending, deleting, paying) are approved on the PC, not here.</p>
+</div>
+<div id="log"></div>
+<form id="f">
+  <button type="button" id="mic" title="Talk">&#127897;</button>
+  <input id="t" autocomplete="off" placeholder="Ask Jarvis...">
+  <button>Send</button>
+</form>
+<script>
+const params = new URLSearchParams(location.search);
+if (params.get("token")) localStorage.setItem("jarvisToken", params.get("token"));
+let token = localStorage.getItem("jarvisToken") || "";
+if (!token) {  // first run on a phone or the Android app: ask once for the token shown on the PC
+  token = (prompt("Paste your Jarvis token (shown on your PC):") || "").trim();
+  if (token) localStorage.setItem("jarvisToken", token);
+}
+const log = document.getElementById("log");
+const games = document.getElementById("games");
+
+function add(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  const voice = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang) && /female|Samantha|Zira|Google US English/i.test(v.name));
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+async function send(text) {
+  add("you", text);
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Jarvis-Token": token },
+      body: JSON.stringify({ text })
+    });
+    if (r.status === 401) { add("jarvis", "Not authorised. Open the link printed on your PC to add your token."); return; }
+    const data = await r.json();
+    for (const ev of data.events) {
+      if (ev.kind === "say") { add("jarvis", ev.text); speak(ev.text); }
+      else add("tool", ev.text.slice(0, 400));
+    }
+  } catch (err) {
+    add("jarvis", "Can't reach your PC right now. Is the Jarvis server running?");
+  }
+}
+
+document.getElementById("f").onsubmit = e => {
+  e.preventDefault();
+  const t = document.getElementById("t");
+  const v = t.value.trim();
+  if (!v) return;
+  t.value = "";
+  send(v);
+};
+
+async function loadGames() {
+  games.innerHTML = "";
+  const r = await fetch("/api/projects", { headers: { "X-Jarvis-Token": token } });
+  if (!r.ok) { games.textContent = "Not authorised."; return; }
+  const items = await r.json();
+  if (!items.length) { games.textContent = "No projects yet. Ask Jarvis to start one."; return; }
+  for (const p of items) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = document.createElement("b");
+    name.textContent = p.name;
+    row.appendChild(name);
+    if (p.play) {
+      const play = document.createElement("a");
+      play.href = "/play/" + encodeURIComponent(p.name) + "/?token=" + encodeURIComponent(token);
+      play.target = "_blank";
+      play.textContent = "Play";
+      row.appendChild(play);
+    }
+    const dl = document.createElement("a");
+    dl.href = "/download/" + encodeURIComponent(p.name) + ".zip?token=" + encodeURIComponent(token);
+    dl.textContent = "Download";
+    row.appendChild(dl);
+    games.appendChild(row);
+  }
+}
+
+document.getElementById("gamesBtn").onclick = () => {
+  const open = games.style.display !== "block";
+  games.style.display = open ? "block" : "none";
+  if (open) loadGames();
+};
+
+let drivePoll = null;
+async function refreshTask() {
+  const r = await fetch("/api/task", { headers: { "X-Jarvis-Token": token } });
+  if (!r.ok) return;
+  const data = await r.json();
+  const logEl = document.getElementById("taskLog");
+  logEl.textContent = data.log.join("\n") || "No task yet.";
+  logEl.scrollTop = logEl.scrollHeight;
+}
+async function sendTask(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis-Token": token }, body: JSON.stringify(body || {}) });
+  return r.ok ? r.json() : { error: "Request failed (" + r.status + ")" };
+}
+document.getElementById("driveBtn").onclick = () => {
+  const open = document.getElementById("drive").style.display !== "block";
+  document.getElementById("drive").style.display = open ? "block" : "none";
+  clearInterval(drivePoll);
+  if (open) { refreshTask(); drivePoll = setInterval(refreshTask, 2000); }
+};
+document.getElementById("taskGo").onclick = async () => {
+  const input = document.getElementById("taskIn");
+  const text = input.value.trim();
+  if (!text) return;
+  const res = await sendTask("/api/task", { text });
+  if (res.started) input.value = "";
+  else if (res.error) document.getElementById("taskLog").textContent = res.error;
+  else document.getElementById("taskLog").textContent = "A task is already running. Stop it first.";
+  refreshTask();
+};
+document.getElementById("taskStop").onclick = async () => { await sendTask("/api/task/stop"); refreshTask(); };
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = document.getElementById("mic");
+if (!SR) {
+  mic.disabled = true;
+  mic.title = "Voice needs Chrome or Safari over HTTPS";
+} else {
+  const rec = new SR();
+  rec.lang = "en-US";
+  rec.interimResults = false;
+  rec.onresult = e => send(e.results[0][0].transcript);
+  rec.onend = () => mic.classList.remove("on");
+  mic.onclick = () => { mic.classList.add("on"); rec.start(); };
+}
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js");
+add("jarvis", "Hi, I'm Jarvis. Type, or tap the mic to talk.");
+</script></body></html>

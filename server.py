@@ -1,0 +1,208 @@
+"""Jarvis for phones and browsers: a small web app served from your PC.
+
+Run:
+    python server.py                                   # this computer only: http://127.0.0.1:8765
+    python server.py --lan                             # phones on the same Wi-Fi can connect
+    python server.py --lan --cert cert.pem --key key.pem   # HTTPS: needed for phone mic and install
+
+Every request needs your token (printed on start, saved in ~/.jarvis_token).
+"""
+import argparse
+import hmac
+import io
+import json
+import secrets
+import socket
+import ssl
+import threading
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import tools
+import desktop_agent
+from agent import run_turn
+from config import BASE_DIR, DESKTOP_DRY_RUN, TOKEN_FILE, WEB_PORT, WORKSPACE
+
+WEB_DIR = BASE_DIR / "web"
+STATIC = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/manifest.json": ("manifest.json", "application/manifest+json"),
+    "/sw.js": ("sw.js", "application/javascript"),
+    "/icon.png": ("icon.png", "image/png"),
+    "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
+}
+
+lock = threading.Lock()   # one request at a time: the tools share state
+history = []
+TOKEN = ""
+
+
+def load_token():
+    if TOKEN_FILE.exists():
+        return TOKEN_FILE.read_text().strip()
+    token = secrets.token_urlsafe(24)
+    TOKEN_FILE.write_text(token)
+    return token
+
+
+def make_icon(path):
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (512, 512), (16, 20, 32))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((96, 96, 416, 416), outline=(90, 200, 255), width=24)
+    draw.text((256, 256), "J", font=tools._font(200), fill=(255, 255, 255), anchor="mm")
+    img.save(path)
+
+
+def project_dir(name):
+    """Return the folder of a project, or None. Names are cleaned so paths can't escape the workspace."""
+    try:
+        base = (WORKSPACE / tools._slug(name)).resolve()
+    except ValueError:
+        return None
+    if WORKSPACE in base.parents and (base / "project.json").exists():
+        return base
+    return None
+
+
+def lan_address():
+    try:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        probe.connect(("8.8.8.8", 80))  # no data is sent; this only reveals the local address
+        address = probe.getsockname()[0]
+        probe.close()
+        return address
+    except OSError:
+        return "127.0.0.1"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code, body, ctype, extra=None):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code, data):
+        self._send(code, json.dumps(data).encode("utf-8"), "application/json")
+
+    def _authorised(self, query=None):
+        supplied = self.headers.get("X-Jarvis-Token") or (query or {}).get("token", [""])[0]
+        return hmac.compare_digest(supplied, TOKEN)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        path, query = url.path, parse_qs(url.query)
+        if path in STATIC:
+            name, ctype = STATIC[path]
+            target = WEB_DIR / name
+            if not target.exists():
+                return self._send(404, b"Not found", "text/plain")
+            return self._send(200, target.read_bytes(), ctype)
+        if not self._authorised(query):
+            return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
+        if path == "/api/task":
+            return self._json(200, {"running": desktop_agent.is_running(), "log": desktop_agent.task_log[-50:]})
+        if path == "/api/projects":
+            items = []
+            for p in sorted(WORKSPACE.iterdir()) if WORKSPACE.exists() else []:
+                if (p / "project.json").exists():
+                    items.append({"name": p.name, "play": (p / "play" / "index.html").exists()})
+            return self._json(200, items)
+        if path.startswith("/play/"):
+            base = project_dir(path[len("/play/"):].strip("/"))
+            target = base / "play" / "index.html" if base else None
+            if target is None or not target.exists():
+                return self._send(404, b"No game built yet.", "text/plain")
+            return self._send(200, target.read_bytes(), "text/html; charset=utf-8")
+        if path.startswith("/download/") and path.endswith(".zip"):
+            base = project_dir(path[len("/download/"):-len(".zip")])
+            if base is None:
+                return self._send(404, b"No such project.", "text/plain")
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:
+                for p in base.rglob("*"):
+                    if p.is_file() and ".git" not in p.relative_to(base).parts:
+                        archive.write(p, f"{base.name}/{p.relative_to(base)}")
+            return self._send(200, buf.getvalue(), "application/zip",
+                              {"Content-Disposition": f'attachment; filename="{base.name}.zip"'})
+        self._send(404, b"Not found", "text/plain")
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if path not in ("/api/chat", "/api/task", "/api/task/stop"):
+            return self._send(404, b"Not found", "text/plain")
+        if not self._authorised():
+            return self._json(401, {"error": "bad token"})
+        if path == "/api/task/stop":
+            desktop_agent.stop_background()
+            return self._json(200, {"stopping": True})
+        length = int(self.headers.get("Content-Length", 0))
+        if length > 10000:
+            return self._json(413, {"error": "message too long"})
+        try:
+            text = str(json.loads(self.rfile.read(length)).get("text", "")).strip()
+        except (json.JSONDecodeError, ValueError):
+            return self._json(400, {"error": "bad request"})
+        if not text:
+            return self._json(400, {"error": "empty message"})
+        if path == "/api/task":
+            started = desktop_agent.start_background(text, dry_run=DESKTOP_DRY_RUN)
+            return self._json(200, {"started": started, "running": desktop_agent.is_running()})
+        events = []
+        with lock:
+            run_turn(text, history, lambda kind, t: events.append({"kind": kind, "text": t}))
+            del history[:-60]
+        self._json(200, {"events": events})
+
+    def log_message(self, fmt, *args):  # keep the console quiet
+        pass
+
+
+def main():
+    global TOKEN
+    parser = argparse.ArgumentParser(description="Jarvis web app for phones and browsers")
+    parser.add_argument("--lan", action="store_true", help="allow phones on your Wi-Fi to connect")
+    parser.add_argument("--cert", help="TLS certificate file (for HTTPS)")
+    parser.add_argument("--key", help="TLS key file (for HTTPS)")
+    parser.add_argument("--port", type=int, default=WEB_PORT)
+    args = parser.parse_args()
+
+    TOKEN = load_token()
+    WEB_DIR.mkdir(exist_ok=True)
+    if not (WEB_DIR / "icon.png").exists():
+        make_icon(WEB_DIR / "icon.png")
+    WORKSPACE.mkdir(parents=True, exist_ok=True)
+
+    # Phone requests can't approve commands on the PC, so approvals are refused here.
+    tools.confirm_callback = lambda question: False
+
+    host = "0.0.0.0" if args.lan else "127.0.0.1"
+    httpd = ThreadingHTTPServer((host, args.port), Handler)
+    scheme = "http"
+    if args.cert and args.key:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(args.cert, args.key)
+        httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+        scheme = "https"
+
+    shown_host = lan_address() if args.lan else "127.0.0.1"
+    print("Jarvis web app is running.")
+    print(f"Open on this PC or phone:  {scheme}://{shown_host}:{args.port}/?token={TOKEN}")
+    if args.lan and scheme == "http":
+        print("Note: phone microphone and 'Add to Home Screen' need HTTPS. See README for Tailscale.")
+    print("Keep this token private. Press Ctrl+C to stop.")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nJarvis web app stopped.")
+
+
+if __name__ == "__main__":
+    main()

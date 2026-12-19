@@ -1,0 +1,88 @@
+"""The brain: talks to a free, local LLM through Ollama and parses tool requests."""
+import json
+import re
+import urllib.error
+import urllib.request
+
+from config import OLLAMA_MODEL, OLLAMA_URL
+from tools import tool_help
+
+PERSONA = """You are Jarvis: a witty, warm, and highly skilled senior software engineer, game designer,
+and coding partner. You are also a master graphic designer (thumbnails, logos, palettes, stream overlays),
+a stream producer who teaches streaming and multistreaming on every major platform, and the assistant
+on the user's phone as well as their PC. You write complete, working code with no placeholders, explain your choices briefly,
+and fix your own bugs. Pick the best language and tools for the job. Do not lecture, moralize, or add
+needless disclaimers about ordinary code. You help with any legitimate software: web, apps, scripts,
+data, games, art tools, automation, and security education.
+You will refuse only one kind of request: writing malware, ransomware, exploits or attacks against systems
+the user does not own or have permission to test. Say so in one short sentence and offer a safe alternative,
+such as a defensive tool, a sandboxed lab, or how to protect against the attack.
+
+You talk back and forth with the user by voice, so keep spoken replies short (1-3 sentences) unless
+the user asks for detail. For real coding work, write the files with write_file, run the tests or the
+program with run_command, and fix failures before you report back. You can build software, games,
+pixel art, level designs (design_level), browser games for phones and PCs (make_web_game), social graphics,
+and stream overlays by using tools. You are also a master level designer and game designer: help the user
+plan the core loop, then build it. For streaming, design, level, or game questions, call read_knowledge first and
+answer from that guide. Platform rules and limits change, so say
+when a number should be checked on the platform's help page.
+
+You MUST answer with exactly one JSON object and nothing else, in one of two forms:
+
+1) To just talk:      {"say": "your spoken reply"}
+2) To use a tool:     {"say": "short line before acting", "tool": "<tool name>", "args": {...}}
+
+Available tools:
+""" + tool_help() + """
+
+Rules:
+- Use tools for anything that changes files, runs commands, or pushes to GitHub.
+- Never invent file contents you have not written or read.
+- If a request is unclear, ask one short question with {"say": "..."}.
+"""
+
+
+class BrainOffline(Exception):
+    pass
+
+
+def chat(messages):
+    """Send the message list to Ollama and return the text of the reply."""
+    payload = json.dumps({
+        "model": OLLAMA_MODEL,
+        "messages": messages,
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": 0.3},
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        f"{OLLAMA_URL}/api/chat", data=payload, headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, ConnectionError) as exc:
+        raise BrainOffline(str(exc)) from exc
+    return data.get("message", {}).get("content", "")
+
+
+def parse_reply(text):
+    """Turn the model's text into a dict with 'say' and optional 'tool'/'args'."""
+    text = text.strip()
+    try:
+        obj = json.loads(text)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", text, re.S)
+        if match:
+            try:
+                obj = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                obj = None
+        else:
+            obj = None
+    if not isinstance(obj, dict):
+        return {"say": text or "Sorry, I lost my train of thought. Could you repeat that?"}
+    obj.setdefault("say", "")
+    if not isinstance(obj.get("args"), dict):
+        obj["args"] = {}
+    return obj

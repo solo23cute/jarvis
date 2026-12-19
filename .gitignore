@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+dist/
+build/
+*.spec
+.venv/
+venv/
+graphics/
+overlays/
+play/
+levels/
+design/
+art/
+.jarvis_token
+.env

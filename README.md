@@ -1,0 +1,226 @@
+# Jarvis: free voice AI assistant and coding partner
+
+## Install from GitHub
+
+```
+git clone https://github.com/solo23cute/jarvis.git
+cd jarvis
+pip install -r requirements.txt
+ollama pull qwen2.5-coder:7b
+python main.py --check
+```
+No GitHub clone? Use the green **Code > Download ZIP** button, unzip it, and run the same commands.
+The repository is private until you make it public: sign in to GitHub first.
+
+
+Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
+level layouts, keeps multiple projects, pushes them to GitHub, and can merge projects into one app.
+
+**Everything runs for free.** The brain is a local model through [Ollama](https://ollama.com),
+voice is offline (Vosk for listening, Piper or pyttsx3 for speaking), and GitHub uses the free `gh` CLI.
+No API keys and no paid services.
+
+## 1. Install (about 15 minutes, once)
+
+1. **Python 3.10+** from python.org.
+2. **Ollama** from ollama.com, then download a coding model:
+   ```
+   ollama pull qwen2.5-coder:7b
+   ```
+   (Computers with little RAM can use `qwen2.5-coder:3b`. Set `JARVIS_MODEL` to change it.)
+3. **Git** from git-scm.com and the **GitHub CLI** from cli.github.com, then run `gh auth login`.
+4. Install Jarvis's Python packages:
+   ```
+   pip install -r requirements.txt
+   ```
+5. **Offline speech recognition (recommended):** download a small Vosk model from
+   alphacephei.com/vosk/models (for example `vosk-model-small-en-us-0.15`), unzip it, and set:
+   ```
+   export JARVIS_VOSK_MODEL=/path/to/vosk-model-small-en-us-0.15
+   ```
+   Without this, Jarvis uses Google's free recognizer, which needs internet.
+6. **Jarvis's voice (American female, free, offline):** `pip install piper-tts`, then run
+   ```
+   python setup_voice.py          # en_US-lessac-high, the high-quality US female voice
+   python setup_voice.py amy      # alternative: en_US-amy-medium, warmer
+   ```
+   This downloads the voice from Hugging Face to `~/jarvis_voices`. Jarvis uses it automatically. Without it,
+   Jarvis falls back to a built-in system voice. I could not verify community ratings for voices, so I chose
+   the highest-quality US female model from the Piper catalogue. Try both and keep the one you like best.
+
+## 2. Run
+
+```
+python main.py --check    # tests the brain, tools, and microphone setup
+python main.py            # voice mode: say "Jarvis, ..." to start talking
+python main.py --text     # typing mode (same brain and tools)
+```
+
+In voice mode, say **"Jarvis"** before a request. After that, you can keep talking for about
+45 seconds without repeating the wake word. Say **"goodbye"** to stop.
+Use headphones so Jarvis doesn't hear itself.
+
+## 3. What you can ask
+
+| Say this | What happens |
+|---|---|
+| "Start a new python project called tax-helper" | Creates a folder with a `project.json` and a README |
+| "Make a platformer game called sky-runner" | Creates a playable pygame starter |
+| "Write a function that sorts my inventory by price in sky-runner" | Writes the file |
+| "Make a level for sky-runner, 30 by 20, seed 7" | Saves a tile-map level as JSON and prints a preview |
+| "Make 4 pixel-art slimes for sky-runner" | Generates PNG sprites with Pillow |
+| "Commit sky-runner" | Creates a git repo and commits |
+| "Push sky-runner to GitHub, private" | Creates the GitHub repo and pushes (asks you first) |
+| "Combine sky-runner and tax-helper into one app called toolbox" | Builds `toolbox/app.py`, a launcher that runs each project |
+| "Run the tests in sky-runner" | Runs a shell command in the project (asks you first) |
+
+Jarvis asks for approval before running commands or pushing to GitHub. You can turn that off by
+setting `REQUIRE_COMMAND_APPROVAL = False` in `config.py`. Doing so is not recommended.
+
+## 4. Where things live
+
+All projects live in `~/jarvis_projects` (change with `JARVIS_WORKSPACE`). Jarvis can only
+read and write inside that folder.
+
+## 5. Turning projects into a real app
+
+`combine_projects` makes a launcher folder that contains each project as a module. To package it as
+a double-clickable program, use **PyInstaller** (free):
+```
+pip install pyinstaller
+pyinstaller --onefile ~/jarvis_projects/toolbox/app.py
+```
+
+## 6. Changing the wake word
+
+`export JARVIS_WAKE=<your word>` changes the wake word.
+
+## Files
+
+- `main.py`: the voice/typing loop and approval prompts
+- `brain.py`: talks to the local model and reads its JSON replies
+- `tools.py`: projects, files, commands, git, GitHub, game/level/art generators, and project combining
+- `voice.py`: free speech recognition and speech output
+- `config.py`: all settings, each can be set with an environment variable
+
+## Limits to know
+
+- Local models are smaller than Claude. They write good starter code, but complex work needs
+  more back-and-forth and review. Bigger models (for example `qwen2.5-coder:14b`) do better if your computer can run them.
+- Voice recognition accuracy depends on your microphone and the Vosk model size.
+- Generated art is procedural (random symmetric pixel sprites), not hand-painted.
+
+## 7. Phone app (mobile assistant)
+
+Jarvis runs on your PC and your phone talks to it through a web app. The phone app is installable
+(Add to Home Screen) and uses the same brain and tools as the PC.
+
+```
+python server.py            # this PC only
+python server.py --lan      # phones on the same Wi-Fi
+```
+
+Open the link Jarvis prints (it includes your private token). Then, in the browser on your phone:
+- **Type or tap the mic** to talk. Voice input uses the browser's built-in speech recognition.
+- **My games** lists your projects, with Play for browser games and Download for the project zip.
+- **Add to Home Screen** installs it like an app.
+
+Phone microphone and install need **HTTPS**. The free way is Tailscale (tailscale.com, free for personal use):
+install it on your PC and phone, sign in to both, run `tailscale cert` for a certificate, then run
+`python server.py --lan --cert <file>.crt --key <file>.key`. Keep the token private, because it controls Jarvis.
+Commands that need approval on the PC are refused from the phone for safety.
+
+## 8. Games and level design
+
+- **Design a level:** "Design a 30 by 20 top-down level called dungeon-1." Jarvis checks that the start can reach the exit.
+- **Build a browser game:** "Make a browser game from sky-runner." It plays on phones and PCs, with touch controls.
+- **Build a PC game:** "Make sky-runner a pygame game" creates a desktop program.
+- **Download:** "Export sky-runner" makes a zip on your PC. On your phone, use My games, then Download.
+- Guides Jarvis uses: `knowledge/level_design.md`, `knowledge/game_design.md`, `knowledge/streaming.md`, `knowledge/design.md`.
+
+## 9. Design and streaming
+
+Jarvis can make thumbnails and social graphics (`make_social_graphic`), logos (`make_logo`), colour
+palettes (`make_palette`), and 1920x1080 stream overlays for OBS (`make_stream_overlay`). Ask it to explain
+streaming, multistreaming, or design, and it will answer from its guides.
+
+## 10. Screen helper (see your screen and point)
+
+`jarvis_vision.py` lets Jarvis look at your screen, answer out loud, and point at what you mean with a
+blue marker. It runs entirely on your computer with free tools: a local vision model through Ollama
+(`JARVIS_VISION_MODEL`, default `qwen2.5vl:7b`), your offline voice setup from step 1, pynput for the hotkey,
+and a transparent tkinter window for the marker.
+
+```
+ollama pull qwen2.5vl:7b
+pip install -r requirements.txt
+python jarvis_vision.py            # hold Ctrl+Shift+Space and ask out loud
+python jarvis_vision.py --text     # type questions instead
+python jarvis_vision.py --once "where is the save button?"
+```
+
+Mac: allow Screen Recording and Accessibility for your terminal under System Settings > Privacy & Security.
+Change the hotkey with `JARVIS_SCREEN_HOTKEY`, for example `<cmd>+<shift>+<space>`.
+
+Limits: this version handles the main screen only. Pointing accuracy depends on the vision model, and small
+local models are less precise than the large cloud models, so expect the marker to land near the target.
+
+## 11. Cost and privacy
+
+Everything Jarvis needs is free, and nothing requires a paid account or API key. Two notes:
+- **Phone speech:** the phone web app uses the browser's built-in speech recognition. In Chrome and Safari,
+  that recognition may send audio to Google or Apple. Typing on the phone never leaves your network.
+- **Downloads:** Ollama models, Vosk models, and Piper voices are downloaded once and then run offline.
+  Tailscale (for HTTPS on your phone) is free for personal use.
+
+## 12. Desktop agent (talk to Jarvis and have it work on your computer)
+
+`desktop_agent.py` is Jarvis's version of a computer-use assistant. You say what you want, and Jarvis looks
+at your screen, takes one step at a time (click, type, press keys, scroll), asks before anything risky,
+and tells you what it's doing. It uses the same free local vision model as the screen helper.
+
+```
+python desktop_agent.py --dry-run "click the search box"   # shows the steps, touches nothing
+python desktop_agent.py "open notes and write a shopping list"
+python desktop_agent.py --text                              # type the task instead
+```
+
+Safety controls:
+- **Your mouse wins:** move the mouse and Jarvis pauses. Say "continue" or "stop".
+- **Esc** stops at any time (needs pynput, which is in requirements.txt).
+- **Corner stop:** slam the mouse into a screen corner (pyautogui failsafe).
+- **Confirmation:** Jarvis asks before sending, submitting, paying, deleting, or closing unsaved work.
+
+Limits: local vision models are slower than cloud ones, so each step can take several seconds, and they
+make mistakes. Start with `--dry-run`, then try simple tasks while you watch. Mac needs Screen Recording and
+Accessibility permission for your terminal. Tune speed with `JARVIS_AGENT_DELAY` and step limit with
+`JARVIS_AGENT_STEPS`.
+
+## 13. Drive your PC from your phone or by voice
+
+- **From the phone:** run `python server.py --lan`, open the link, then tap **Drive PC**. Type a task and
+  tap Start. The log updates live, and Stop ends the task at any time.
+- **By voice on the PC:** say "Jarvis, on my computer, <task>". Risky steps are confirmed by voice.
+- **Approvals stay on the PC.** Risky steps started from the phone are approved at the PC console. If nobody
+  is at the PC, they are declined. The phone can never approve a risky step.
+- **Dry run:** set `JARVIS_DESKTOP_DRY_RUN=1` to see phone-started steps without any mouse or keyboard action.
+
+## 14. Start Jarvis at login (optional)
+
+Nothing is installed until you run it yourself:
+```
+python service.py install      # adds Jarvis to Windows Startup, a macOS LaunchAgent, or a systemd user service
+python service.py status
+python service.py uninstall
+```
+Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC when it starts.
+
+## 15. Windows program and Android app
+
+- **Windows:** on a Windows PC, run `build_windows.bat`. It builds `dist\Jarvis.exe`, which runs the voice
+  assistant and the phone web app together. Run `python launcher.py` to try it without building.
+  Windows may ask to allow it through the firewall, which lets your phone connect.
+- **Android:** see `android/README.md`. It uses Bubblewrap (free, from Google) to build an APK. The app opens
+  your PC's Jarvis web app full screen. You need Tailscale for HTTPS between your phone and PC.
+- **Not built here:** the `.exe` and APK need a Windows PC and an Android build setup. The scripts are
+  ready to run, but I could not build or test them in this environment.

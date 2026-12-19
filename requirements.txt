@@ -1,0 +1,16 @@
+# Everything here is free and open source.
+# Core
+pyttsx3
+SpeechRecognition
+vosk
+pillow
+# Microphone input. Mac: brew install portaudio first. Windows: pip install pipwin && pipwin install pyaudio
+pyaudio
+# Used by the game template Jarvis generates
+pygame
+# Screen helper: global hotkey and screen capture (free). tkinter ships with Python from python.org.
+pynput
+pillow
+# Optional, for natural-sounding voices: pip install piper-tts
+# Desktop agent: moves the mouse and types for you (free). Run with --dry-run first.
+pyautogui
