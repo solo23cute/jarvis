@@ -210,7 +210,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.2 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.3 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -223,7 +223,9 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
       <button class="qb" id="ghSignOut">Sign out</button>
     </div>
     <div class="field"><label for="sGhClientId">Sign-in app Client ID (one-time setup)</label><input id="sGhClientId" placeholder="Client ID of a free GitHub OAuth App with Device Flow on" autocomplete="off"></div>
-    <p style="font-size:12px;color:var(--mute)">One-time setup: open github.com/settings/applications/new, make a free OAuth App (any name and callback URL), tick Enable Device Flow, then copy its Client ID here and tap Save. The Client ID is public, not a secret. After that, anyone can tap Sign in with GitHub and enter the short code on the GitHub page.</p>
+    <div class="rrow"><button class="qb" id="ghMakeApp">Open GitHub App page</button></div>
+    <p id="ghSteps" style="font-size:12px;color:var(--mute)"><b>Steps to make the sign-in app (one time):</b><br>1. Tap <b>Open GitHub App page</b> and sign in to GitHub.<br>2. Type any name. For Homepage URL and Authorization callback URL, type <b>https://github.com/solo23cute/jarvis</b>.<br>3. Tick <b>Enable Device Flow</b>, then tap <b>Register application</b>.<br>4. Copy the <b>Client ID</b> (not the client secret) and paste it in the box above.<br>5. Tap <b>Save</b>, then tap <b>Sign in with GitHub</b> and enter the short code at github.com/login/device.</p>
+    <p style="font-size:12px;color:var(--mute)">The Client ID is public, not a secret. After this one-time setup, anyone can tap Sign in with GitHub and enter the short code on the GitHub page.</p>
     <div class="field"><label for="sGhUser">GitHub username</label><input id="sGhUser" placeholder="Your GitHub username (for public repos)" autocomplete="off"></div>
     <div class="field"><label for="sGhToken">Personal token (optional, old way)</label><input id="sGhToken" type="password" placeholder="Only if you do not want to use Sign in with GitHub" autocomplete="off"></div>
     <h4>PC link (optional)</h4>
@@ -422,7 +424,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.2 (build 15)";
+let APP_VERSION = "Jarvis Mobile v4.3 (build 16)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -1271,6 +1273,15 @@ function ghOpenDevicePage() {
   try { if (P && P.openUrl) { P.openUrl(url); return; } } catch (e) {}
   try { window.open(url, "_blank"); } catch (e) {}
 }
+function ghOpenAppPage() {
+  const url = "https://github.com/settings/applications/new";
+  try { if (P && P.openUrl) { P.openUrl(url); return; } } catch (e) {}
+  try {
+    const w = window.open(url, "_blank");
+    if (w) return;
+  } catch (e) {}
+  add("jarvis", "Open this page in your browser to make the sign-in app: github.com/settings/applications/new", "calm");
+}
 function ghCopyCode() { const c = $("ghCode") ? $("ghCode").textContent : ""; if (!c) return; try { if (P && P.setClipboard) P.setClipboard(c); else if (navigator.clipboard) navigator.clipboard.writeText(c); } catch (e) {} }
 async function ghSignIn() {
   if (!window.JarvisGithub) { add("jarvis", "GitHub is not ready in this app.", "gentle"); return; }
@@ -1319,6 +1330,7 @@ function ghSignOut() {
 if ($("ghSignIn")) $("ghSignIn").onclick = () => ghSignIn();
 if ($("ghPanelSignIn")) $("ghPanelSignIn").onclick = () => ghSignIn();
 if ($("ghSignOut")) $("ghSignOut").onclick = () => ghSignOut();
+if ($("ghMakeApp")) $("ghMakeApp").onclick = () => ghOpenAppPage();
 if ($("ghDeviceOpen")) $("ghDeviceOpen").onclick = () => ghOpenDevicePage();
 if ($("ghDeviceCopy")) $("ghDeviceCopy").onclick = () => ghCopyCode();
 if ($("ghDeviceCancel")) $("ghDeviceCancel").onclick = () => { ghStopPoll(); ghDeviceShow(false); add("jarvis", "GitHub sign-in cancelled.", "calm"); };
