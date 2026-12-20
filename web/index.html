@@ -104,6 +104,11 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 #phoneRemoteStage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#070b12;min-height:120px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.4)}
 #phoneShot{display:block;width:100%;height:auto;cursor:crosshair;-webkit-user-drag:none;user-select:none}
 #phoneShotHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:13px;color:var(--mute);pointer-events:none}
+#ghDevice{display:none;position:fixed;inset:0;z-index:85;background:rgba(4,6,12,.78);align-items:center;justify-content:center;padding:18px}
+#ghDevice .cbox{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#ghDevice h3{margin:0 0 10px;font-size:18px}
+#ghDevice p{margin:0 0 12px;line-height:1.55;font-size:14px}
+#ghDevice .crow{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 /* ---- Roomier mobile layout (v3.8): clear spacing, larger tap targets, no squished rows ---- */
 header{flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;gap:12px;align-items:center}
 .brand{gap:12px;flex:1 1 auto}
@@ -205,15 +210,22 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.0 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.1 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
     <p style="font-size:12px;color:var(--mute)">These two numbers belong to Jarvis for calls inside the app and the PC link. They are given to you by themselves. Real phone lines need a paid phone service, so these numbers work with Jarvis, not with the normal phone network.</p>
     <h4>GitHub (no PC needed)</h4>
-    <p style="font-size:12px;color:var(--mute)">GitHub now works on the phone alone. Public repos open with no key. To push code, make repos or publish games without a PC, paste a free GitHub token from github.com > Settings > Developer settings > Personal access tokens. The token is saved on this phone only and is never sent to a PC.</p>
+    <p style="font-size:12px;color:var(--mute)">GitHub works on the phone alone. Public repos open with no key. Tap Sign in with GitHub to push code, make repos and publish games with no personal access token: you enter a short code at github.com/login/device once.</p>
+    <div class="row"><b>GitHub account</b><span id="ghSignState">Not signed in</span></div>
+    <div class="rrow">
+      <button class="qb" id="ghSignIn">Sign in with GitHub</button>
+      <button class="qb" id="ghSignOut">Sign out</button>
+    </div>
+    <div class="field"><label for="sGhClientId">Sign-in app Client ID (one-time setup)</label><input id="sGhClientId" placeholder="Client ID of a free GitHub OAuth App with Device Flow on" autocomplete="off"></div>
+    <p style="font-size:12px;color:var(--mute)">One-time setup: open github.com/settings/applications/new, make a free OAuth App (any name and callback URL), tick Enable Device Flow, then copy its Client ID here and tap Save. The Client ID is public, not a secret. After that, anyone can tap Sign in with GitHub and enter the short code on the GitHub page.</p>
     <div class="field"><label for="sGhUser">GitHub username</label><input id="sGhUser" placeholder="Your GitHub username (for public repos)" autocomplete="off"></div>
-    <div class="field"><label for="sGhToken">GitHub token (optional)</label><input id="sGhToken" type="password" placeholder="For push, new repo and publish without a PC" autocomplete="off"></div>
+    <div class="field"><label for="sGhToken">Personal token (optional, old way)</label><input id="sGhToken" type="password" placeholder="Only if you do not want to use Sign in with GitHub" autocomplete="off"></div>
     <h4>PC link (optional)</h4>
     <div class="field"><label for="sPc">PC address</label><input id="sPc" placeholder="http://192.168.1.20:8765/?token=..."></div>
     <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="pcFind">Find PC on Wi-Fi</button> <button class="act" id="resetMemory">Reset memory</button></div>
@@ -221,7 +233,11 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is for sending your work to your PC, PC projects and PC tasks. Far away from your PC? Install the free Tailscale app on your PC and phone, sign in on both, then paste your PC link with the PC's Tailscale address (100.x.x.x) here. You can then talk to Jarvis and control your PC from anywhere, even when your PC has no internet, because your phone's internet carries the chat and the phone's online brain can answer.</p>
   </div>
   <div class="panel" id="p-github">
-    <div id="ghStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">GitHub works on this phone alone. Type owner/repo and tap Show files for any public repo (no key). Add your GitHub username or a free token in Settings to list your own repos, push, create repos and publish.</div>
+    <div id="ghStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">GitHub works on this phone alone. Type owner/repo and tap Show files for any public repo (no key). Sign in with GitHub in Settings to list your repos, push, create repos and publish.</div>
+    <div class="row"><b>Account</b><span id="ghPanelState">Not signed in</span></div>
+    <div class="rrow" style="margin-top:0;margin-bottom:6px">
+      <button class="qb" id="ghPanelSignIn">Sign in with GitHub</button>
+    </div>
     <div class="rrow">
       <button class="qb" id="ghList">List my repos</button>
       <button class="qb" id="ghNew">New repo</button>
@@ -232,7 +248,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     </div>
     <div id="ghRepoList"></div>
     <div id="ghFilesList"></div>
-    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. Public repos need no PC and no key. Pushing, new repos and publish need your own free GitHub token saved on this phone in Settings.</p>
+    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. Public repos need no PC and no key. Pushing, new repos and publish need GitHub sign-in (tap Sign in with GitHub) or a personal token, saved on this phone in Settings.</p>
   </div>
   <div class="panel" id="p-games">
     <div style="font-size:12px;color:var(--mute);margin-bottom:4px">Make a game on this phone:</div>
@@ -394,6 +410,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <div id="player"><button id="playerClose">Close</button><div id="autoTag"></div><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
 <div id="call"><div class="ring">&#128222;</div><h2 id="callWho">Jarvis is calling</h2><p id="callText"></p><button id="callEnd">Hang up</button></div>
 <div id="consent"><div class="cbox"><h3 id="consentTitle">Allow this step?</h3><p id="consentText"></p><div class="crow"><button class="qb" id="consentNo">Cancel</button><button class="qb" id="consentAlways">Always allow</button><button class="act" id="consentYes">Allow once</button></div></div></div>
+<div id="ghDevice"><div class="cbox"><h3>Sign in to GitHub</h3><p>Open <b>github.com/login/device</b> in your browser, then type this code:</p><div id="ghCode" style="font-size:34px;letter-spacing:.08em;text-align:center;font-weight:700;margin:12px 0"></div><p id="ghDeviceMsg"></p><div class="crow"><button class="qb" id="ghDeviceOpen">Open GitHub page</button><button class="qb" id="ghDeviceCopy">Copy code</button><button class="qb" id="ghDeviceCancel">Cancel</button></div></div></div>
 <script src="gametemplates.js"></script>
 <script src="knowledge.js"></script>
 <script src="arcade-data.js"></script>
@@ -405,7 +422,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.0 (build 13)";
+let APP_VERSION = "Jarvis Mobile v4.1 (build 14)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -973,7 +990,7 @@ async function publishGame(name) {
   const g = core.loadLocalGames().find(x => x.name === name);
   if (!g) return;
   if (!window.JarvisGithub) { add("jarvis", "GitHub publish is not ready in this app."); return; }
-  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + g.name + " and upload \"" + g.title + "\". You need a free GitHub token in Settings > GitHub."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
+  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + g.name + " and upload \"" + g.title + "\". Sign in with GitHub in Settings > GitHub first."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
   add("jarvis", "Publishing '" + g.title + "' to GitHub...", "thinking");
   try {
     const url = await window.JarvisGithub.publish(g);
@@ -1132,7 +1149,7 @@ $("codePublish").onclick = async () => {
   stashCode();
   const proj = codeProject(), h = htmlOfProject(proj);
   if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first.", "gentle"); return; }
-  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create the repo jarvis-" + proj.name + " and upload \"" + proj.title + "\". You need a free GitHub token in Settings > GitHub."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
+  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create the repo jarvis-" + proj.name + " and upload \"" + proj.title + "\". Sign in with GitHub in Settings > GitHub first."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
   add("jarvis", "Publishing '" + proj.title + "' to GitHub...", "thinking");
   try {
     const url = await window.JarvisGithub.publish({ name: proj.name, title: proj.title, html: h.code });
@@ -1210,10 +1227,79 @@ function openRepoFile(full, path, code) {
   codeSel = { project: proj.name, file: path };
   if (openPanel !== "code") togglePanel("code"); else renderCode();
 }
+// GitHub sign-in with a short code on github.com/login/device (device flow, no personal token)
+let ghPollTimer = null;
+function ghSetSignedUi() {
+  const tok = lsGet("jarvisGhToken") || "", user = lsGet("jarvisGhUser") || "";
+  const txt = tok ? ("Signed in" + (user ? " as @" + user : "")) : "Not signed in";
+  const a = $("ghSignState"); if (a) a.textContent = txt;
+  const b = $("ghPanelState"); if (b) b.textContent = txt;
+  const out = $("ghSignOut"); if (out) out.style.display = tok ? "" : "none";
+  const pin = $("ghPanelSignIn"); if (pin) pin.style.display = tok ? "none" : "";
+}
+function ghDeviceShow(show) { const el = $("ghDevice"); if (el) el.style.display = show ? "flex" : "none"; }
+function ghStopPoll() { clearTimeout(ghPollTimer); ghPollTimer = null; lsDel("jarvisGhPollOn"); }
+function ghOpenDevicePage() {
+  const url = "https://github.com/login/device";
+  try { if (P && P.openUrl) { P.openUrl(url); return; } } catch (e) {}
+  try { window.open(url, "_blank"); } catch (e) {}
+}
+function ghCopyCode() { const c = $("ghCode") ? $("ghCode").textContent : ""; if (!c) return; try { if (P && P.setClipboard) P.setClipboard(c); else if (navigator.clipboard) navigator.clipboard.writeText(c); } catch (e) {} }
+async function ghSignIn() {
+  if (!window.JarvisGithub) { add("jarvis", "GitHub is not ready in this app.", "gentle"); return; }
+  const cidEl = $("sGhClientId"); if (cidEl && cidEl.value.trim()) lsSet("jarvisGhClientId", cidEl.value.trim());
+  ghStopPoll();
+  let start;
+  try { start = await window.JarvisGithub.signInStart(lsGet("jarvisGhClientId") || "", "repo"); }
+  catch (e) { add("jarvis", (e && e.message) ? e.message : String(e), "gentle"); if (openPanel !== "settings") togglePanel("settings"); return; }
+  $("ghCode").textContent = start.userCode;
+  $("ghDeviceMsg").textContent = "Waiting for you to enter the code on GitHub...";
+  ghDeviceShow(true);
+  ghCopyCode();
+  let wait = Math.max(5, start.interval + 1) * 1000;
+  const deadline = Date.now() + (start.expiresIn * 1000);
+  lsSet("jarvisGhPollOn", "1");
+  const poll = async () => {
+    if (!lsGet("jarvisGhPollOn")) return;
+    if (Date.now() > deadline) { ghStopPoll(); $("ghDeviceMsg").textContent = "The code expired. Tap Sign in with GitHub again."; return; }
+    let res;
+    try { res = await window.JarvisGithub.signInPoll(lsGet("jarvisGhClientId") || "", start.deviceCode); }
+    catch (e) { $("ghDeviceMsg").textContent = "Still trying... " + (e && e.message ? e.message : ""); ghPollTimer = setTimeout(poll, wait); return; }
+    if (res && res.access_token) {
+      ghStopPoll();
+      lsSet("jarvisGhToken", res.access_token);
+      let login = "";
+      try { login = await window.JarvisGithub.whoami(); } catch (e) {}
+      lsSet("jarvisGhUser", login || lsGet("jarvisGhUser") || "");
+      ghDeviceShow(false); ghSetSignedUi();
+      add("jarvis", "Signed in to GitHub" + (login ? " as @" + login : "") + ". Push, new repos and publish work now, with no personal token.", "joy");
+      if (openPanel === "github") renderGithub();
+      return;
+    }
+    const err = res && res.error ? res.error : "authorization_pending";
+    if (err === "slow_down") wait += 5000;
+    else if (err === "expired_token") { ghStopPoll(); $("ghDeviceMsg").textContent = "The code expired. Tap Sign in with GitHub again."; return; }
+    else if (err === "access_denied") { ghStopPoll(); ghDeviceShow(false); add("jarvis", "GitHub sign-in was cancelled.", "calm"); return; }
+    else if (err !== "authorization_pending") { ghStopPoll(); $("ghDeviceMsg").textContent = "GitHub said: " + err; return; }
+    ghPollTimer = setTimeout(poll, wait);
+  };
+  ghPollTimer = setTimeout(poll, wait);
+}
+function ghSignOut() {
+  ghStopPoll(); lsDel("jarvisGhToken"); ghDeviceShow(false); ghSetSignedUi();
+  add("jarvis", "Signed out of GitHub. Public repos still open with no key.", "calm");
+}
+if ($("ghSignIn")) $("ghSignIn").onclick = () => ghSignIn();
+if ($("ghPanelSignIn")) $("ghPanelSignIn").onclick = () => ghSignIn();
+if ($("ghSignOut")) $("ghSignOut").onclick = () => ghSignOut();
+if ($("ghDeviceOpen")) $("ghDeviceOpen").onclick = () => ghOpenDevicePage();
+if ($("ghDeviceCopy")) $("ghDeviceCopy").onclick = () => ghCopyCode();
+if ($("ghDeviceCancel")) $("ghDeviceCancel").onclick = () => { ghStopPoll(); ghDeviceShow(false); add("jarvis", "GitHub sign-in cancelled.", "calm"); };
 function renderGithub() {
   const st = $("ghStatus");
   if (!st) return;
-  st.textContent = "GitHub works on this phone alone. Type owner/repo and tap Show files for any public repo (no key). Add your GitHub username or a free token in Settings to list your own repos, push, create repos and publish.";
+  ghSetSignedUi();
+  st.textContent = "GitHub works on this phone alone. Type owner/repo and tap Show files for any public repo (no key). Sign in with GitHub in Settings to list your repos, push, create repos and publish.";
   const box = $("ghRepoList"); if (box && !box.childNodes.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No repos loaded yet."; box.appendChild(e); }
   const fb = $("ghFilesList"); if (fb && !fb.childNodes.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No files loaded yet."; fb.appendChild(e); }
 }
@@ -1616,6 +1702,8 @@ function fillSettings() {
   $("sPc").value = lsGet("jarvisPcUrl") || "";
   if ($("sGhUser")) $("sGhUser").value = lsGet("jarvisGhUser") || "";
   if ($("sGhToken")) $("sGhToken").value = lsGet("jarvisGhToken") || "";
+  if ($("sGhClientId")) $("sGhClientId").value = lsGet("jarvisGhClientId") || "";
+  ghSetSignedUi();
 }
 $("saveSettings").onclick = () => {
   const pr = core.profile;
@@ -1625,6 +1713,8 @@ $("saveSettings").onclick = () => {
   if ($("sDirect")) pr.uncensored = $("sDirect").value === "1";
   if ($("sGhUser")) lsSet("jarvisGhUser", $("sGhUser").value.trim());
   if ($("sGhToken")) lsSet("jarvisGhToken", $("sGhToken").value.trim());
+  if ($("sGhClientId")) lsSet("jarvisGhClientId", $("sGhClientId").value.trim());
+  ghSetSignedUi();
   if (pr.userName) core.learn("call me " + pr.userName);
   core.save(); applyTheme();
   add("jarvis", "Saved. I am " + pr.jarvisName + " and my voice and colours follow your settings now.", "joy");
@@ -2162,6 +2252,8 @@ $("callEnd").onclick = () => { callEl.style.display = "none"; callOpen = false; 
 applyTheme();
 updatePcStatus();
 updateLocalNumbers();
+lsDel("jarvisGhPollOn");
+ghSetSignedUi();
 if (P && !lsGet("jarvisNumbersShown")) {
   lsSet("jarvisNumbersShown", "1");
   add("jarvis", "Here are our Jarvis numbers. Jarvis Mobile: " + getMobileNumber() + ". For Jarvis on your PC, turn on Jarvis on the PC on the same Wi-Fi. I find it by myself and show that number too.", "joy");

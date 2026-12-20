@@ -14,13 +14,13 @@ The repository is public and open source under the MIT License. You can read, ch
 
 **Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
 
-**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.0/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
+**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.1/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
 
 **Download QR code for Jarvis Mobile:** scan this code with a phone camera or a QR scanner app. It opens the `Jarvis.apk` download for this version (v3.9). It works on Android phones and tablets from any maker. iPhones cannot install APK files.
 
 ![Jarvis Mobile download QR code](Jarvis-Mobile-QR.png)
 
-The code is also in [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) and [Jarvis-Mobile-QR.svg](Jarvis-Mobile-QR.svg), and it is attached to every GitHub Release. It points to the exact APK file for this version: `https://github.com/solo23cute/jarvis/releases/download/v4.0/Jarvis.apk`. Run `python make_qr.py` after a version bump to make the QR code and README links match the new APK. After the scan, allow installs from this source when Android asks.
+The code is also in [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) and [Jarvis-Mobile-QR.svg](Jarvis-Mobile-QR.svg), and it is attached to every GitHub Release. It points to the exact APK file for this version: `https://github.com/solo23cute/jarvis/releases/download/v4.1/Jarvis.apk`. Run `python make_qr.py` after a version bump to make the QR code and README links match the new APK. After the scan, allow installs from this source when Android asks.
 
 
 Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
@@ -258,7 +258,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   building, run `python launcher.py`.
 - **Automatic PC discovery on Wi-Fi:** turn on Jarvis on your PC and open Jarvis Mobile on the same Wi-Fi. The app sends a small discovery signal and Jarvis on the PC answers (UDP port 8766), then the phone link is saved by itself. No link to paste. There is also a **Find PC on Wi-Fi** button in Settings and the PC panel. This needs the same Wi-Fi (not a guest network) where devices can see each other; far away, use Tailscale as below.
 - **Jarvis numbers (in-app calls):** each Jarvis gets its own number automatically and shows it to you. Jarvis Mobile gets a number like `+1 (555) 010-1234`; Jarvis on the PC gets a different number like `+1 (555) 011-5678`. The PC number appears in the phone app after it finds the PC, and the mobile number appears in the PC window Settings after the phone connects. Incoming calls play the phone's real ringtone and show a notification. These are in-app numbers (555-01xx range) for calls inside Jarvis, not real phone lines. A real public phone number needs a paid phone service with an account and keys.
-- **GitHub without a PC:** the phone talks to GitHub directly. Type `owner/repo` and tap Show files to read any public repo with no key. Add your GitHub username in Settings to list your public repos. To push code, create repos or publish games, paste a free GitHub token in Settings > GitHub (the token stays on the phone and is never sent to a PC). The old PC link still works too.
+- **GitHub without a PC:** the phone talks to GitHub directly. Type `owner/repo` and tap Show files to read any public repo with no key. Add your GitHub username in Settings to list your public repos. To push code, create repos or publish games, use **Sign in with GitHub**: the app shows a short code, you type it at `github.com/login/device`, and the phone gets its own sign-in. No personal access token. This uses GitHub's device flow, which needs a one-time setup: open `github.com/settings/applications/new`, make a free OAuth App (any name and callback URL), tick **Enable Device Flow**, then paste its public **Client ID** in Settings > GitHub and tap Save. The sign-in token stays on the phone and is never sent to a PC. A personal token field is still there as an optional old way. The old PC link still works too.
 - **PC window (Jarvis.exe):** opens its own window with the animated voice orb, chat, Talk, always listen and Voice controls. The **Settings** button opens a window to set your name, city, voice and always listen. The **Call phone** button rings your phone with your message, using memory only (no call data is saved to the PC disk). Run PC jobs from the chat as before.
 - **More offline apps on the phone:** calculator, notes, to-do, stopwatch, quiz, dice and coin, unit converter, flashcards and simple web pages work with no internet.
 - **Roomier phone layout:** the Jarvis Mobile screen uses spaced rows, bigger buttons and clear gaps so the
@@ -286,7 +286,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   not enough space for the chat model: it skips the 4.7 GB download and uses Ollama or the built-in answers.
   To pick the folder yourself, set `JARVIS_DATA_DIR` (for example `set JARVIS_DATA_DIR=D:\Jarvis_Data`) before
   you start the exe. The Windows installer lets you choose any folder or drive too.
-- **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.0/Jarvis.apk) from the
+- **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.1/Jarvis.apk) from the
   [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
   source when Android asks). On first run the app starts by itself with its own brain - no PC, no address
   and no Wi-Fi needed. It works on phones and tablets. A PC link in Settings is optional: add it only to

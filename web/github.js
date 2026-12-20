@@ -1,12 +1,14 @@
 /* Jarvis GitHub from the phone itself: no PC link needed.
    - Reading public repos, users and files uses the free public GitHub REST API with no key.
-   - Pushing files, creating repos and publishing need your own free GitHub token.
-     The token is saved on this phone only and is never sent to a PC. */
+   - Pushing files, creating repos and publishing need a GitHub sign-in (device flow: a short code
+     at github.com/login/device), or an optional personal token. The sign-in token is saved on
+     this phone only and is never sent to a PC. Device flow needs a free GitHub OAuth App Client ID
+     (public, not a secret) with Device Flow turned on; save it once in Settings > GitHub. */
 (function () {
   "use strict";
 
   var API = "https://api.github.com";
-  var NO_TOKEN = "To %WHAT% without a PC, add a free GitHub token in Settings > GitHub (GitHub > Settings > Developer settings > Personal access tokens). The token stays on this phone. Reading public repos needs no token.";
+  var NO_TOKEN = "To %WHAT% without a PC, sign in with GitHub in Settings > GitHub (tap Sign in with GitHub and enter the short code at github.com/login/device). Reading public repos needs no sign-in.";
 
   function store(key) {
     try { if (typeof localStorage !== "undefined") return localStorage.getItem(key) || ""; } catch (e) {}
@@ -14,6 +16,10 @@
   }
   function getToken() { return store("jarvisGhToken").trim(); }
   function getUser() { return store("jarvisGhUser").trim(); }
+  function getClientId() { return (store("jarvisGhClientId") || "").trim(); }
+  function setClientId(id) {
+    try { if (typeof localStorage !== "undefined") localStorage.setItem("jarvisGhClientId", String(id || "").trim()); } catch (e) {}
+  }
   function needToken(what) {
     if (getToken()) return "";
     return NO_TOKEN.replace("%WHAT%", what);
@@ -71,7 +77,7 @@
     if (!r || r.status === 0) throw new Error("Could not reach GitHub. Check your internet connection.");
     if (r.status < 200 || r.status >= 300 || (r.data && r.data.ok === false)) {
       var msg = (r.data && r.data.message) ? r.data.message : (what + " (code " + r.status + ")");
-      if (r.status === 401) msg = "GitHub did not accept the token. Check the token in Settings > GitHub or make a new one.";
+      if (r.status === 401) msg = "GitHub did not accept your sign-in. Tap Sign in with GitHub in Settings > GitHub again.";
       else if (r.status === 403 && /rate limit/i.test(msg)) msg = "The free GitHub limit for this hour is used up. Add a free token in Settings > GitHub, or try again later.";
       else if (r.status === 404) msg = "Not found on GitHub. Check the owner/repo name. If the repo is private, add a free token in Settings > GitHub.";
       else if (r.status === 422 && /sha/i.test(msg)) msg = "The file changed on GitHub. Open the file again, then push.";
@@ -188,7 +194,72 @@
     });
   }
 
-  var api = { publish: publish, listRepos: listRepos, listFiles: listFiles, getFile: getFile, putFileTo: putFileTo, createRepo: createRepo };
+  // ---------------------------------------------------------------- GitHub sign-in (device flow, no personal token)
+  function formPost(url, params) {
+    var body = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    var P = (typeof window !== "undefined" && window.JarvisPhone) || null;
+    if (P && P.httpRequest) {
+      try {
+        var h = { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "JarvisMobile" };
+        var r = JSON.parse(P.httpRequest("POST", url, JSON.stringify(h), body));
+        var d = null;
+        try { d = JSON.parse(r.body || "null"); } catch (e) {}
+        return Promise.resolve({ status: r.status || 0, data: d });
+      } catch (e) { return Promise.resolve({ status: 0, data: null }); }
+    }
+    if (typeof fetch === "undefined") return Promise.resolve({ status: 0, data: null });
+    return fetch(url, {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: body
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) {}
+        return { status: res.status, data: d };
+      });
+    }).catch(function () { return { status: 0, data: null }; });
+  }
+
+  /** Start sign-in: get a short code to type at github.com/login/device. Returns {deviceCode, userCode, verificationUri, interval, expiresIn}. */
+  function signInStart(clientId, scope) {
+    var id = String(clientId || getClientId() || "").trim();
+    if (!id) return Promise.reject(new Error("GitHub sign-in needs a free OAuth App Client ID. Do the one-time setup in Settings > GitHub and paste the Client ID there."));
+    return formPost("https://github.com/login/device/code", { client_id: id, scope: scope || "repo" }).then(function (r) {
+      if (!r || r.status === 0) throw new Error("Could not reach GitHub. Check your internet connection.");
+      var d = r.data || {};
+      if (d.error) throw new Error(d.error_description || d.error);
+      if (!d.device_code || !d.user_code) throw new Error("GitHub did not start sign-in. Check that Enable Device Flow is ticked for your OAuth App.");
+      return {
+        deviceCode: d.device_code, userCode: d.user_code,
+        verificationUri: d.verification_uri || "https://github.com/login/device",
+        interval: Number(d.interval) || 5, expiresIn: Number(d.expires_in) || 900
+      };
+    });
+  }
+
+  /** Check once if the user finished sign-in. Returns GitHub's JSON (access_token, or error like authorization_pending). */
+  function signInPoll(clientId, deviceCode) {
+    var id = String(clientId || getClientId() || "").trim();
+    return formPost("https://github.com/login/oauth/access_token", {
+      client_id: id, device_code: deviceCode, grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+    }).then(function (r) {
+      if (!r || r.status === 0) throw new Error("Could not reach GitHub. Check your internet connection.");
+      return r.data || {};
+    });
+  }
+
+  /** Who is signed in with the saved token. Returns the GitHub login name, or "" when the token does not work. */
+  function whoami() {
+    if (!getToken()) return Promise.resolve("");
+    return req("GET", "/user").then(function (r) {
+      if (!r || r.status !== 200 || !r.data) return "";
+      return r.data.login || "";
+    }).catch(function () { return ""; });
+  }
+
+  var api = { publish: publish, listRepos: listRepos, listFiles: listFiles, getFile: getFile, putFileTo: putFileTo, createRepo: createRepo,
+              signInStart: signInStart, signInPoll: signInPoll, whoami: whoami, getClientId: getClientId, setClientId: setClientId };
   if (typeof window !== "undefined") window.JarvisGithub = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
