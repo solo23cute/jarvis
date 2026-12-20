@@ -764,6 +764,111 @@ public class PhoneBridge {
         if (service != null) service.stopPlaying(true);
     }
 
+    // ------------------------------------------------------------ award and reward apps: claim and play
+
+    private List<String[]> collectRewardApps() {
+        List<String[]> rows = new ArrayList<>();
+        try {
+            PackageManager pm = activity.getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+            String me = activity.getPackageName();
+            for (ResolveInfo r : apps) {
+                String label = r.loadLabel(pm).toString().trim();
+                String pkg = r.activityInfo.packageName;
+                if (label.isEmpty() || pkg.equals(me)) continue;
+                String low = (label + " " + pkg).toLowerCase(Locale.US);
+                boolean isReward = low.contains("reward") || low.contains("award") || low.contains("mistplay")
+                        || low.contains("freecash") || low.contains("swagbucks") || low.contains("inboxdollars")
+                        || low.contains("featurepoints") || low.contains("gamehag") || low.contains("playtest")
+                        || low.contains("play points") || low.contains("survey") || low.contains("opinion")
+                        || low.contains("offerwall") || low.contains("payout") || low.contains("lucky")
+                        || low.contains("scratch") || low.contains("cashout") || low.contains("cashout")
+                        || low.contains("cash'em") || low.contains("cash em") || low.contains("cashmama")
+                        || low.contains("cash giraffe") || low.contains("bingo cash") || low.contains("solitaire cash")
+                        || low.contains("win real") || low.contains("cash rewards") || low.contains("reward app");
+                if (isReward) rows.add(new String[]{label, pkg});
+            }
+            Collections.sort(rows, new Comparator<String[]>() {
+                @Override
+                public int compare(String[] a, String[] b) {
+                    return a[0].compareToIgnoreCase(b[0]);
+                }
+            });
+        } catch (Exception ignored) {
+        }
+        return rows;
+    }
+
+    /** Award and reward apps found on this phone as JSON: [{label, package}]. */
+    @JavascriptInterface
+    public String listRewardApps() {
+        JSONArray out = new JSONArray();
+        List<String[]> rows = collectRewardApps();
+        for (int i = 0; i < rows.size() && i < 40; i++) {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("label", rows.get(i)[0]);
+                o.put("package", rows.get(i)[1]);
+                out.put(o);
+            } catch (Exception ignored) {
+            }
+        }
+        return out.toString();
+    }
+
+    /** Open one app, tap claim buttons and play its game for a set time. Needs phone control on. */
+    @JavascriptInterface
+    public boolean startReward(String name, int seconds) {
+        final JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service == null) return false;
+        try {
+            String wanted = name == null ? "" : name.trim().toLowerCase(Locale.US);
+            if (wanted.isEmpty()) return false;
+            PackageManager pm = activity.getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+            ResolveInfo best = null;
+            String bestLabel = "";
+            String me = activity.getPackageName();
+            for (ResolveInfo r : apps) {
+                String label = r.loadLabel(pm).toString().trim();
+                String pkg = r.activityInfo.packageName;
+                if (pkg.equals(me)) continue;
+                String ll = label.toLowerCase(Locale.US), pl = pkg.toLowerCase(Locale.US);
+                if (ll.equals(wanted) || pl.equals(wanted)) { best = r; bestLabel = label; break; }
+                if (best == null && (ll.contains(wanted) || pl.contains(wanted))) { best = r; bestLabel = label; }
+            }
+            if (best == null) return false;
+            int secs = Math.max(10, Math.min(180, seconds <= 0 ? 30 : seconds));
+            service.startReward(best.activityInfo.packageName, bestLabel, secs);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Go through all award or reward apps found on this phone. Returns how many were queued. */
+    @JavascriptInterface
+    public int startAllRewards(int secondsEach) {
+        final JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service == null) return 0;
+        List<String[]> rows = collectRewardApps();
+        if (rows.isEmpty()) return 0;
+        int n = Math.min(4, rows.size());
+        String[] pkgs = new String[n];
+        String[] labels = new String[n];
+        for (int i = 0; i < n; i++) {
+            labels[i] = rows.get(i)[0];
+            pkgs[i] = rows.get(i)[1];
+        }
+        int secs = Math.max(10, Math.min(90, secondsEach <= 0 ? 25 : secondsEach));
+        service.startRewardQueue(pkgs, labels, secs);
+        return n;
+    }
+
     // ------------------------------------------------------------ drive the phone (accessibility service)
 
     @JavascriptInterface

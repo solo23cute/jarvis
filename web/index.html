@@ -217,7 +217,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sVoiceStyle">Voice style</label><select id="sVoiceStyle"><option value="default">Default - Jarvis</option><option value="terminator">Terminator - deep robot</option><option value="animated">Animated - bright cartoon</option><option value="sweet">Sweet girl - light and sweet</option><option value="shy">Shy kid - soft and slow</option><option value="announcer">Hype announcer - loud and fast</option><option value="robot">Robot - flat and deep</option><option value="villain">Villain - low and smooth</option><option value="narrator">Calm narrator - warm and steady</option></select></div>
     <div class="rrow"><button class="qb" id="sVoiceTry">Hear this voice</button></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v5.1 - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v5.2 - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -290,6 +290,10 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
   </div>
   <div class="panel" id="p-phone">
     <div id="phoneStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Checking phone...</div>
+    <div class="field"><label for="phAwardName">Award or reward app on this phone</label><input id="phAwardName" placeholder="Leave empty for all award apps" autocomplete="off"></div>
+    <div class="rrow"><button class="qb" id="phClaimAwards">Claim awards in app</button><button class="qb" id="phClaimAllAwards">Claim in all award apps</button><button class="qb" id="phStopAwards">Stop</button></div>
+    <div id="phoneQuickAwards" class="rrow"></div>
+    <p style="font-size:12px;color:var(--mute)">Jarvis can open award and reward apps already on this phone, tap buttons like Claim, Collect, Reward, Check in, Spin and Claim all when he sees them, and play the game when Play or Start shows. He uses simple taps and cannot read every app or promise any award or payout. Some reward apps do not allow bots; use it only for apps where this is allowed. Phone control must be on. Android only.</p>
     <div class="field"><label for="phGameName">Game on this phone</label><input id="phGameName" placeholder="Leave empty to see your games" autocomplete="off"></div>
     <div class="rrow"><button class="qb" id="phPlayGame">Play game for me</button><button class="qb" id="phStopGame">Stop game</button></div>
     <div id="phoneQuickGames" class="rrow"></div>
@@ -454,7 +458,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v5.1 (build 21)";
+let APP_VERSION = "Jarvis Mobile v5.2 (build 22)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -908,10 +912,22 @@ async function send(text) {
     phoneAgent(phoneAgentM[1]);
     return;
   }
-  // Play an installed game app on this phone for the user.
-  if (/^\s*(?:please\s+|jarvis[, ]+)?stop\s+(?:playing|the game|game)\b/i.test(text) && P && P.stopPlayGame) {
+  // Claim awards and play games in award or reward apps on this phone.
+  if (/^\s*(?:please\s+|jarvis[, ]+)?stop\s+(?:playing|claiming|the game|game|awards?|rewards?)\b/i.test(text) && P && P.stopPlayGame) {
     stopPhoneGame(); applyEmotion("calm", false); hfResume(); return;
   }
+  const awardIn = text.match(/^\s*(?:please\s+|jarvis[, ]+)?(?:claim|collect|get)\s+(?:the\s+|my\s+|all\s+)?(?:awards?|rewards?)\s+(?:in|from)\s+(.+?)(?:\s+on\s+(?:my|the)\s+phone)?(?:\s+for\s+me)?\s*$/i);
+  const awardAll = /^\s*(?:please\s+|jarvis[, ]+)?(?:claim|collect|get)\s+(?:the\s+|my\s+|all\s+)?(?:awards?|rewards?)(?:\s+(?:on|from)\s+(?:my|the)\s+phone)?(?:\s+for\s+me)?(?:\s+(?:and|then)\s+(?:play|continue|keep playing).*)?\s*$/i.test(text)
+    || /^\s*(?:please\s+|jarvis[, ]+)?(?:play|open)\s+(?:some\s+)?games?(?:\s+on\s+(?:my|the)\s+phone)?\s+(?:for\s+me\s+)?and\s+(?:claim|collect|get)\s+(?:the\s+|my\s+|all\s+)?(?:awards?|rewards?).*$/i.test(text)
+    || /^\s*(?:please\s+|jarvis[, ]+)?(?:open|go through|check)\s+(?:all\s+)?(?:the\s+)?(?:award|reward)s?\s+apps?.*$/i.test(text);
+  if (awardIn || awardAll) {
+    let awardApp = awardIn ? awardIn[1].trim() : "";
+    if (/^all\b/i.test(awardApp) || /\bapps?$/i.test(awardApp)) awardApp = "";
+    if (openPanel !== "phone" && P) togglePanel("phone");
+    claimPhoneAwards(awardApp, awardApp ? 30 : 25);
+    applyEmotion("calm", false); hfResume(); return;
+  }
+  // Play an installed game app on this phone for the user.
   const pgOnPhone = text.match(/^\s*(?:please\s+|jarvis[, ]+)?(?:open and )?play\s+(.+?)\s+(?:on|from)\s+(?:my|the)\s+phone(?:\s+for\s+me)?\s*$/i);
   const pgForMe = text.match(/^\s*(?:please\s+|jarvis[, ]+)?play\s+(?:the\s+)?(?:game|app)\s+(.+?)\s+for\s+me\s*$/i);
   const pgAny = /^\s*(?:please\s+|jarvis[, ]+)?play\s+(?:a\s+)?game(?:\s+on\s+(?:my|the)\s+phone)?(?:\s+for\s+me)?\s*$/i.test(text);
@@ -1780,10 +1796,74 @@ function phoneGames() {
 function stopPhoneGame() {
   if (P && P.stopPlayGame) {
     try { P.stopPlayGame(); } catch (e) {}
-    add("jarvis", "Stopped playing the game. The game is still open on your phone; press Home or open Jarvis when you want it back.", "calm");
+    add("jarvis", "Stopped. The app is still open on your phone; press Home or open Jarvis when you want it back.", "calm");
   } else {
     add("jarvis", "Stopping a game works in the Jarvis Android app.", "gentle");
   }
+}
+function phoneRewardApps() {
+  if (!P || !P.listRewardApps) return [];
+  try {
+    const list = JSON.parse(String(P.listRewardApps() || "[]"));
+    return Array.isArray(list) ? list : [];
+  } catch (e) { return []; }
+}
+function renderPhoneAwardButtons(list) {
+  const box = $("phoneQuickAwards");
+  if (!box) return;
+  box.innerHTML = "";
+  list.forEach(g => {
+    const b = document.createElement("button");
+    b.className = "qb"; b.textContent = "Claim in " + g.label;
+    b.onclick = () => { const inp = $("phAwardName"); if (inp) inp.value = g.label; claimPhoneAwards(g.label, 30); };
+    box.appendChild(b);
+  });
+}
+function claimPhoneAwards(want, seconds) {
+  if (!P || !P.startReward) {
+    add("jarvis", "Claiming awards in other apps works in the Jarvis Android app. iPhone and iPad do not let one app open or control other apps.", "gentle");
+    return false;
+  }
+  let dev = {};
+  try { dev = JSON.parse(P.deviceInfo ? P.deviceInfo() : "{}"); } catch (e) { dev = {}; }
+  if (!dev.accessibility) {
+    add("jarvis", "Turn on phone control first: tap Enable phone control in the Phone panel, then turn on Jarvis in Accessibility settings.", "gentle");
+    return false;
+  }
+  const secs = Math.max(10, Math.min(90, Number(seconds) || 30));
+  let q = String(want || "").trim().replace(/^(?:the|my|all)\s+/i, "");
+  const apps = phoneRewardApps();
+  if (q) {
+    const low = q.toLowerCase();
+    const picked = apps.find(g => g.label.toLowerCase() === low || g.package.toLowerCase() === low) ||
+      apps.find(g => g.label.toLowerCase().indexOf(low) >= 0 || g.package.toLowerCase().indexOf(low) >= 0) || null;
+    const target = picked ? picked.label : q;
+    const msg = "Opening " + target + " and claiming awards for about " + secs + " seconds. I tap buttons like Claim, Collect, Reward, Check in, Spin and Claim all when I see them, and I play the game when Play or Start shows. Some reward apps do not allow bots, so use it only where it is allowed. Say 'stop playing' to stop.";
+    add("jarvis", msg, "excited"); applyEmotion("excited", false); speak(msg, "excited");
+    let ok = false;
+    try { ok = P.startReward(target, secs); } catch (e) { ok = false; }
+    if (!ok) {
+      add("jarvis", "I could not open " + target + ". Check that phone control is on and the app name is right.", "gentle");
+      return false;
+    }
+    return true;
+  }
+  if (!apps.length) {
+    add("jarvis", "I found no award or reward apps on this phone. Install one first, or say 'claim awards in <app> on my phone' to use an app by name.", "gentle");
+    return false;
+  }
+  const names = apps.slice(0, 8).map(g => g.label).join(", ");
+  const secsAll = Math.max(10, Math.min(60, Number(seconds) || 25));
+  renderPhoneAwardButtons(apps.slice(0, 8));
+  const msg = "I found these award apps: " + names + (apps.length > 8 ? ", and more" : "") + ". I will go through up to four of them for about " + secsAll + " seconds each. In each one I tap buttons like Claim, Collect, Reward, Check in, Spin and Claim all, then play the game when Play or Start shows. I cannot promise any award or payout, and some reward apps do not allow bots. Say 'stop playing' to stop.";
+  add("jarvis", msg, "excited"); applyEmotion("excited", false); speak(msg, "excited");
+  let n = 0;
+  try { n = Number(P.startAllRewards(secsAll)) || 0; } catch (e) { n = 0; }
+  if (!n) {
+    add("jarvis", "I could not start the award apps. Check that phone control is on.", "gentle");
+    return false;
+  }
+  return true;
 }
 function renderPhoneGameButtons(list) {
   const box = $("phoneQuickGames");
@@ -1847,6 +1927,13 @@ if ($("phPlayGame")) $("phPlayGame").onclick = () => {
   playPhoneGameForMe(v, 45);
 };
 if ($("phStopGame")) $("phStopGame").onclick = () => stopPhoneGame();
+if ($("phClaimAwards")) $("phClaimAwards").onclick = () => {
+  const v = $("phAwardName") ? $("phAwardName").value.trim() : "";
+  if (!v) { add("jarvis", "Type an award app name, or tap Claim in all award apps.", "gentle"); return; }
+  claimPhoneAwards(v, 30);
+};
+if ($("phClaimAllAwards")) $("phClaimAllAwards").onclick = () => claimPhoneAwards("", 25);
+if ($("phStopAwards")) $("phStopAwards").onclick = () => stopPhoneGame();
 
 // ---------------------------------------------------------------- phone agent: do a job on this phone step by step (asks before each step)
 function phoneAgentLabel(a) {

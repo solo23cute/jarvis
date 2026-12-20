@@ -3,6 +3,7 @@ package com.freebuff.jarvis;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -31,8 +32,17 @@ public class JarvisAccessibilityService extends AccessibilityService {
     private static final String[] PLAY_BUTTONS = {"tap to play", "tap to start", "play now", "start game",
             "play", "start", "continue", "resume", "ok", "okay", "got it", "next", "skip", "claim",
             "accept", "allow", "no thanks", "not now", "maybe later", "close", "later"};
+    private static final String[] REWARD_BUTTONS = {"claim all", "collect all", "claim reward", "claim now",
+            "claim", "collect reward", "collect", "get reward", "redeem", "check in", "daily reward",
+            "daily", "bonus", "spin", "watch ad", "open chest", "open pack", "open box", "award",
+            "reward", "earn", "get"};
     private final Handler playHandler = new Handler(Looper.getMainLooper());
     private volatile boolean gamePlaying = false;
+    private volatile boolean rewardMode = false;
+    private final java.util.ArrayList<String> rewardPkgs = new java.util.ArrayList<>();
+    private final java.util.ArrayList<String> rewardLabels = new java.util.ArrayList<>();
+    private int rewardIndex = 0;
+    private long rewardPerAppMs = 25000L;
     private volatile String playPkg = "";
     private volatile String playLabel = "";
     private volatile String lastPackage = "";
@@ -234,6 +244,10 @@ public class JarvisAccessibilityService extends AccessibilityService {
         playHandler.post(new Runnable() {
             @Override
             public void run() {
+                rewardMode = false;
+                rewardPkgs.clear();
+                rewardLabels.clear();
+                rewardIndex = 0;
                 gamePlaying = true;
                 playPkg = pkg == null ? "" : pkg;
                 playLabel = label == null ? "" : label;
@@ -244,6 +258,81 @@ public class JarvisAccessibilityService extends AccessibilityService {
                 playHandler.postDelayed(playRunnable, 1900);
             }
         });
+    }
+
+    /** Open one award or reward app, claim what is visible and play its game for a set time. */
+    void startReward(final String pkg, final String label, final int seconds) {
+        playHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                rewardMode = true;
+                rewardPkgs.clear();
+                rewardLabels.clear();
+                rewardPkgs.add(pkg == null ? "" : pkg);
+                rewardLabels.add(label == null ? "" : label);
+                rewardIndex = 0;
+                rewardPerAppMs = Math.max(10, Math.min(180, seconds)) * 1000L;
+                gamePlaying = true;
+                startRewardCurrent(true);
+            }
+        });
+    }
+
+    /** Go through several award or reward apps one by one. */
+    void startRewardQueue(final String[] pkgs, final String[] labels, final int secondsEach) {
+        playHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                rewardMode = true;
+                rewardPkgs.clear();
+                rewardLabels.clear();
+                if (pkgs != null) {
+                    for (int i = 0; i < pkgs.length; i++) {
+                        if (pkgs[i] == null || pkgs[i].isEmpty()) continue;
+                        rewardPkgs.add(pkgs[i]);
+                        rewardLabels.add(labels != null && i < labels.length && labels[i] != null ? labels[i] : pkgs[i]);
+                    }
+                }
+                if (rewardPkgs.isEmpty()) {
+                    gamePlaying = false;
+                    return;
+                }
+                rewardIndex = 0;
+                rewardPerAppMs = Math.max(10, Math.min(90, secondsEach)) * 1000L;
+                gamePlaying = true;
+                startRewardCurrent(true);
+            }
+        });
+    }
+
+    private void launchPkg(String pkg) {
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void startRewardCurrent(boolean showToast) {
+        if (!gamePlaying) return;
+        if (rewardIndex >= rewardPkgs.size()) {
+            stopPlayingNow(true, "I finished with the award apps.");
+            return;
+        }
+        playPkg = rewardPkgs.get(rewardIndex);
+        playLabel = rewardLabels.get(rewardIndex);
+        playStep = 0;
+        playEndsAt = System.currentTimeMillis() + rewardPerAppMs;
+        playHandler.removeCallbacks(playRunnable);
+        if (showToast) {
+            String mode = rewardMode ? "Claiming awards in " : "Jarvis is playing ";
+            toast(mode + (playLabel.isEmpty() ? "your app" : playLabel) + " for about " + (rewardPerAppMs / 1000) + " seconds. Say stop playing to stop.");
+        }
+        playHandler.postDelayed(playRunnable, rewardMode ? 2100 : 1900);
+        if (rewardMode) launchPkg(playPkg);
     }
 
     void stopPlaying(final boolean tell) {
@@ -280,11 +369,8 @@ public class JarvisAccessibilityService extends AccessibilityService {
                 || lp.contains("settings") || lp.contains("systemui");
     }
 
-    /** Tap common start, continue and pop-up buttons by reading the screen. */
-    private boolean tapPlayButton() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return false;
-        for (String word : PLAY_BUTTONS) {
+    private boolean tapWords(AccessibilityNodeInfo root, String[] words) {
+        for (String word : words) {
             AccessibilityNodeInfo node = findNode(root, word, word.length() <= 3);
             if (node == null && word.length() > 3) node = findNode(root, word, false);
             if (node == null) continue;
@@ -300,10 +386,23 @@ public class JarvisAccessibilityService extends AccessibilityService {
         return false;
     }
 
+    /** Tap common start, continue, claim and pop-up buttons by reading the screen. */
+    private boolean tapPlayButton() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        if (rewardMode && tapWords(root, REWARD_BUTTONS)) return true;
+        return tapWords(root, PLAY_BUTTONS);
+    }
+
     private void playStep() {
         if (!gamePlaying) return;
         if (System.currentTimeMillis() >= playEndsAt) {
-            stopPlayingNow(true, "I finished playing. Tap the game when you want it again.");
+            if (rewardMode && rewardIndex + 1 < rewardPkgs.size()) {
+                rewardIndex++;
+                startRewardCurrent(true);
+                return;
+            }
+            stopPlayingNow(true, rewardMode ? "I finished with the award apps." : "I finished playing. Tap the game when you want it again.");
             return;
         }
         try {
@@ -311,8 +410,8 @@ public class JarvisAccessibilityService extends AccessibilityService {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             String rootPkg = "";
             if (root != null && root.getPackageName() != null) rootPkg = root.getPackageName().toString();
-            if (playStep > 4 && (leftGame(pkg) || leftGame(rootPkg))) {
-                stopPlayingNow(true, "I stopped playing because you left the game.");
+            if (playStep > 5 && (leftGame(pkg) || leftGame(rootPkg))) {
+                stopPlayingNow(true, rewardMode ? "I stopped claiming because you left the app." : "I stopped playing because you left the game.");
                 return;
             }
             if (!tapPlayButton()) playMove();
