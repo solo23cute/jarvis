@@ -2,8 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Jarvis Mobile</title>
 <link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 :root{--bg:#07090d;--panel:#0f1218;--line:#1c222d;--accent:#4f8ff7;--e1:#3b82f6;--e2:#8b5cf6;--red:#ef4444;--purple:#8b5cf6;--blue:#3b82f6;--text:#e9edf4;--mute:#8a93a3}
 *{box-sizing:border-box}
@@ -210,8 +214,10 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sVoice">Speak replies</label><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></div>
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
+    <div class="field"><label for="sVoiceStyle">Voice style</label><select id="sVoiceStyle"><option value="default">Default - Jarvis</option><option value="terminator">Terminator - deep robot</option><option value="animated">Animated - bright cartoon</option><option value="sweet">Sweet girl - light and sweet</option><option value="shy">Shy kid - soft and slow</option><option value="announcer">Hype announcer - loud and fast</option><option value="robot">Robot - flat and deep</option><option value="villain">Villain - low and smooth</option><option value="narrator">Calm narrator - warm and steady</option></select></div>
+    <div class="rrow"><button class="qb" id="sVoiceTry">Hear this voice</button></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.5 - phones and tablets. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.6 - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -444,7 +450,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.5 (build 18)";
+let APP_VERSION = "Jarvis Mobile v4.6 (build 19)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -596,11 +602,28 @@ function add(cls, text, emotion) {
   log.scrollTop = log.scrollHeight;
   return d;
 }
+// Voice styles: each one changes speed, pitch and the preferred system voice.
+const VOICE_STYLES = {
+  default:    { rate: 1.00, pitch: 1.00, voice: "" },
+  terminator: { rate: 0.78, pitch: 0.55, voice: "male deep uk english male" },
+  animated:   { rate: 1.20, pitch: 1.45, voice: "female google us english" },
+  sweet:      { rate: 1.02, pitch: 1.60, voice: "female samantha victoria google us english" },
+  shy:        { rate: 0.85, pitch: 1.45, voice: "female junior child" },
+  announcer:  { rate: 1.25, pitch: 0.95, voice: "male google uk english male" },
+  robot:      { rate: 0.92, pitch: 0.70, voice: "male" },
+  villain:    { rate: 0.85, pitch: 0.65, voice: "male deep uk english male" },
+  narrator:   { rate: 0.90, pitch: 0.90, voice: "male" }
+};
+function voiceStyle() {
+  const key = lsGet("jarvisVoiceStyle") || "default";
+  return VOICE_STYLES[key] || VOICE_STYLES.default;
+}
 function speak(text, emotion) {
   const prof = core.profile;
   const e = core.emotionObj(emotion || lastEmotion);
-  const rate = Math.max(0.5, Math.min(2, (prof.rate || 1) * e.rate));
-  const pitch = Math.max(0.5, Math.min(2, (prof.pitch || 1) * e.pitch));
+  const vs = voiceStyle();
+  const rate = Math.max(0.5, Math.min(2, (prof.rate || 1) * e.rate * vs.rate));
+  const pitch = Math.max(0.5, Math.min(2, (prof.pitch || 1) * e.pitch * vs.pitch));
   applyEmotion(emotion || lastEmotion, true);
   clearTimeout(speakTimer);
   speakingNow = true;
@@ -615,6 +638,21 @@ function speak(text, emotion) {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US"; u.rate = rate; u.pitch = pitch;
+      try {
+        const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+        if (vs.voice && voices && voices.length) {
+          const want = vs.voice.split(" ");
+          let best = null, bestScore = 0;
+          for (const v of voices) {
+            if (v.lang && !/^en/i.test(v.lang)) continue;
+            const nm = String(v.name || "").toLowerCase();
+            let score = 0;
+            for (const w of want) if (nm.indexOf(w) >= 0) score++;
+            if (score > bestScore) { bestScore = score; best = v; }
+          }
+          if (best) u.voice = best;
+        }
+      } catch (err) {}
       speechSynthesis.speak(u);
     } catch (err) {}
   }
@@ -1840,11 +1878,12 @@ function renderMemory() {
 function fillSettings() {
   const pr = core.profile;
   const about = $("appAbout");
-  if (about) about.textContent = APP_VERSION + " - phones and tablets. It has its own brain and works without a PC link.";
+  if (about) about.textContent = APP_VERSION + " - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).";
   $("sUser").value = pr.userName || ""; $("sJarvis").value = pr.jarvisName || "Jarvis"; $("sCity").value = pr.city || "";
   $("sMood").value = pr.personality || "warm"; $("sTheme").value = pr.theme || "neon"; $("sVoice").value = pr.voiceOn ? "1" : "0";
   if ($("sDirect")) $("sDirect").value = pr.uncensored !== false ? "1" : "0";
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
+  if ($("sVoiceStyle")) $("sVoiceStyle").value = lsGet("jarvisVoiceStyle") || "default";
   $("sHandsFree").value = handsFree ? "1" : "0";
   $("sPc").value = lsGet("jarvisPcUrl") || "";
   if ($("sGhUser")) $("sGhUser").value = lsGet("jarvisGhUser") || "";
@@ -1857,6 +1896,7 @@ $("saveSettings").onclick = () => {
   pr.userName = $("sUser").value.trim(); pr.jarvisName = $("sJarvis").value.trim() || "Jarvis";
   pr.city = $("sCity").value.trim(); pr.personality = $("sMood").value; pr.theme = $("sTheme").value;
   pr.voiceOn = $("sVoice").value === "1"; pr.rate = Number($("sRate").value); pr.pitch = Number($("sPitch").value);
+  if ($("sVoiceStyle")) lsSet("jarvisVoiceStyle", $("sVoiceStyle").value);
   if ($("sDirect")) pr.uncensored = $("sDirect").value === "1";
   if ($("sGhUser")) lsSet("jarvisGhUser", $("sGhUser").value.trim());
   if ($("sGhToken")) lsSet("jarvisGhToken", $("sGhToken").value.trim());
@@ -1869,6 +1909,14 @@ $("saveSettings").onclick = () => {
   fillSettings();
 };
 $("sTheme").onchange = () => { core.setTheme($("sTheme").value); applyTheme(); };
+function speakPreview() {
+  speak("Hi, I am " + (core.profile.jarvisName || "Jarvis") + ". thatladybears made me. This is my voice.", "joy");
+}
+if ($("sVoiceStyle")) $("sVoiceStyle").onchange = () => {
+  lsSet("jarvisVoiceStyle", $("sVoiceStyle").value);
+  speakPreview();
+};
+if ($("sVoiceTry")) $("sVoiceTry").onclick = () => speakPreview();
 if ($("sDirect")) $("sDirect").onchange = () => {
   core.profile.uncensored = $("sDirect").value === "1"; core.save();
   add("jarvis", core.profile.uncensored ? "Uncensored mode is on. I answer directly and skip lectures for lawful requests. I still say no to real harm." : "Standard mode is on. I add safety notes again.", "calm");

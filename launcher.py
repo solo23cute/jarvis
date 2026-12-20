@@ -91,7 +91,22 @@ def run():
         import gui
         gui.run()
     except Exception:
-        # No window support (for example a server without a display): use the terminal assistant.
+        # No desktop window support (for example a Mac without tkinter or a server without a display).
+        # Try the Jarvis web app in the default browser first; only then use the terminal assistant.
+        opened = False
+        try:
+            import time
+            import webbrowser
+            from config import TOKEN_FILE, WEB_PORT
+            tok = TOKEN_FILE.read_text(encoding="utf-8").strip() if TOKEN_FILE.exists() else ""
+            time.sleep(1.5)
+            url = f"http://127.0.0.1:{WEB_PORT}/" + (f"?token={tok}" if tok else "")
+            opened = bool(webbrowser.open(url))
+        except Exception:
+            opened = False
+        if opened:
+            while True:
+                threading.Event().wait(3600)
         ensure_model()
         sys.argv = ["main.py"]
         jarvis_voice.main()

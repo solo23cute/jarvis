@@ -24,11 +24,33 @@ make_icons() {
   local res="$1"
   mkdir -p "$res/mipmap-mdpi" "$res/mipmap-hdpi" "$res/mipmap-xhdpi" "$res/mipmap-xxhdpi" "$res/mipmap-xxxhdpi"
   "$PYTHON" - "$ROOT/web/icon.png" "$res" <<'PY'
-import sys
+import os, sys
 from PIL import Image
 src = Image.open(sys.argv[1]).convert("RGBA")
-for name, size in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-    src.resize((size, size), Image.LANCZOS).save(f"{sys.argv[2]}/mipmap-{name}/ic_launcher.png")
+res = sys.argv[2]
+sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+for name, size in sizes.items():
+    folder = f"{res}/mipmap-{name}"
+    icon = src.resize((size, size), Image.LANCZOS)
+    icon.save(f"{folder}/ic_launcher.png")
+    icon.save(f"{folder}/ic_launcher_round.png")
+    # Adaptive icon foreground (Android 8+): transparent 108 canvas with the icon in the safe zone.
+    canvas = Image.new("RGBA", (108, 108), (0, 0, 0, 0))
+    fg = src.resize((70, 70), Image.LANCZOS)
+    canvas.alpha_composite(fg, (19, 19))
+    canvas.resize((size, size), Image.LANCZOS).save(f"{folder}/ic_launcher_foreground.png")
+anydpi = f"{res}/mipmap-anydpi-v26"
+os.makedirs(anydpi, exist_ok=True)
+adaptive = '''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+'''
+for fn in ("ic_launcher.xml", "ic_launcher_round.xml"):
+    open(f"{anydpi}/{fn}", "w").write(adaptive)
+os.makedirs(f"{res}/values", exist_ok=True)
+open(f"{res}/values/colors.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#07090D</color></resources>\n')
 PY
 }
 

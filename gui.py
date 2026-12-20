@@ -504,7 +504,18 @@ class JarvisWindow:
 
 
 def run():
+    import sys
+    from pathlib import Path
     import tkinter as tk
     root = tk.Tk()
+    try:
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+        icon = base / "web" / "icon.png"
+        if icon.exists():
+            img = tk.PhotoImage(file=str(icon))
+            root.iconphoto(True, img)
+            root._jarvis_icon = img
+    except Exception:
+        pass
     JarvisWindow(root)
     root.mainloop()

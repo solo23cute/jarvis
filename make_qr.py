@@ -28,7 +28,9 @@ def version():
 
 def main():
     ver = version()
-    url = f"https://github.com/{OWNER}/{REPO}/releases/download/v{ver}/Jarvis.apk"
+    apk_url = f"https://github.com/{OWNER}/{REPO}/releases/download/v{ver}/Jarvis.apk"
+    # The QR code opens the release page so people can pick Windows, Mac or Android.
+    url = f"https://github.com/{OWNER}/{REPO}/releases/latest"
     try:
         import segno
     except ImportError:
@@ -40,8 +42,8 @@ def main():
     qr.save(svg, scale=20, border=4, dark="#0b1020", light="#ffffff")
     if README.exists():
         text = README.read_text(encoding="utf-8")
-        text = re.sub(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/(?:latest/download|download/v[\d.]+)/Jarvis\.apk", url, text)
-        text = re.sub(r"opens the Jarvis\.apk download for this version \(v[\d.]+\)", f"opens the Jarvis.apk download for this version (v{ver})", text)
+        text = re.sub(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/(?:latest/download|download/v[\d.]+)/Jarvis\.apk", apk_url, text)
+        text = re.sub(r"opens the Jarvis release page with choices for Windows, Mac and Android \(v[\d.]+\)", f"opens the Jarvis release page with choices for Windows, Mac and Android (v{ver})", text)
         README.write_text(text, encoding="utf-8")
     print(f"Wrote {png.name} and {svg.name} for v{ver}: {url}")
 
