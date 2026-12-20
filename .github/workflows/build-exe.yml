@@ -1,6 +1,6 @@
 name: Build Windows exe and update release
 # MIT-licensed free build: replaces the release assets from the current code (per-game packages).
-# Phone app build: Jarvis ring-with-J face, app icon, stream setup help, PC clicker (PC screen and taps from the phone).
+# Phone app build: Jarvis planner (podcast, email, texts, day plan, build and test apps), PC clicker, Jarvis face and icon.
 # Triggered by a change to this file; builds and replaces the release assets.
 # Builds Jarvis.exe on Windows from the current code and replaces both release assets.
 

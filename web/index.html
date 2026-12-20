@@ -240,6 +240,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="github.js"></script>
 <script src="core.js"></script>
 <script src="ai.js"></script>
+<script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
 const core = window.JarvisCore;
@@ -493,6 +494,54 @@ function saveReplyCode(text) {
     }
   })();
 }
+// ---------------------------------------------------------------- Jarvis planner (does multi-step jobs on the phone)
+function agentAskAI(system, user) {
+  if (!window.JarvisAI) return Promise.resolve(null);
+  return window.JarvisAI.ask([{ role: "system", content: system }, { role: "user", content: user }])
+    .then(r => (r && r.text) ? r.text : null).catch(() => null);
+}
+function openBuiltApp(title, code) {
+  const list = loadCodeProjects();
+  const base = String(title || "jarvis-app").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "jarvis-app";
+  let name = base, n = 1;
+  while (list.some(p => p.name === name)) name = base + "-" + (++n);
+  const safe = String(title || "Jarvis App").replace(/[<>&"]/g, "").slice(0, 40) || "Jarvis App";
+  const html = /<!DOCTYPE html|<html|<body/i.test(code) ? code : "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + safe + "</title></head><body><pre>" + String(code).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c])) + "</pre></body></html>";
+  list.push({ name: name, title: safe, created: Date.now(), files: [{ path: "index.html", code: html }] });
+  saveCodeProjects(list);
+  codeSel = { project: name, file: "index.html" };
+  if (openPanel !== "code") togglePanel("code"); else renderCode();
+  // Test it right away in the app
+  try { stopAutoPlay(); frame.removeAttribute("src"); frame.srcdoc = html; player.style.display = "block"; } catch (e) {}
+}
+function saveAgentFile(save) {
+  if (!save || !save.text) return;
+  const mime = save.mime || "text/plain";
+  (async () => {
+    if (P && P.saveFile) {
+      const ok = P.saveFile(save.name, await blobToBase64(new Blob([save.text], { type: mime })), mime);
+      add("jarvis", ok ? "Saved " + save.name + " to Download/Jarvis." : "Could not save " + save.name + " on your phone.", ok ? "joy" : "gentle");
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([save.text], { type: mime })); a.download = save.name; a.click();
+    }
+  })();
+}
+async function runAgentIfAny(text) {
+  if (!window.JarvisAgent) return false;
+  let ag = null;
+  try { ag = await window.JarvisAgent.run(text, { core: core, ask: agentAskAI, phone: P, getJson: getJson }); } catch (e) { ag = null; }
+  if (!ag || !ag.handled) return false;
+  if (ag.plan && ag.plan.length) add("tool", "Plan:\n" + ag.plan.map((s, i) => (i + 1) + ". " + s).join("\n"));
+  if (ag.kind === "build" && ag.code) openBuiltApp(ag.title, ag.code);
+  if (ag.kind === "phone" && openPanel !== "phone") togglePanel("phone");
+  if (ag.save) saveAgentFile(ag.save);
+  if (ag.copy && P && P.setClipboard) { try { P.setClipboard(ag.copy); } catch (e) {} }
+  if (ag.url && P && P.openUrl) { try { P.openUrl(ag.url); } catch (e) {} }
+  if (ag.actions) for (const a of ag.actions) { try { runAction(a); } catch (e) {} }
+  if (ag.text) { add("jarvis", ag.text, ag.emotion || "calm"); speak(ag.text, ag.emotion || "calm"); }
+  else { applyEmotion("calm", false); hfResume(); }
+  return true;
+}
 async function send(text) {
   text = String(text || "").trim();
   if (!text) return;
@@ -520,6 +569,8 @@ async function send(text) {
     else { applyEmotion("calm", false); hfResume(); }
     return;
   }
+  // Jarvis planner: does multi-step jobs on the phone (podcast, email, text, day plan, build and test an app)
+  if (await runAgentIfAny(text)) return;
   // Phone brain: built-in brain first, then the free online AI for code, writing and questions
   let rep;
   try { rep = await Promise.resolve(core.reply(text, getJson)); } catch (e) { rep = { text: "Something went wrong in my head. Try that again.", emotion: "gentle" }; }
