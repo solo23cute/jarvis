@@ -247,6 +247,13 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   to download the chat model (about 4.7 GB). Windows may ask to allow it through the firewall, which lets your
   phone connect. To rebuild it on a Windows PC, run `build_windows.bat`; to try it without building, run
   `python launcher.py`.
+- **Run Jarvis.exe from any folder or drive:** the exe does not need a fixed install folder. It runs from a
+  folder on any drive, a USB stick or the Desktop. It keeps its data (projects, memory, token, models) in a
+  `Jarvis_Data` folder next to the exe. If that folder cannot be written or has less than about 6 GB free,
+  Jarvis uses the user's app data folder, or another drive with more free space. It still starts when there is
+  not enough space for the chat model: it skips the 4.7 GB download and uses Ollama or the built-in answers.
+  To pick the folder yourself, set `JARVIS_DATA_DIR` (for example `set JARVIS_DATA_DIR=D:\Jarvis_Data`) before
+  you start the exe. The Windows installer lets you choose any folder or drive too.
 - **Android:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the
   [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
   source when Android asks). On first run the app starts by itself with its own brain - no PC, no address

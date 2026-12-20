@@ -59,6 +59,7 @@ def load_token():
     if TOKEN_FILE.exists():
         return TOKEN_FILE.read_text().strip()
     token = secrets.token_urlsafe(24)
+    TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
     TOKEN_FILE.write_text(token)
     return token
 

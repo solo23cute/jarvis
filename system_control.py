@@ -10,7 +10,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from config import SCREENSHOT_DIR
+from config import DATA_ROOT, SCREENSHOT_DIR
 
 # Friendly names for common Windows programs.
 WINDOWS_APPS = {
@@ -141,8 +141,8 @@ def system_info():
              f"Machine: {platform.machine()}, Python {platform.python_version()}",
              f"CPU cores: {os.cpu_count()}"]
     try:
-        usage = shutil.disk_usage(str(Path.home()))
-        lines.append(f"Home disk: {usage.free / 1e9:.1f} GB free of {usage.total / 1e9:.1f} GB")
+        usage = shutil.disk_usage(str(DATA_ROOT))
+        lines.append(f"Jarvis data disk ({DATA_ROOT}): {usage.free / 1e9:.1f} GB free of {usage.total / 1e9:.1f} GB")
     except OSError:
         pass
     try:

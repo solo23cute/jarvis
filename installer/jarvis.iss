@@ -2,11 +2,13 @@
 
 [Setup]
 AppName=Jarvis
-AppVersion=1.0
+AppVersion=3.2
 AppPublisher=solo23cute
 DefaultDirName={localappdata}\Programs\Jarvis
 DefaultGroupName=Jarvis
 PrivilegesRequired=lowest
+; The installer lets you pick any folder or drive. Jarvis.exe also runs on its own from any folder.
+DisableDirPage=no
 OutputDir=..\dist
 OutputBaseFilename=Jarvis-Setup
 Compression=lzma

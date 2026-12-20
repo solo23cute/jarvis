@@ -14,7 +14,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+from config import DATA_ROOT
+
+FROZEN = getattr(sys, "frozen", False)
+HERE = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
+SCRIPT_DIR = DATA_ROOT if FROZEN else HERE
 PY = sys.executable
 LAN = os.environ.get("JARVIS_SERVICE_LAN") == "1"
 SERVER_ARGS = " --lan" if LAN else ""
@@ -22,6 +26,23 @@ SERVER_ARGS = " --lan" if LAN else ""
 
 def write_scripts():
     system = platform.system()
+    SCRIPT_DIR.mkdir(parents=True, exist_ok=True)
+    if FROZEN:
+        # The one-file exe runs both the voice assistant and the web app by itself.
+        if system == "Windows":
+            script = SCRIPT_DIR / "start_jarvis.bat"
+            script.write_text(
+                "@echo off\r\n"
+                f'cd /d "{HERE}"\r\n'
+                f'start "" /min "{PY}"\r\n', encoding="utf-8")
+        else:
+            script = SCRIPT_DIR / "start_jarvis.sh"
+            script.write_text(
+                "#!/bin/sh\n"
+                f'cd "{HERE}"\n'
+                f'"{PY}" &\n', encoding="utf-8")
+            script.chmod(0o755)
+        return script
     if system == "Windows":
         script = HERE / "start_jarvis.bat"
         script.write_text(

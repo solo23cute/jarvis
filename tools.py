@@ -11,7 +11,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from config import BASE_DIR, REQUIRE_COMMAND_APPROVAL, WORKSPACE
+from config import BASE_DIR, BUILDS_DIR, REQUIRE_COMMAND_APPROVAL, WORKSPACE
 
 WORKSPACE.mkdir(parents=True, exist_ok=True)
 
@@ -915,7 +915,7 @@ def make_web_game(project, title="", genre="topdown"):
 def export_build(project):
     """Zip a whole project into ~/jarvis_builds so you can copy it to your computer or phone."""
     base = _project_dir(project)
-    out_dir = Path.home() / "jarvis_builds"
+    out_dir = BUILDS_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     archive = shutil.make_archive(str(out_dir / base.name), "zip", root_dir=WORKSPACE, base_dir=base.name)
     return f"Built {archive}"
