@@ -257,10 +257,12 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     apps, tap, swipe, type, press Back/Home/Recents and take a screenshot when you ask (for example "open
     YouTube on my phone", "play my game", "take a phone screenshot"). Tap **Allow installs** once and allow
     unknown apps for Jarvis.
-  - **Jarvis look and moods:** the app shows Jarvis's face: the glowing ring with the white **J**, like the
-    Jarvis project icon. It pulses, listens, thinks and shows sound waves while Jarvis talks. Colours follow
-    Jarvis's mood, and Settings > Colors has 12 themes (Neon, Sunset, Ocean, Forest, Mono, Aurora, Cherry,
-    Ember, Royal, Ice, Gold, Night). The app icon is the same ring with the J.
+  - **Jarvis look and moods:** Jarvis looks like a voice. The top of the screen shows a living voice orb made
+    of red, purple and blue light, with a ring of sound waves. It breathes when calm, swirls when it thinks,
+    turns red when it listens and sings when it talks. The header orb and the equalizer bars use the same
+    red, purple and blue voice colours. The screen is dark and clean, custom built for Jarvis in the simple
+    style of the Roami app. Settings > Colors has 12 themes (Neon, Sunset, Ocean, Forest, Mono, Aurora,
+    Cherry, Ember, Royal, Ice, Gold, Night). The app icon is the same voice orb with a white sound wave.
   - **Code studio:** the **Code** panel writes, runs and saves HTML apps on the phone, and can build them into
     their own Android APK, publish to GitHub and send to the PC. **Jarvis writes** asks the free online brain
     for an app or game and puts the code in the editor.
@@ -286,15 +288,15 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     - **Build and test an app on the phone:** say "make me a tip split calculator app and test it". It writes one HTML file, saves it in Code studio, runs it in the app so you can try it at once, and waits for your fixes.
     - **Set up your phone:** say "set up my phone" to open the Phone panel with the steps.
     - **Chain tasks with "then" or ";":** for example "remind me to stretch in 20 minutes then write an email about lunch". Jarvis shows the plan and does each part.
-  - **PC clicker:** open the **PC** panel (or say "show my PC screen") to see your PC screen on the phone. Tap the picture to click at that spot. Buttons give right click, double click, scroll up/down, a text box to type on the PC, and keys (Enter, Esc, Backspace, Tab, Select all, Copy, Paste, Undo, Switch app, Start). The PC app serves the screen and clicks through `/api/remote/*` (`desktop_remote.py`: free Pillow screen grab and pyautogui mouse and keyboard). Every call needs the Jarvis token, and it works only on your own Wi-Fi. The screen refreshes about once a second while the panel is open; tap **Pause** to stop. The idea comes from the open-source SkyDrive (control a computer from the phone) and Roami (run PC tasks from the Android app); the code here is new and uses only free tools.
+  - **PC clicker:** open the **PC** panel (or say "show my PC screen") to see your PC screen on the phone. The clicker has its own voice icon in red, purple and blue, in the PC panel and on the PC button. Tap the picture to click at that spot. Buttons give right click, double click, scroll up/down, a text box to type on the PC, and keys (Enter, Esc, Backspace, Tab, Select all, Copy, Paste, Undo, Switch app, Start). The PC app serves the screen and clicks through `/api/remote/*` (`desktop_remote.py`: free Pillow screen grab and pyautogui mouse and keyboard). Every call needs the Jarvis token, and it works only on your own Wi-Fi. The screen refreshes about once a second while the panel is open; tap **Pause** to stop. The idea comes from the open-source SkyDrive (control a computer from the phone) and Roami (run PC tasks from the Android app); the code here is new and uses only free tools.
   **Hands-free voice (phone):** the app listens all the time. Just talk - Jarvis hears you, answers out loud, then
   listens again. Typing is optional. Say "stop listening" to turn it off, "start listening" to turn it on, or
-  use **Settings > Voice > Hands-free talk**. A small line under Jarvis's ring shows "Listening..." and what it heard.
+  use **Settings > Voice > Hands-free talk**. A small line under Jarvis's voice orb shows "Listening..." and what it heard.
   Jarvis pauses the mic while it speaks and during a call. On a PC browser, hands-free is off by default.
   The app now runs on the phone by itself with a built-in brain (`web/core.js`): it remembers your name, likes,
   city and moods from chat, shows "day N together" and a connection level in Memory, gives every reply an
-  emotion (Happy, Excited, Calm, Thinking, Caring, Gentle, Focused, Playful), and paints Jarvis's ring and
-  equalizer bars in that emotion colour while it speaks. Settings hold your name, Jarvis's name, your city, style, colour
+  emotion (Happy, Excited, Calm, Thinking, Caring, Gentle, Focused, Playful), and paints the app accent and
+  message style in that emotion colour while it speaks. Settings hold your name, Jarvis's name, your city, style, colour
   theme, voice on/off, speed and pitch. Without a PC it handles reminders, to-do, calendar, weather with
   jacket advice, phone control and simple games you make on the phone (play in the app or save as one HTML
   file). It only learns from messages you send; the mic is on only while you tap it.

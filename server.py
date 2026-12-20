@@ -45,6 +45,7 @@ STATIC = {
     "/ai.js": ("ai.js", "application/javascript"),
     "/agent.js": ("agent.js", "application/javascript"),
     "/icon.png": ("icon.png", "image/png"),
+    "/clicker-icon.png": ("clicker-icon.png", "image/png"),
     "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
 }
 
@@ -62,12 +63,19 @@ def load_token():
 
 
 def make_icon(path):
-    from PIL import Image, ImageDraw
-    img = Image.new("RGB", (512, 512), (16, 20, 32))
+    """Fallback icon when web/icon.png is missing: a voice orb in red, purple and blue."""
+    from PIL import Image, ImageDraw, ImageFilter
+    img = Image.new("RGBA", (512, 512), (7, 9, 13, 255))
+    for coll, box in (((239, 68, 68), (196, 96, 460, 360)), ((139, 92, 246), (96, 150, 360, 414)), ((59, 130, 246), (52, 210, 316, 474))):
+        layer = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).ellipse(box, fill=coll + (120,))
+        img = Image.alpha_composite(img, layer.filter(ImageFilter.GaussianBlur(42)))
     draw = ImageDraw.Draw(img)
-    draw.ellipse((96, 96, 416, 416), outline=(90, 200, 255), width=24)
-    draw.text((256, 256), "J", font=tools._font(200), fill=(255, 255, 255), anchor="mm")
-    img.save(path)
+    draw.ellipse((110, 110, 402, 402), fill=(20, 18, 40, 255), outline=(139, 92, 246, 255), width=9)
+    for i, h in enumerate((46, 92, 140, 170, 128, 82, 44)):
+        x = 256 - 3 * 26 - 7 + i * 26
+        draw.rounded_rectangle((x, 256 - h // 2, x + 14, 256 + h // 2), radius=7, fill=(255, 255, 255, 255))
+    img.convert("RGB").save(path)
 
 
 def project_dir(name):

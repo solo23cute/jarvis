@@ -19,7 +19,7 @@
   };
 
   var THEMES = {
-    neon:   { bg: "#0b0f19", panel: "#141c2e", line: "#1f2d48", accent: "#3b82f6" },
+    neon:   { bg: "#07090d", panel: "#0f1218", line: "#1c222d", accent: "#4f8ff7" },
     sunset: { bg: "#170f17", panel: "#2a1a26", line: "#472a3c", accent: "#fb7185" },
     ocean:  { bg: "#07131c", panel: "#0f2733", line: "#1b4050", accent: "#22d3ee" },
     forest: { bg: "#0a1410", panel: "#14261d", line: "#224332", accent: "#34d399" },
