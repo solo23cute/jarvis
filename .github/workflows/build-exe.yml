@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install packages
-        run: python -m pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.txt pyinstaller
+        run: python -m pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.txt pyinstaller segno
 
       - name: Build Jarvis.exe
         run: >
@@ -38,8 +38,11 @@ jobs:
           --hidden-import free_brain --hidden-import offline_brain --hidden-import gui
           --hidden-import tkinter launcher.py
 
-      - name: Upload Jarvis.exe and Jarvis.apk to the release
+      - name: Make the QR code for this APK version
+        run: python make_qr.py
+
+      - name: Upload Jarvis.exe, Jarvis.apk and the QR code to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v3.9 dist/Jarvis.exe dist/Jarvis.apk --clobber
+        run: gh release upload v3.9 dist/Jarvis.exe dist/Jarvis.apk Jarvis-Mobile-QR.png Jarvis-Mobile-QR.svg --clobber
