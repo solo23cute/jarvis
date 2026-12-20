@@ -2,7 +2,7 @@
 
 [Setup]
 AppName=Jarvis
-AppVersion=3.2
+AppVersion=3.3
 AppPublisher=solo23cute
 DefaultDirName={localappdata}\Programs\Jarvis
 DefaultGroupName=Jarvis

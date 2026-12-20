@@ -132,7 +132,8 @@ def self_check():
         reply = chat([{"role": "user", "content": 'Reply with {"say": "online"}'}])
         print("OK ->", parse_reply(reply)["say"])
     except BrainOffline:
-        print("NOT RUNNING. Run: python get_model.py   (or install Ollama and run: ollama pull " + OLLAMA_MODEL + ")")
+        print("NOT REACHABLE. Jarvis tried Ollama, the local model and the free online brain. "
+              "Check the internet connection, or run: python get_model.py (or install Ollama and run: ollama pull " + OLLAMA_MODEL + ")")
     print("2) Tools:", tools.list_projects())
     print("3) Voice input:", "available" if voice.available() else "not installed (typing mode)")
 

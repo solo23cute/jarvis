@@ -352,13 +352,22 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 - To compile `llama-cpp-python`, install the **Visual Studio** C++ workload ("Desktop development with C++").
   VS Code alone is not a compiler.
 
-## 17. Without Ollama
+## 17. Without Ollama or free disk space
 
-Jarvis's chat brain now runs without Ollama. It loads the model file directly through `llama-cpp-python`:
-- `python get_model.py` downloads Qwen2.5-Coder 7B (free, about 4.7 GB) into `~/jarvis_models`.
-- `pip install -r requirements.txt` installs `llama-cpp-python`. On Windows, install Visual Studio Build Tools
-  (C++ workload) if the install needs compiling. On Mac, install Xcode command line tools.
-- `JARVIS_LLM=auto` (default) tries Ollama first, then uses the model file. `JARVIS_LLM=llamacpp` skips Ollama.
+Jarvis's chat brain works without Ollama and without the big model file. In order it tries:
+- **Ollama** (if it is running on this PC), then
+- **the local model file** through `llama-cpp-python`: `python get_model.py` downloads Qwen2.5-Coder 7B
+  (free, about 4.7 GB) into `jarvis_models`. `pip install -r requirements.txt` installs `llama-cpp-python`.
+  On Windows, install Visual Studio Build Tools (C++ workload) if the install needs compiling.
+- **the free online brain** (`free_brain.py`): the same free keyless AI services as the phone app, with no
+  key, no account and no disk space needed. It keeps answers and rate limits in memory only. If the model
+  file is missing, the disk is full, or the model cannot start, Jarvis uses this online brain by itself.
+  When the local model is skipped, `Jarvis.exe` starts without asking for the 4.7 GB download.
+- `JARVIS_LLM=auto` (default) tries Ollama, then the model file, then the free online brain.
+  `JARVIS_LLM=llamacpp` skips Ollama. `JARVIS_LLM=ollama` uses Ollama then the free online brain.
+- **Phone and tablet:** the app already uses its built-in offline brain first and the free online brain for
+  coding, writing and questions. It needs no model file and no PC. If phone storage is full or blocked, the
+  app keeps working and only keeps that session's settings in memory.
 
 **Still needs a vision model (Ollama):** the screen helper (`jarvis_vision.py`) and the desktop agent
 (`desktop_agent.py`) need a model that can see images. Without Ollama, those two features are off for now.

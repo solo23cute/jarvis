@@ -138,21 +138,50 @@ def _chat_llamacpp(messages):
     if not LLAMA_MODEL_PATH.exists():
         raise BrainOffline(f"No model file at {LLAMA_MODEL_PATH}. Run: python get_model.py")
     if _llama is None:
-        _llama = Llama(model_path=str(LLAMA_MODEL_PATH), n_ctx=LLAMA_CTX, verbose=False)
+        try:
+            _llama = Llama(model_path=str(LLAMA_MODEL_PATH), n_ctx=LLAMA_CTX, verbose=False)
+        except Exception as exc:
+            _reset_llama()
+            raise BrainOffline(f"The local model could not start: {exc}") from exc
     result = _llama.create_chat_completion(messages=messages, temperature=0.3, max_tokens=1024,
                                            response_format={"type": "json_object"})
     return result["choices"][0]["message"]["content"]
 
 
-def chat(messages):
-    """Get a reply from the chat brain: Ollama, the built-in model file, or both in auto mode."""
-    if LLM_BACKEND == "llamacpp":
-        return _chat_llamacpp(messages)
-    if LLM_BACKEND == "ollama":
-        return _chat_ollama(messages)
+def _reset_llama():
+    global _llama
+    _llama = None
+
+
+def _chat_online(messages):
+    """Ask the free keyless online brain. Needs no key and no disk space."""
+    import free_brain
     try:
-        return _chat_ollama(messages)
-    except BrainOffline:
-        if not LLAMA_MODEL_PATH.exists():
-            raise
-        return _chat_llamacpp(messages)
+        return free_brain.ask(messages)
+    except Exception as exc:
+        raise BrainOffline(f"The free online brain is not reachable: {exc}") from exc
+
+
+def chat(messages):
+    """Get a reply from the chat brain, in order: Ollama, the local model file, then the
+    free keyless online brain.
+
+    The online fallback needs no key, no account and no disk space, so Jarvis still
+    answers when Ollama is not running and the local model is missing or the disk is full.
+    """
+    problems = []
+    if LLM_BACKEND != "llamacpp":
+        try:
+            return _chat_ollama(messages)
+        except Exception as exc:
+            problems.append(str(exc))
+    if LLM_BACKEND != "ollama" and LLAMA_MODEL_PATH.exists():
+        try:
+            return _chat_llamacpp(messages)
+        except Exception as exc:
+            problems.append(str(exc))
+    try:
+        return _chat_online(messages)
+    except BrainOffline as exc:
+        problems.append(str(exc))
+    raise BrainOffline(" | ".join(problems) or "The brain is not reachable.")

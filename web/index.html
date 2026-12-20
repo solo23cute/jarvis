@@ -316,8 +316,13 @@ const P = window.JarvisPhone || null;   // phone bridge, present only inside the
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-if (params.get("token")) localStorage.setItem("jarvisToken", params.get("token"));
-let token = localStorage.getItem("jarvisToken") || "";
+// Safe storage: Jarvis still works when phone or browser storage is full or blocked.
+const memStore = {};
+function lsGet(k) { try { const v = window.localStorage.getItem(k); return v === null && Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : v; } catch (e) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; } }
+function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} memStore[k] = String(v); }
+function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} delete memStore[k]; }
+if (params.get("token")) lsSet("jarvisToken", params.get("token"));
+let token = lsGet("jarvisToken") || "";
 
 // ---------------------------------------------------------------- theme and emotions
 const barsEl = $("bars");
@@ -508,11 +513,11 @@ async function getJson(url) {
   return res.json();
 }
 function pcBase() {
-  const raw = (localStorage.getItem("jarvisPcUrl") || "").trim();
+  const raw = (lsGet("jarvisPcUrl") || "").trim();
   if (!raw) return "";
   try {
     const u = new URL(raw);
-    if (u.searchParams.get("token")) { token = u.searchParams.get("token"); localStorage.setItem("jarvisToken", token); }
+    if (u.searchParams.get("token")) { token = u.searchParams.get("token"); lsSet("jarvisToken", token); }
     return u.origin;
   } catch (e) { return ""; }
 }
@@ -926,8 +931,8 @@ $("p-games").querySelectorAll("[data-make]").forEach(b => b.onclick = async () =
 // ---------------------------------------------------------------- code studio (write, run and build apps on the phone)
 const CODE_KEY = "jarvis_code_v1";
 let codeSel = { project: "", file: "" }, codeSaveTimer = null;
-function loadCodeProjects() { try { const v = JSON.parse(localStorage.getItem(CODE_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-function saveCodeProjects(list) { try { localStorage.setItem(CODE_KEY, JSON.stringify(list.slice(-20))); } catch (e) {} }
+function loadCodeProjects() { try { const v = JSON.parse(lsGet(CODE_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function saveCodeProjects(list) { try { lsSet(CODE_KEY, JSON.stringify(list.slice(-20))); } catch (e) {} }
 function newCodeProject(title) {
   const list = loadCodeProjects();
   const base = String(title || "my-app").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "my-app";
@@ -1097,8 +1102,8 @@ function openRepoFile(full, path, code) {
   let f = proj.files.find(x => x.path === path);
   if (f) f.code = code; else { proj.files.push({ path: path, code: code }); proj.files = proj.files.slice(-10); }
   saveCodeProjects(list);
-  localStorage.setItem("jarvisGhLastRepo", full);
-  localStorage.setItem("jarvisGhLastFile", path);
+  lsSet("jarvisGhLastRepo", full);
+  lsSet("jarvisGhLastFile", path);
   codeSel = { project: proj.name, file: path };
   if (openPanel !== "code") togglePanel("code"); else renderCode();
 }
@@ -1172,7 +1177,7 @@ $("codePushGh").onclick = async () => {
   if (!ghNeed()) return;
   const proj = codeProject(), file = codeFile(proj);
   if (!proj || !file) { add("jarvis", "Add a file first, then tap Push to GitHub.", "gentle"); return; }
-  let full = proj.gh || localStorage.getItem("jarvisGhLastRepo") || "";
+  let full = proj.gh || lsGet("jarvisGhLastRepo") || "";
   if (!full) full = prompt("GitHub repo (owner/name) to push to:", "");
   if (!full) return;
   let path = proj.gh === full ? file.path : (prompt("File path in " + full + ":", file.path) || file.path);
@@ -1181,7 +1186,7 @@ $("codePushGh").onclick = async () => {
   try {
     const saved = await window.JarvisGithub.putFileTo(full.trim(), path.trim(), file.code, "Update " + path.trim() + " with Jarvis");
     proj.gh = saved.full; saveCodeProjects(loadCodeProjects().map(p => (p.name === proj.name ? proj : p)));
-    localStorage.setItem("jarvisGhLastRepo", saved.full); localStorage.setItem("jarvisGhLastFile", saved.path);
+    lsSet("jarvisGhLastRepo", saved.full); lsSet("jarvisGhLastFile", saved.path);
     add("jarvis", "Pushed " + saved.path + " to " + saved.full + ". Open it on GitHub: " + saved.url, "joy");
   } catch (e) { add("jarvis", "GitHub push failed: " + (e && e.message ? e.message : e), "gentle"); }
 };
@@ -1273,7 +1278,7 @@ async function pcRemoteChat(text) {
 // Jarvis asks first before any step that changes something on your phone or accounts.
 let consentResolve = null;
 function askConsent(kind, title, text) {
-  try { if (kind && localStorage.getItem("jarvisConsent_" + kind) === "1") return Promise.resolve(true); } catch (e) {}
+  try { if (kind && lsGet("jarvisConsent_" + kind) === "1") return Promise.resolve(true); } catch (e) {}
   const box = $("consent");
   if (!box || !box.style) {
     try { return Promise.resolve((typeof window !== "undefined" && window.confirm) ? window.confirm(title + "\n\n" + text) : true); } catch (e) { return Promise.resolve(true); }
@@ -1287,7 +1292,7 @@ function askConsent(kind, title, text) {
     box.style.display = "flex";
     $("consentYes").onclick = () => { box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(true); };
     $("consentNo").onclick = () => { box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(false); };
-    $("consentAlways").onclick = () => { try { if (kind) localStorage.setItem("jarvisConsent_" + kind, "1"); } catch (e) {} box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(true); };
+    $("consentAlways").onclick = () => { try { if (kind) lsSet("jarvisConsent_" + kind, "1"); } catch (e) {} box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(true); };
   });
 }
 
@@ -1497,7 +1502,7 @@ function fillSettings() {
   $("sMood").value = pr.personality || "warm"; $("sTheme").value = pr.theme || "neon"; $("sVoice").value = pr.voiceOn ? "1" : "0";
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
   $("sHandsFree").value = handsFree ? "1" : "0";
-  $("sPc").value = localStorage.getItem("jarvisPcUrl") || "";
+  $("sPc").value = lsGet("jarvisPcUrl") || "";
 }
 $("saveSettings").onclick = () => {
   const pr = core.profile;
@@ -1517,7 +1522,7 @@ $("sHandsFree").onchange = () => {
 };
 $("savePc").onclick = () => {
   const v = $("sPc").value.trim();
-  if (v) { localStorage.setItem("jarvisPcUrl", v); pcBase(); } else localStorage.removeItem("jarvisPcUrl");
+  if (v) { lsSet("jarvisPcUrl", v); pcBase(); } else lsDel("jarvisPcUrl");
   updatePcStatus();
   add("jarvis", v ? "PC link saved. You can now send your work to your PC and use PC projects and tasks." : "PC link removed. I will run on the phone alone.", "calm");
 };
@@ -1699,7 +1704,7 @@ setInterval(checkPcNotifications, 20000);
 const mic = $("mic");
 const handsFreeKey = "jarvisHandsFree";
 const isPhone = !!P || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
-let handsFree = localStorage.getItem(handsFreeKey) === "1" || (localStorage.getItem(handsFreeKey) === null && isPhone);
+let handsFree = lsGet(handsFreeKey) === "1" || (lsGet(handsFreeKey) === null && isPhone);
 let hfActive = false, hfTimer = null, hfRec = null, speakingNow = false, callOpen = false;
 let listenWaiter = null;
 function hfSupported() {
@@ -1775,7 +1780,7 @@ function hfStart() {
 }
 function hfSetHandsFree(on, quiet) {
   handsFree = !!on;
-  localStorage.setItem(handsFreeKey, handsFree ? "1" : "0");
+  lsSet(handsFreeKey, handsFree ? "1" : "0");
   const sel = $("sHandsFree"); if (sel) sel.value = handsFree ? "1" : "0";
   if (handsFree) {
     if (!hfSupported()) { if (!quiet) add("jarvis", "Voice input works in the Jarvis Android app or in a browser with a microphone.", "gentle"); hfStop(); return; }
@@ -1950,12 +1955,12 @@ $("callEnd").onclick = () => { callEl.style.display = "none"; callOpen = false; 
 // ---------------------------------------------------------------- start
 applyTheme();
 updatePcStatus();
-if (!localStorage.getItem("jarvisPcUrl") && params.get("token") && location.protocol.indexOf("http") === 0) {
-  localStorage.setItem("jarvisPcUrl", location.origin + "/?token=" + params.get("token"));
+if (!lsGet("jarvisPcUrl") && params.get("token") && location.protocol.indexOf("http") === 0) {
+  lsSet("jarvisPcUrl", location.origin + "/?token=" + params.get("token"));
   updatePcStatus();
 }
 if ($("sHandsFree")) {
-  handsFree = localStorage.getItem(handsFreeKey) === "1" || (localStorage.getItem(handsFreeKey) === null && isPhone);
+  handsFree = lsGet(handsFreeKey) === "1" || (lsGet(handsFreeKey) === null && isPhone);
   $("sHandsFree").value = handsFree ? "1" : "0";
 }
 if (core.profile.chats === 0) {

@@ -15,8 +15,9 @@ def run_turn(user_text, history, emit):
         try:
             raw = chat([{"role": "system", "content": system_prompt()}] + history[-30:])
         except BrainOffline:
-            emit("say", "My local brain is not running. Run python get_model.py to download it, "
-                 "then try again.")
+            emit("say", "I cannot reach my brain right now. I tried Ollama, the local model and the free "
+                 "online brain. Check the internet connection and try again. If you have free space, "
+                 "run python get_model.py to download the local model.")
             return
         history.append({"role": "assistant", "content": raw})
         reply = parse_reply(raw)

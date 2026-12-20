@@ -40,6 +40,7 @@ def ensure_model():
     if free < MODEL_NEEDS_BYTES:
         print("Jarvis starts now without the big chat model.")
         print(f"There is not enough free space at {DATA_ROOT} (needs about 6 GB).")
+        print("Jarvis will use the free online brain (needs internet) or Ollama. No storage is needed for that.")
         print("Set JARVIS_DATA_DIR to a folder on a drive with space to get the model later.")
         return
     try:
