@@ -242,11 +242,21 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 
 - **Windows:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe)
   from the [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest) (it is attached to the
-  release, not stored in the git repo, so the repo stays small). It is a ready one-file Windows program. It runs
-  the voice assistant and the phone web app together, with the Python packages bundled. On first run it offers
-  to download the chat model (about 4.7 GB). Windows may ask to allow it through the firewall, which lets your
-  phone connect. To rebuild it on a Windows PC, run `build_windows.bat`; to try it without building, run
-  `python launcher.py`.
+  release, not stored in the git repo, so the repo stays small). It is a ready one-file Windows program. It opens
+  **Jarvis's own window** with an animated voice orb, chat, a Talk button, Always listen, Voice on/off, Settings,
+  a Copy link button for the phone, and status text. It also runs the phone web app in the background, so your
+  phone can connect while the window is open. The Python packages are bundled. The chat model (about 4.7 GB) is
+  optional: Jarvis uses Ollama, the free online brain or the small offline brain without it. Windows may ask to
+  allow it through the firewall, which lets your phone connect. For the old terminal mode use `Jarvis.exe --console`
+  (or `python launcher.py --text`). To rebuild it on a Windows PC, run `build_windows.bat`; to try it without
+  building, run `python launcher.py`.
+- **Phone link from far away and waking the PC:** on the same Wi-Fi, pasting the phone link from the PC window
+  into the Jarvis Mobile app lets the phone control the PC. Far away, install the free Tailscale app on the PC and
+  phone and sign in on both, then use the PC's Tailscale address (100.x.x.x) in the link. Your phone's internet
+  then carries the chat and the phone's online brain answers even if the PC has no internet. In the phone's PC
+  panel, type your PC's Wi-Fi MAC address and tap **Wake PC** to send a Wake-on-LAN signal on the same Wi-Fi
+  (turn on Wake-on-LAN in the PC BIOS and network card). No router change is needed. Far away, wake the PC first
+  with a router app or smart plug, then use the Tailscale link.
 - **Run Jarvis.exe from any folder or drive:** the exe does not need a fixed install folder. It runs from a
   folder on any drive, a USB stick or the Desktop. It keeps its data (projects, memory, token, models) in a
   `Jarvis_Data` folder next to the exe. If that folder cannot be written or has less than about 6 GB free,

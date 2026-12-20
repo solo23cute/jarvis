@@ -106,6 +106,52 @@ public class PhoneBridge {
         return o.toString();
     }
 
+    /** Wake the PC on the same Wi-Fi with a Wake-on-LAN magic packet sent to the given MAC address. */
+    @JavascriptInterface
+    public boolean wakePc(String mac) {
+        try {
+            String hex = mac == null ? "" : mac.replaceAll("[^0-9A-Fa-f]", "");
+            if (hex.length() != 12) return false;
+            byte[] hw = new byte[6];
+            for (int i = 0; i < 6; i++) {
+                hw[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+            }
+            byte[] packet = new byte[102];
+            for (int i = 0; i < 6; i++) packet[i] = (byte) 0xFF;
+            for (int i = 1; i < 17; i++) System.arraycopy(hw, 0, packet, i * 6, 6);
+            java.util.List<java.net.InetAddress> targets = new java.util.ArrayList<>();
+            targets.add(java.net.InetAddress.getByName("255.255.255.255"));
+            java.util.Enumeration<java.net.NetworkInterface> nis = java.net.NetworkInterface.getNetworkInterfaces();
+            if (nis != null) {
+                while (nis.hasMoreElements()) {
+                    java.net.NetworkInterface ni = nis.nextElement();
+                    try {
+                        if (!ni.isUp() || ni.isLoopback()) continue;
+                        for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                            java.net.InetAddress b = ia.getBroadcast();
+                            if (b != null) targets.add(b);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            java.net.DatagramSocket socket = new java.net.DatagramSocket();
+            socket.setBroadcast(true);
+            for (java.net.InetAddress target : targets) {
+                for (int port : new int[]{9, 7}) {
+                    try {
+                        socket.send(new java.net.DatagramPacket(packet, packet.length, target, port));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            socket.close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** App name, version and build number from this APK, for example "Jarvis Mobile v3.4 (build 7)". */
     @JavascriptInterface
     public String appVersion() {

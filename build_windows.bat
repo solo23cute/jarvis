@@ -6,7 +6,7 @@ REM If pyaudio fails to install, run: pip install pipwin && pipwin install pyaud
 python -m pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.txt pyinstaller
 if errorlevel 1 goto :fail
 
-python -m PyInstaller --noconfirm --onefile --console --name Jarvis --add-data "web;web" --add-data "knowledge;knowledge" --add-data "android;android" --collect-all llama_cpp --collect-all vosk --collect-all speech_recognition --collect-all pyttsx3 --collect-all pyautogui --collect-all comtypes --collect-all pynput --hidden-import pyaudio --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32 --hidden-import PIL --hidden-import desktop_agent --hidden-import jarvis_vision --hidden-import free_brain --hidden-import offline_brain --hidden-import tkinter launcher.py
+python -m PyInstaller --noconfirm --onefile --windowed --name Jarvis --add-data "web;web" --add-data "knowledge;knowledge" --add-data "android;android" --collect-all llama_cpp --collect-all vosk --collect-all speech_recognition --collect-all pyttsx3 --collect-all pyautogui --collect-all comtypes --collect-all pynput --hidden-import pyaudio --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32 --hidden-import PIL --hidden-import desktop_agent --hidden-import jarvis_vision --hidden-import free_brain --hidden-import offline_brain --hidden-import gui --hidden-import tkinter launcher.py
 if errorlevel 1 goto :fail
 
 set ISCC=

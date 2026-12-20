@@ -138,13 +138,13 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.5 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.6 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>GitHub (free)</h4>
     <p style="font-size:12px;color:var(--mute)">Jarvis works on your GitHub repos with the free git and GitHub CLI tools on your linked PC. No key, token or paid API is used in this app. Connect your PC link below and sign in once on your PC with 'gh auth login'.</p>
     <h4>PC link (optional)</h4>
     <div class="field"><label for="sPc">PC address</label><input id="sPc" placeholder="http://192.168.1.20:8765/?token=..."></div>
     <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="resetMemory">Reset memory</button></div>
-    <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is only for sending your work to your PC, PC projects and PC tasks.</p>
+    <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is for sending your work to your PC, PC projects and PC tasks. Far away from your PC? Install the free Tailscale app on your PC and phone, sign in on both, then paste your PC link with the PC's Tailscale address (100.x.x.x) here. You can then talk to Jarvis and control your PC from anywhere, even when your PC has no internet, because your phone's internet carries the chat and the phone's online brain can answer.</p>
   </div>
   <div class="panel" id="p-github">
     <div id="ghStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Connect your PC link in Settings, then list your repos. No key or token is used.</div>
@@ -284,7 +284,13 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
       <button class="qb" data-rkey="ctrl+w">Close tab</button>
       <button class="qb" data-rkey="f5">Reload</button>
     </div>
-    <p style="font-size:12px;color:var(--mute)">Tap the picture to click. Pick Right click or Double click, then tap once. The screen stays on your own Wi-Fi and needs the PC link in Settings.</p>
+    <p style="font-size:12px;color:var(--mute)">Tap the picture to click. Pick Right click or Double click, then tap once. Works on your own Wi-Fi, or far away through the free Tailscale step in Settings.</p>
+    <h4>Wake your PC from the phone (Wake-on-LAN)</h4>
+    <div class="rrow">
+      <input id="pcMac" placeholder="PC Wi-Fi MAC, e.g. AA:BB:CC:DD:EE:FF" autocomplete="off">
+      <button class="act" id="pWake">Wake PC</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute)">Sends a wake signal on your Wi-Fi. Turn on Wake-on-LAN in the PC BIOS and network card first. Far away? Wake it with your router app or a smart plug, then use Tailscale.</p>
     <h4>PC tasks - ask Jarvis to work on your PC</h4>
     <div style="display:flex;gap:8px;margin-bottom:8px">
       <input id="taskIn" placeholder="What should Jarvis do on your PC?" style="flex:1;min-width:0;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit">
@@ -315,7 +321,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v3.5 (build 8)";
+let APP_VERSION = "Jarvis Mobile v3.6 (build 9)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -1552,6 +1558,15 @@ function updatePhonePanel() {
     const ab = $("pAuto"); if (ab) ab.textContent = "Auto-answer calls: " + ((P.autoAnswerOn && P.autoAnswerOn()) ? "on" : "off");
   } catch (e) { el.textContent = "Phone bridge error: " + e; }
 }
+if ($("pcMac")) $("pcMac").value = lsGet("jarvisPcMac") || "";
+if ($("pWake")) $("pWake").onclick = () => {
+  const mac = (($("pcMac") && $("pcMac").value) || "").trim();
+  if (!/^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/.test(mac)) { add("jarvis", "Type your PC's Wi-Fi MAC address first. Example: AA:BB:CC:DD:EE:FF. Find it in the PC window's Full app or with ipconfig.", "gentle"); return; }
+  lsSet("jarvisPcMac", mac);
+  if (!(P && P.wakePc)) { add("jarvis", "Wake PC works inside the Jarvis Mobile app on the same Wi-Fi. Far away: wake it with your router app or smart plug, then use the Tailscale PC link.", "gentle"); return; }
+  let ok = false; try { ok = P.wakePc(mac); } catch (e) {}
+  add("jarvis", ok ? "Wake signal sent to your PC. Wait about 20 seconds, then tap Show screen. Far away? Use the Tailscale PC link steps in Settings." : "I could not send the wake signal. Check the Wi-Fi connection and the MAC address.", ok ? "joy" : "gentle");
+};
 setInterval(updatePhonePanel, 2500);
 $("pInstall").onclick = () => { if (P) P.openInstallSettings(); };
 $("pAccess").onclick = () => { if (P) P.openAccessibilitySettings(); };

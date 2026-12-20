@@ -3,10 +3,12 @@
 Run it directly with `python launcher.py`, or build Jarvis.exe with build_windows.bat.
 The phone web app listens on your Wi-Fi, so Windows may ask to allow it through the firewall.
 
+By default Jarvis.exe opens its own desktop window with the voice orb, chat, voice and a phone link.
 The same program also starts the screen helper:
     Jarvis.exe --vision           hold Ctrl+Shift+Space and ask about your screen
     Jarvis.exe --vision --text    type questions about your screen
 (or type 'vision' inside Jarvis)
+Terminal mode without the window: Jarvis.exe --console (or python launcher.py --text)
 """
 import os
 import shutil
@@ -61,6 +63,11 @@ def run():
             os.chdir(Path(sys.executable).resolve().parent)
         except OSError:
             pass
+    # In a windowed exe there is no terminal; send text output to nowhere instead of crashing.
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
     # Screen helper mode: Jarvis.exe --vision [--text|--once QUESTION|--pointer x y label seconds]
     if len(sys.argv) > 1 and sys.argv[1] in ("--vision", "--screen", "--pointer"):
         import jarvis_vision
@@ -70,10 +77,24 @@ def run():
             sys.argv = ["jarvis_vision.py"] + sys.argv[2:]
         jarvis_vision.main()
         return
-    ensure_model()
+    args = sys.argv[1:]
+    console_mode = ("--text" in args or "--console" in args or os.environ.get("JARVIS_CONSOLE") == "1")
+    if console_mode:
+        ensure_model()
+        threading.Thread(target=start_web_app, daemon=True).start()
+        sys.argv = ["main.py"] + (["--text"] if "--text" in args else [])
+        jarvis_voice.main()
+        return
+    # Default: Jarvis runs in its own window, with the phone web app running in the background.
     threading.Thread(target=start_web_app, daemon=True).start()
-    sys.argv = ["main.py"]
-    jarvis_voice.main()
+    try:
+        import gui
+        gui.run()
+    except Exception:
+        # No window support (for example a server without a display): use the terminal assistant.
+        ensure_model()
+        sys.argv = ["main.py"]
+        jarvis_voice.main()
 
 
 if __name__ == "__main__":
