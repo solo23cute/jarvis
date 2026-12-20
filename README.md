@@ -14,13 +14,13 @@ The repository is public and open source under the MIT License. You can read, ch
 
 **Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
 
-**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.3/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
+**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.4/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
 
 **Download QR code for Jarvis Mobile:** scan this code with a phone camera or a QR scanner app. It opens the `Jarvis.apk` download for this version (v3.9). It works on Android phones and tablets from any maker. iPhones cannot install APK files.
 
 ![Jarvis Mobile download QR code](Jarvis-Mobile-QR.png)
 
-The code is also in [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) and [Jarvis-Mobile-QR.svg](Jarvis-Mobile-QR.svg), and it is attached to every GitHub Release. It points to the exact APK file for this version: `https://github.com/solo23cute/jarvis/releases/download/v4.3/Jarvis.apk`. Run `python make_qr.py` after a version bump to make the QR code and README links match the new APK. After the scan, allow installs from this source when Android asks.
+The code is also in [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) and [Jarvis-Mobile-QR.svg](Jarvis-Mobile-QR.svg), and it is attached to every GitHub Release. It points to the exact APK file for this version: `https://github.com/solo23cute/jarvis/releases/download/v4.4/Jarvis.apk`. Run `python make_qr.py` after a version bump to make the QR code and README links match the new APK. After the scan, allow installs from this source when Android asks.
 
 
 Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
@@ -288,7 +288,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   not enough space for the chat model: it skips the 4.7 GB download and uses Ollama or the built-in answers.
   To pick the folder yourself, set `JARVIS_DATA_DIR` (for example `set JARVIS_DATA_DIR=D:\Jarvis_Data`) before
   you start the exe. The Windows installer lets you choose any folder or drive too.
-- **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.3/Jarvis.apk) from the
+- **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v4.4/Jarvis.apk) from the
   [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
   source when Android asks). On first run the app starts by itself with its own brain - no PC, no address
   and no Wi-Fi needed. It works on phones and tablets. A PC link in Settings is optional: add it only to

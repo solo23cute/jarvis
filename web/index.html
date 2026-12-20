@@ -210,7 +210,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.3 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.4 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -424,7 +424,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.3 (build 16)";
+let APP_VERSION = "Jarvis Mobile v4.4 (build 17)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -1283,9 +1283,16 @@ function ghOpenAppPage() {
   add("jarvis", "Open this page in your browser to make the sign-in app: github.com/settings/applications/new", "calm");
 }
 function ghCopyCode() { const c = $("ghCode") ? $("ghCode").textContent : ""; if (!c) return; try { if (P && P.setClipboard) P.setClipboard(c); else if (navigator.clipboard) navigator.clipboard.writeText(c); } catch (e) {} }
+function ghSaveClientId() {
+  const el = $("sGhClientId");
+  if (!el) return;
+  const val = el.value.trim();
+  if (val) lsSet("jarvisGhClientId", val);
+  else lsDel("jarvisGhClientId");
+}
 async function ghSignIn() {
   if (!window.JarvisGithub) { add("jarvis", "GitHub is not ready in this app.", "gentle"); return; }
-  const cidEl = $("sGhClientId"); if (cidEl && cidEl.value.trim()) lsSet("jarvisGhClientId", cidEl.value.trim());
+  ghSaveClientId();
   ghStopPoll();
   let start;
   try { start = await window.JarvisGithub.signInStart(lsGet("jarvisGhClientId") || "", "repo"); }
@@ -1331,6 +1338,10 @@ if ($("ghSignIn")) $("ghSignIn").onclick = () => ghSignIn();
 if ($("ghPanelSignIn")) $("ghPanelSignIn").onclick = () => ghSignIn();
 if ($("ghSignOut")) $("ghSignOut").onclick = () => ghSignOut();
 if ($("ghMakeApp")) $("ghMakeApp").onclick = () => ghOpenAppPage();
+if ($("sGhClientId")) {
+  $("sGhClientId").addEventListener("blur", () => ghSaveClientId());
+  $("sGhClientId").addEventListener("change", () => ghSaveClientId());
+}
 if ($("ghDeviceOpen")) $("ghDeviceOpen").onclick = () => ghOpenDevicePage();
 if ($("ghDeviceCopy")) $("ghDeviceCopy").onclick = () => ghCopyCode();
 if ($("ghDeviceCancel")) $("ghDeviceCancel").onclick = () => { ghStopPoll(); ghDeviceShow(false); add("jarvis", "GitHub sign-in cancelled.", "calm"); };
