@@ -33,6 +33,8 @@ STATIC = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/manifest.json": ("manifest.json", "application/manifest+json"),
     "/sw.js": ("sw.js", "application/javascript"),
+    "/core.js": ("core.js", "application/javascript"),
+    "/gametemplates.js": ("gametemplates.js", "application/javascript"),
     "/icon.png": ("icon.png", "image/png"),
     "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
 }

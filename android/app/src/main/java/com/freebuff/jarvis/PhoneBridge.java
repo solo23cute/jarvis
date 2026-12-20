@@ -96,12 +96,75 @@ public class PhoneBridge {
 
     @JavascriptInterface
     public void speak(String text) {
+        speakTuned(text, 1.0, 1.0);
+    }
+
+    /** Speak with a voice color: pitch and rate follow the emotion of the reply. */
+    @JavascriptInterface
+    public void speakTuned(String text, double pitch, double rate) {
         if (text == null || text.trim().isEmpty()) return;
         if (ttsReady) {
+            tts.setPitch((float) Math.max(0.5, Math.min(2.0, pitch)));
+            tts.setSpeechRate((float) Math.max(0.5, Math.min(2.0, rate)));
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
         } else {
             pendingSpeech = text;
         }
+    }
+
+    /**
+     * Simple HTTP request for the built-in page (no browser CORS limits).
+     * Returns JSON: {status, body, error?}. status 0 means the request failed.
+     */
+    @JavascriptInterface
+    public String httpRequest(String method, String url, String headersJson, String body) {
+        JSONObject out = new JSONObject();
+        java.net.HttpURLConnection conn = null;
+        try {
+            conn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            conn.setRequestMethod(method == null || method.isEmpty() ? "GET" : method.toUpperCase(Locale.US));
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(30000);
+            if (headersJson != null && !headersJson.isEmpty()) {
+                JSONObject headers = new JSONObject(headersJson);
+                java.util.Iterator<String> it = headers.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    conn.setRequestProperty(key, headers.getString(key));
+                }
+            }
+            if (body != null && !body.isEmpty() && !"GET".equalsIgnoreCase(method)) {
+                conn.setDoOutput(true);
+                byte[] bytes = body.getBytes("UTF-8");
+                conn.setFixedLengthStreamingMode(bytes.length);
+                OutputStream os = conn.getOutputStream();
+                os.write(bytes);
+                os.close();
+            }
+            int status = conn.getResponseCode();
+            InputStream is = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            String text = "";
+            if (is != null) {
+                java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = is.read(chunk)) > 0) buf.write(chunk, 0, n);
+                is.close();
+                text = buf.toString("UTF-8");
+            }
+            out.put("status", status);
+            out.put("body", text);
+        } catch (Exception e) {
+            try {
+                out.put("status", 0);
+                out.put("body", "");
+                out.put("error", String.valueOf(e.getMessage()));
+            } catch (Exception ignored) {
+            }
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return out.toString();
     }
 
     @JavascriptInterface

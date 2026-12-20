@@ -52,7 +52,7 @@ compile_app() {
 # 1. Jarvis phone app -> dist/Jarvis.apk
 APP="$ROOT/android/app/src/main"
 make_icons "$APP/res"
-compile_app "$APP" "jarvis"
+compile_app "$APP" "jarvis" -A "$ROOT/web"
 if [ ! -f "$KEYSTORE" ]; then
   "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias jarvis -keyalg RSA -keysize 2048 \
     -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" \

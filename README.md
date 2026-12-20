@@ -256,8 +256,15 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   - **Games:** `make_web_game(project, title, genre)` builds a phone game at once: `topdown` (from levels), `platformer`, `runner` (endless runner), `shooter`, `openworld` (top-down city driving delivery) or `3d` (first-person maze). Every game has touch controls and works as an APK. For a custom idea Jarvis writes its own single-file HTML5 game into `play/index.html`. Remakes are original games in the same style only: no copied names, art or code.
   - **GitHub from the phone:** ask Jarvis to list your GitHub repos, clone one into the workspace, read and fix it, then commit and push. `github_publish` publishes a project and creates the repo even from the phone. Needs the free GitHub CLI (`gh auth login`) on the PC. Changes run on the PC; the phone shows and steers them.
   - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`).
-  The phone app does not run the AI model. Chat, coding and game builds run on your PC, so keep the PC on and
-  reachable. To rebuild the APK, run `bash android/build_apk.sh`; see `android/README.md`.
+  The app now runs on the phone by itself with a built-in brain (`web/core.js`): it remembers your name, likes,
+  city and moods from chat, shows "day N together" and a connection level in Memory, gives every reply an
+  emotion (Happy, Excited, Calm, Thinking, Caring, Gentle, Focused, Playful), and paints the orb and equalizer
+  bars in that emotion colour while it speaks. Settings hold your name, Jarvis's name, your city, style, colour
+  theme, voice on/off, speed and pitch. Without a PC it handles reminders, to-do, calendar, weather with
+  jacket advice, phone control and simple games you make on the phone (play in the app or save as one HTML
+  file). It only learns from messages you send; the mic is on only while you tap it.
+  The large AI model (free-form chat, coding, GitHub, game APK builds) still runs on your PC: add the PC link in
+  Settings to turn it on. To rebuild the APK, run `bash android/build_apk.sh`; see `android/README.md`.
   (The older Bubblewrap HTTPS method is still described there too.)
 
 ## 16. Working in VS Code

@@ -1,4 +1,5 @@
 name: Build Windows exe and update release
+# Phone brain build: bundles the offline web app into the release.
 # Triggered by a change to this file; builds and replaces the release assets.
 # Builds Jarvis.exe on Windows from the current code and replaces both release assets.
 

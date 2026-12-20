@@ -112,18 +112,13 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    showAddressDialog("Can't reach your PC. Check that Jarvis is running on the PC and both devices are on the same Wi-Fi or Tailscale. Error: " + error.getDescription());
-                }
+                // The app page is bundled, so a main-frame error here is rare. Just keep the UI alive.
             }
         });
 
-        String saved = prefs.getString(KEY_URL, "");
-        if (saved.isEmpty()) {
-            showAddressDialog("Type the address shown on your PC when Jarvis starts. It looks like http://192.168.1.20:8765/?token=...");
-        } else {
-            web.loadUrl(saved);
-        }
+        // The app runs its own bundled brain, so it starts without any PC.
+        // A PC link can be added later in Settings for full AI chat, coding and APK builds.
+        web.loadUrl("file:///android_asset/index.html");
     }
 
     private void askForPermissions() {

@@ -13,6 +13,26 @@ Download it from the [latest GitHub Release](https://github.com/solo23cute/jarvi
 3. Open the Jarvis app. Type that link and tap **Connect**. The app saves the link for next time.
 4. The phone and the PC must be on the same Wi-Fi. If the link does not load, check the PC firewall.
 
+## The phone brain (no PC needed)
+
+Jarvis now runs on the phone by itself. The app opens a bundled page with its own brain (`web/core.js`),
+so you can talk to it with no PC, no Wi-Fi and no account:
+- **Knows you over time:** it remembers your name, what you like, your city, goals and moods from what you
+  write or say in chat. The Memory panel shows "day N together", your connection level, facts, reminders,
+  to-do and calendar. It learns more each day you talk to it. It only learns from messages you send in the
+  app; it does not listen in the background. The mic is on only while you tap it.
+- **Emotions and colours:** every reply has an emotion (Happy, Excited, Calm, Thinking, Caring, Gentle,
+  Focused, Playful). The orb and the equalizer bars at the top change colour like a radio or MP3 player
+  while Jarvis speaks, and the voice pitch and speed follow the emotion.
+- **Settings:** your name, Jarvis's name, your city, Jarvis style, colour theme, voice on/off, voice speed
+  and pitch, and an optional PC link. Reset memory clears what it knows about you.
+- **Assistant on the phone:** reminders (with phone notifications), to-do list, calendar, weather with
+  jacket and umbrella advice, time, phone control (tap, swipe, type, open apps and settings, screenshots),
+  and simple games you can create on the phone: platformer, endless runner, space shooter, open world
+  driving and 3D maze. Made games play in the app and can be saved to Download/Jarvis as one HTML file.
+- **Optional PC link:** add the PC address in Settings to also use the full AI chat, coding, GitHub work,
+  building game APKs (Install APK) and the PC tools. Without the link the app stays on the phone brain.
+
 ## What the app can do on your phone
 
 Open the **Phone** panel in the app to check the switches below.
