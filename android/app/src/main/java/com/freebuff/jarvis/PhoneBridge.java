@@ -118,13 +118,26 @@ public class PhoneBridge {
      */
     @JavascriptInterface
     public String httpRequest(String method, String url, String headersJson, String body) {
+        return httpCall(method, url, headersJson, body, 30000, false).toString();
+    }
+
+    /**
+     * Like httpRequest, but with its own timeout and with the rate-limit headers the free AI
+     * services send (Retry-After and how many requests are left today).
+     */
+    @JavascriptInterface
+    public String httpFetch(String method, String url, String headersJson, String body, int timeoutMs) {
+        return httpCall(method, url, headersJson, body, timeoutMs, true).toString();
+    }
+
+    private JSONObject httpCall(String method, String url, String headersJson, String body, int timeoutMs, boolean withHeaders) {
         JSONObject out = new JSONObject();
         java.net.HttpURLConnection conn = null;
         try {
             conn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
             conn.setRequestMethod(method == null || method.isEmpty() ? "GET" : method.toUpperCase(Locale.US));
-            conn.setConnectTimeout(6000);
-            conn.setReadTimeout(30000);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(Math.max(2000, Math.min(120000, timeoutMs)));
             if (headersJson != null && !headersJson.isEmpty()) {
                 JSONObject headers = new JSONObject(headersJson);
                 java.util.Iterator<String> it = headers.keys();
@@ -154,6 +167,12 @@ public class PhoneBridge {
             }
             out.put("status", status);
             out.put("body", text);
+            if (withHeaders) {
+                String retryAfter = conn.getHeaderField("Retry-After");
+                String remaining = conn.getHeaderField("X-RateLimit-Remaining-Requests");
+                if (retryAfter != null) out.put("retryAfter", retryAfter);
+                if (remaining != null) out.put("remaining", remaining);
+            }
         } catch (Exception e) {
             try {
                 out.put("status", 0);
@@ -164,7 +183,7 @@ public class PhoneBridge {
         } finally {
             if (conn != null) conn.disconnect();
         }
-        return out.toString();
+        return out;
     }
 
     @JavascriptInterface

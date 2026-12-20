@@ -281,8 +281,10 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   jacket advice, phone control and simple games you make on the phone (play in the app or save as one HTML
   file). It only learns from messages you send; the mic is on only while you tap it.
   Everything works on the phone without a PC. The brain is in the app: the built-in brain (`web/core.js`)
-  answers offline, and for code, writing and general questions it asks a free public AI service
-  (Pollinations, no key, no account) and falls back to the built-in brain when there is no internet. The
+  answers offline, and for code, writing and general questions it asks free public AI services
+  (several, no key, no account). If one is busy or rate limited it moves to the next one, waits out
+  short limits and retries, caches answers for 10 minutes, and falls back to the built-in brain with a
+  clear note (and a locally made stream overlay) when no service can answer. The
   phone also builds game APKs itself (`web/apk.js`), bundles the guides (`web/knowledge.js`), and publishes
   games to GitHub (`web/github.js`). The optional PC link only adds: **Send to PC** (copies your game to
   `shared` in the PC workspace), PC projects, and PC tasks.

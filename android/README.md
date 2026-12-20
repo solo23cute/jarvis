@@ -35,9 +35,12 @@ so you can talk to it with no PC, no Wi-Fi and no account:
   jacket and umbrella advice, time, phone control (tap, swipe, type, open apps and settings, screenshots),
   and simple games you can create on the phone: platformer, endless runner, space shooter, open world
   driving and 3D maze. Made games play in the app and can be saved to Download/Jarvis as one HTML file.
-- **Free online AI brain:** for code, writing and general questions the app asks a free public AI service
-  (Pollinations, no key, no account). It needs only an internet connection, not a PC. If there is no
-  internet it answers with the built-in phone brain.
+- **Free online AI brain:** for code, writing and general questions the app asks free public AI services
+  (several hosts and models, no key, no account). It tries the first one, moves to the next if one is
+  busy or rate limited, waits out short limits (a few seconds) and retries, remembers when a service is
+  free again, and caches answers for 10 minutes. If no service can answer it falls back to the built-in
+  phone brain with a short note and the wait time. It needs only an internet connection, not a PC. It
+  even makes a ready stream overlay on the phone when the online brain is not reachable.
 - **Build game APKs on the phone:** tap **Install APK** in My games. The app puts the game into the small
   game shell bundled in `web/arcade-data.js`, gives it its own app name and package, signs it with the
   Jarvis game key (`web/apk.js`), and opens the Android installer. No PC and no Android SDK are needed.

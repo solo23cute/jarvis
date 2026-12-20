@@ -162,6 +162,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
 <script src="apk.js"></script>
 <script src="github.js"></script>
 <script src="core.js"></script>
+<script src="ai.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
 const core = window.JarvisCore;
@@ -302,21 +303,11 @@ function runAction(action) {
 }
 
 // ---------------------------------------------------------------- free online AI brain (no key needed)
-// The built-in brain runs offline. For code, writing and general questions it asks a free
-// public AI service, and falls back to the built-in brain when there is no internet.
-const AI_URL = "https://text.pollinations.ai/openai";
+// The built-in brain runs offline. For code, writing and general questions it asks free
+// public AI services (web/ai.js), which rotate and wait out short limits. When no service
+// can answer, the built-in brain gives a useful fallback and says how long to wait.
 let aiHistory = [];
-async function httpPostText(url, body) {
-  if (P && P.httpRequest) {
-    const r = bridgeHttp("POST", url, { "Content-Type": "application/json" }, body);
-    return r && r.status >= 200 && r.status < 300 ? r.body : null;
-  }
-  try {
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body });
-    return res.ok ? await res.text() : null;
-  } catch (e) { return null; }
-}
-async function askAi(text) {
+function aiMessages(text) {
   const pr = core.profile;
   const facts = pr.facts.slice(-12).map(f => f.text).join(". ");
   const sys = "You are " + (pr.jarvisName || "Jarvis") + ", a warm, witty and highly skilled senior software engineer, game designer and personal assistant. You live inside the user's phone app and you can do everything on the phone itself, so never say you need a PC. " +
@@ -326,18 +317,7 @@ async function askAi(text) {
     "Reply in plain text, no markdown headings. Keep spoken answers short (1-3 sentences) unless the user asks for detail. " +
     "When you give code, put it in one complete, working code block with no placeholders. " +
     "For any game, prefer one single HTML file with touch and keyboard controls. Never write malware.";
-  const messages = [{ role: "system", content: sys }].concat(aiHistory.slice(-8), [{ role: "user", content: text }]);
-  const raw = await httpPostText(AI_URL, JSON.stringify({ messages }));
-  if (!raw) return null;
-  try {
-    const j = JSON.parse(raw);
-    const out = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-    if (!out || !String(out).trim()) return null;
-    const clean = String(out).trim();
-    aiHistory.push({ role: "user", content: text }, { role: "assistant", content: clean });
-    if (aiHistory.length > 16) aiHistory = aiHistory.slice(-16);
-    return clean;
-  } catch (e) { return null; }
+  return [{ role: "system", content: sys }].concat(aiHistory.slice(-8), [{ role: "user", content: text }]);
 }
 function saveReplyCode(text) {
   const m = String(text).match(/```[a-zA-Z0-9+#-]*\n([\s\S]*?)```/);
@@ -375,18 +355,24 @@ async function send(text) {
   // Phone brain: built-in brain first, then the free online AI for code, writing and questions
   let rep;
   try { rep = await Promise.resolve(core.reply(text, getJson)); } catch (e) { rep = { text: "Something went wrong in my head. Try that again.", emotion: "gentle" }; }
-  let aiReply = false;
   if (rep.ai) {
     applyEmotion("thinking", false);
     hfPause();
     hfStatus("Thinking...");
-    const out = await askAi(text);
+    let res = null;
+    try { res = window.JarvisAI ? await window.JarvisAI.ask(aiMessages(text)) : { error: "error" }; } catch (e) { res = { error: "error" }; }
     hfStatus("");
-    if (out) { rep = { text: out, emotion: core.classify(out) }; aiReply = true; }
+    if (res && res.text) {
+      aiHistory.push({ role: "user", content: text }, { role: "assistant", content: res.text });
+      if (aiHistory.length > 16) aiHistory = aiHistory.slice(-16);
+      rep = { text: res.text, emotion: core.classify(res.text) };
+    } else {
+      rep = core.aiFallback(text, res || {});
+    }
   }
   const emo = rep.emotion || core.classify(rep.text);
   const bubble = add("jarvis", rep.text, emo);
-  if (aiReply && /```/.test(rep.text)) {
+  if (/```/.test(rep.text)) {
     const btn = document.createElement("button"); btn.className = "qbtn"; btn.textContent = "Save code to phone";
     btn.onclick = () => saveReplyCode(rep.text); bubble.appendChild(document.createElement("br")); bubble.appendChild(btn);
   }

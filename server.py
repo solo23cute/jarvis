@@ -41,6 +41,7 @@ STATIC = {
     "/arcade-data.js": ("arcade-data.js", "application/javascript"),
     "/apk.js": ("apk.js", "application/javascript"),
     "/github.js": ("github.js", "application/javascript"),
+    "/ai.js": ("ai.js", "application/javascript"),
     "/icon.png": ("icon.png", "image/png"),
     "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
 }

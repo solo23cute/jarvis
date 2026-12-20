@@ -596,6 +596,40 @@
     return { text: warm, emotion: classify(t), ai: true };
   }
 
+  // ------------------------------------------------------------ offline plans when the free online brain cannot answer
+  function overlayHtml(title) {
+    var safe = String(title || "LIVE").replace(/[<>&"]/g, "").slice(0, 40) || "LIVE";
+    return '<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>Jarvis stream overlay</title>\n' +
+      '<style>\nhtml,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:system-ui,Arial,sans-serif}\n' +
+      '#live{position:absolute;top:40px;left:48px;background:#e11d48;color:#fff;font-weight:800;font-size:30px;letter-spacing:.08em;padding:10px 22px;border-radius:10px;display:flex;gap:12px;align-items:center}\n' +
+      '#dot{width:14px;height:14px;border-radius:50%;background:#fff;animation:p 1.2s infinite}\n@keyframes p{50%{opacity:.25}}\n' +
+      '#clock{position:absolute;top:46px;right:48px;background:rgba(10,15,28,.72);color:#e8eef9;font-size:28px;padding:10px 20px;border-radius:10px;font-variant-numeric:tabular-nums}\n' +
+      '#lower{position:absolute;left:48px;bottom:64px;background:linear-gradient(90deg,rgba(59,130,246,.95),rgba(129,140,248,.85));color:#fff;padding:16px 30px;border-radius:0 14px 14px 0;border-left:8px solid #fff;max-width:1100px}\n' +
+      '#lower b{display:block;font-size:40px;line-height:1.1}\n#lower small{font-size:24px;opacity:.9}\n</style></head><body>\n' +
+      '<div id="live"><span id="dot"></span>LIVE</div>\n<div id="clock">00:00:00</div>\n' +
+      '<div id="lower"><b>' + safe + '</b><small>Made with Jarvis</small></div>\n' +
+      '<script>\nvar s=0,t=document.getElementById("clock");setInterval(function(){s++;var h=String(Math.floor(s/3600)).padStart(2,"0"),m=String(Math.floor(s/60)%60).padStart(2,"0"),x=String(s%60).padStart(2,"0");t.textContent=h+":"+m+":"+x;},1000);\n<\/script>\n</body></html>';
+  }
+
+  /** A useful answer from the built-in brain when the free online AI cannot reply. info: {error, retryIn}. */
+  function aiFallback(text, info) {
+    var low = String(text || "").toLowerCase();
+    var wait = info && info.retryIn ? Math.ceil(Number(info.retryIn)) : 0;
+    if (/\boverlay\b/.test(low) && /\b(make|create|design|need|want|build)\b/.test(low)) {
+      var m = String(text || "").match(/\b(?:called|named|titled|for)\s+([A-Za-z0-9 _'-]{2,30})/i);
+      var title = m ? m[1].trim() : (profile.userName ? profile.userName + "'s stream" : "Live now");
+      return { text: "Here is a stream overlay I made on your phone. Save it, then add it in OBS as a Browser Source (1920x1080). It has a LIVE badge, a timer and your title.\n```html\n" + overlayHtml(title) + "\n```", emotion: "joy" };
+    }
+    if (info && info.error === "offline") {
+      return { text: "I need internet for that answer, and I cannot reach the internet now. On the phone alone I can still make and play games, build APKs, set reminders, tell the weather, and open apps.", emotion: "gentle" };
+    }
+    if (info && info.error === "limit") {
+      if (wait) return { text: "My free online brains are resting for about " + wait + " seconds. Ask me again after that. Meanwhile I can still make games, build APKs, set reminders and answer from my guides.", emotion: "caring" };
+      return { text: "My free online brains are busy right now. Try again in a minute. Meanwhile I can still make games, build APKs, set reminders and answer from my guides.", emotion: "caring" };
+    }
+    return { text: "I could not reach my free online brain just now. Check your internet and try again. I can still make games, build APKs, set reminders and answer from my guides.", emotion: "gentle" };
+  }
+
   function scheduleLocalCheck(onDue) {
     setInterval(function () {
       var due = dueReminders();
@@ -612,6 +646,7 @@
     reply: reply, makeGame: makeGame, loadLocalGames: loadLocalGames, saveLocalGames: saveLocalGames,
     daysKnown: daysKnown, bondLevel: bondLevel, scheduleLocalCheck: scheduleLocalCheck,
     parseWhen: parseWhen, fmtWhen: fmtWhen, dueReminders: dueReminders,
+    overlayHtml: overlayHtml, aiFallback: aiFallback,
     setTheme: function (name) { if (THEMES[name]) { profile.theme = name; save(); } },
     set: function (key, value) { profile[key] = value; save(); }
   };
