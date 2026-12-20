@@ -135,6 +135,95 @@ def github_push(project, private=True):
     return (result.stdout + result.stderr).strip()[-1500:]
 
 
+def _gh_ok():
+    if not shutil.which("gh"):
+        return "The GitHub CLI (gh) is not installed. Get it free at https://cli.github.com then run 'gh auth login'."
+    return ""
+
+
+def github_list_repos(limit=30):
+    """List the user's GitHub repositories. Needs the free GitHub CLI (gh), logged in."""
+    problem = _gh_ok()
+    if problem:
+        return problem
+    result = subprocess.run(["gh", "repo", "list", "--limit", str(min(100, max(1, int(limit)))),
+                             "--json", "nameWithOwner,description,visibility,updatedAt"],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        return (result.stderr or result.stdout).strip()[-800:] or "Could not list repositories."
+    try:
+        repos = json.loads(result.stdout or "[]")
+    except ValueError:
+        return "GitHub sent an answer I could not read."
+    if not repos:
+        return "No GitHub repositories found for this account."
+    lines = [f"- {r.get('nameWithOwner')} ({r.get('visibility', 'unknown')}): {r.get('description') or 'no description'}" for r in repos]
+    return "Your GitHub repositories:\n" + "\n".join(lines)
+
+
+def github_clone(repo, name=""):
+    """Download (clone) one of your GitHub repositories into the Jarvis workspace so you can work on it. repo: 'owner/name' or a github.com URL."""
+    repo = str(repo).strip().rstrip("/")
+    if repo.startswith("https://github.com/"):
+        repo = repo[len("https://github.com/"):]
+    elif repo.startswith("git@github.com:"):
+        repo = repo[len("git@github.com:"):]
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    parts = repo.split("/")
+    if len(parts) != 2 or not all(parts):
+        return "Give the repository as owner/name, for example solo23cute/jarvis."
+    dest_name = _slug(name or parts[1])
+    dest = (WORKSPACE / dest_name).resolve()
+    if WORKSPACE not in dest.parents:
+        return "That folder name is not allowed."
+    if (dest / ".git").exists():
+        return f"'{dest_name}' is already in your workspace. Use github_pull to get the newest code."
+    if dest.exists() and any(dest.iterdir()):
+        return f"A folder called '{dest_name}' already exists and is not a Git repository."
+    url = f"https://github.com/{repo}.git"
+    if shutil.which("gh"):
+        result = subprocess.run(["gh", "repo", "clone", repo, str(dest)], capture_output=True, text=True)
+    elif shutil.which("git"):
+        result = subprocess.run(["git", "clone", url, str(dest)], capture_output=True, text=True)
+    else:
+        return "Git is not installed. Install it from https://git-scm.com"
+    if result.returncode != 0:
+        return (result.stderr or result.stdout).strip()[-800:] or "Clone failed."
+    if not (dest / "project.json").exists():
+        (dest / "project.json").write_text(json.dumps({"name": dest_name, "kind": "repo", "description": f"Cloned from {repo}"}), encoding="utf-8")
+    files = [p.relative_to(dest) for p in sorted(dest.rglob("*")) if p.is_file() and ".git" not in p.relative_to(dest).parts][:40]
+    return f"Cloned {repo} into {dest_name}. Read files with read_file, edit with write_file, commit with git_commit and push with git_push. Files: " + ", ".join(str(f) for f in files)
+
+
+def github_pull(project):
+    """Get the newest code for a project from GitHub (git pull)."""
+    base = _project_dir(project)
+    if not shutil.which("git"):
+        return "Git is not installed."
+    result = subprocess.run(["git", "pull", "--ff-only"], cwd=base, capture_output=True, text=True)
+    if result.returncode != 0:
+        return (result.stderr or result.stdout).strip()[-800:] or "Pull failed."
+    return (result.stdout or "Already up to date.").strip()[-800:]
+
+
+def git_push(project, message="Update from Jarvis"):
+    """Commit all changes in a project and push them to its GitHub repository. The repo must already exist (use github_clone or github_push first)."""
+    base = _project_dir(project)
+    if not shutil.which("git"):
+        return "Git is not installed."
+    if not (base / ".git").exists():
+        return f"'{base.name}' is not a Git repository. Use github_push to create one."
+    import subprocess as _sp
+    commit = git_commit(project, message)
+    if "nothing to commit" in commit.lower() or "working tree clean" in commit.lower():
+        pass
+    result = _sp.run(["git", "push"], cwd=base, capture_output=True, text=True)
+    if result.returncode != 0:
+        return ((result.stderr or result.stdout).strip()[-800:] or "Push failed.") + f"\nCommit: {commit[-300:]}"
+    return f"Committed and pushed {base.name}. " + (result.stderr or result.stdout).strip()[-400:]
+
+
 # ---------------------------------------------------------------- creative tools
 
 GAME_TEMPLATE = '''"""{title}: a starter game made by Jarvis. Needs: pip install pygame"""
@@ -652,6 +741,10 @@ TOOLS = {
     "run_command": run_command,
     "git_commit": git_commit,
     "github_push": github_push,
+    "github_list_repos": github_list_repos,
+    "github_clone": github_clone,
+    "github_pull": github_pull,
+    "git_push": git_push,
     "make_game": make_game,
     "make_level": make_level,
     "make_art": make_art,

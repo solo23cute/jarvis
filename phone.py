@@ -5,11 +5,14 @@ runs them with its Android bridge, and posts the result back. The tools here que
 command and wait a few seconds for the phone's answer.
 """
 import base64
+import os
 import threading
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-from config import SCREENSHOT_DIR
+from config import SCREENSHOT_DIR, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, PHONE_NUMBER
 
 _lock = threading.Lock()
 _cond = threading.Condition(_lock)
@@ -157,6 +160,56 @@ def phone_notify(title, text=""):
     return "Notification sent to the phone."
 
 
+def phone_open_settings(setting="settings"):
+    """Open a settings page on the phone. setting: bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility or settings."""
+    result = send("open_settings", setting=str(setting))
+    if result.get("error"):
+        return result["error"]
+    return f"Opened {setting} settings on your phone." if result.get("ok", True) else f"I could not open {setting} settings on your phone."
+
+
+def phone_call(message):
+    """Call the user inside the Jarvis app on the phone: the phone rings, shows a call screen and Jarvis speaks the message. Free."""
+    result = send("call", text=str(message))
+    if result.get("error"):
+        return result["error"]
+    return "Calling your phone now. Jarvis is speaking the message in the Jarvis app."
+
+
+def call_phone(message, to=""):
+    """Call a real phone number from Jarvis's own number and speak a message. Needs Twilio keys in the environment (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER) and JARVIS_PHONE_NUMBER (or the to argument)."""
+    number = (to or PHONE_NUMBER or "").strip()
+    missing = [name for name, value in (("TWILIO_ACCOUNT_SID", TWILIO_ACCOUNT_SID), ("TWILIO_AUTH_TOKEN", TWILIO_AUTH_TOKEN),
+                                        ("TWILIO_FROM_NUMBER", TWILIO_FROM_NUMBER)) if not value]
+    if missing:
+        return ("I do not have a real phone number yet. To call a real phone, make a Twilio account, buy or use its "
+                "trial number, and set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER and JARVIS_PHONE_NUMBER. "
+                "For free right now, ask me to 'call me on my phone': I ring inside the Jarvis app and speak to you there.")
+    if not number:
+        return "Tell me the phone number to call, or set JARVIS_PHONE_NUMBER."
+    twiml = ('<Response><Say voice="alice">' +
+             str(message).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + '</Say></Response>')
+    data = urllib.parse.urlencode({"To": number, "From": TWILIO_FROM_NUMBER, "Twiml": twiml}).encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.twilio.com/2010-04-01/Accounts/{TWILIO_ACCOUNT_SID}/Calls.json", data=data,
+        headers={"Content-Type": "application/x-www-form-urlencoded"})
+    auth = base64.b64encode(f"{TWILIO_ACCOUNT_SID}:{TWILIO_AUTH_TOKEN}".encode()).decode()
+    req.add_header("Authorization", "Basic " + auth)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            reply = resp.read().decode("utf-8")
+        import json as _json
+        info = _json.loads(reply)
+        return f"Calling {number} from {TWILIO_FROM_NUMBER}. Call status: {info.get('status', 'started')}."
+    except Exception as exc:
+        detail = ""
+        try:
+            detail = exc.read().decode("utf-8")[:200]
+        except Exception:
+            detail = str(exc)
+        return f"The call failed: {detail}"
+
+
 def phone_screenshot():
     """Take a screenshot of the phone screen and save it on the PC (needs Android 11+ and phone control on)."""
     result = send("screenshot", wait=10.0)
@@ -226,6 +279,9 @@ TOOLS = {
     "phone_say": phone_say,
     "phone_listen": phone_listen,
     "phone_notify": phone_notify,
+    "phone_open_settings": phone_open_settings,
+    "phone_call": phone_call,
+    "call_phone": call_phone,
     "phone_screenshot": phone_screenshot,
     "make_game_apk": make_game_apk,
     "install_game_on_phone": install_game_on_phone,

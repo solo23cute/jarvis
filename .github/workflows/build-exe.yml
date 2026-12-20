@@ -1,4 +1,5 @@
 name: Build Windows exe and update release
+# Builds Jarvis.exe on Windows from the current code and replaces both release assets.
 
 on:
   workflow_dispatch:

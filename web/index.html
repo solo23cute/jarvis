@@ -32,6 +32,12 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
 #player{display:none;position:fixed;inset:0;background:#000;z-index:50}
 #player iframe{width:100%;height:100%;border:0}
 #playerClose{position:absolute;top:10px;right:10px;z-index:2;background:#e11d48;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
+#call{display:none;position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 30%,#16233a,#070b12);color:#e8eef9;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#call .ring{width:110px;height:110px;border-radius:50%;background:#3b82f6;display:flex;align-items:center;justify-content:center;font-size:46px;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(59,130,246,.7)}100%{box-shadow:0 0 0 34px rgba(59,130,246,0)}}
+#call h2{margin:0;font-size:22px}
+#call p{margin:0;font-size:17px;line-height:1.45;max-width:520px}
+#call button{font-size:17px;padding:12px 26px;border-radius:30px;border:0;background:#e11d48;color:#fff}
 </style></head><body>
 <header><span>Jarvis</span><div><button id="memoryBtn">Memory</button><button id="phoneBtn">Phone</button><button id="streamBtn">Stream</button><button id="driveBtn">Drive PC</button><button id="gamesBtn">My games</button></div></header>
 <div id="memory"></div>
@@ -42,7 +48,13 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
     <button class="qbtn" id="pAccess">Enable phone control</button>
     <button class="qbtn" id="pTalk">Say hello</button>
   </div>
-  <p style="font-size:12px;color:#8fa3c4">Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask.</p>
+  <div style="margin-top:6px">
+    <button class="qbtn" data-settings="bluetooth">Bluetooth settings</button>
+    <button class="qbtn" data-settings="wifi">Wi-Fi settings</button>
+    <button class="qbtn" data-settings="sound">Sound settings</button>
+    <button class="qbtn" data-settings="battery">Battery settings</button>
+  </div>
+  <p style="font-size:12px;color:#8fa3c4">Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask. Ask Jarvis to 'call me on my phone' to get a call inside this app.</p>
 </div>
 <div id="stream">
   <p style="font-size:13px;color:#8fa3c4;margin-top:0">Ask Jarvis to get your stream ready. Multistreaming to several sites at once works best with a free restreaming account; follow the plan Jarvis gives you.</p>
@@ -51,6 +63,9 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
     <button class="qbtn" data-prompt="Make a YouTube thumbnail for my stream">Thumbnail</button>
     <button class="qbtn" data-prompt="Write my stream title, description and tags">Title and tags</button>
     <button class="qbtn" data-prompt="Give me a free multistream plan to stream to YouTube, Twitch and TikTok from my phone">Multistream plan</button>
+    <button class="qbtn" data-prompt="Help me set up my Twitch stream step by step">Set up Twitch</button>
+    <button class="qbtn" data-prompt="Help me set up my YouTube live stream step by step">Set up YouTube</button>
+    <button class="qbtn" data-prompt="Help me set up TikTok LIVE step by step">Set up TikTok</button>
     <button class="qbtn" data-prompt="How do I make my stream look and sound better?">Improve my stream</button>
   </div>
 </div>
@@ -71,6 +86,7 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
   <button>Send</button>
 </form>
 <div id="player"><button id="playerClose">Close</button><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
+<div id="call"><div class="ring">&#128222;</div><h2>Jarvis is calling</h2><p id="callText"></p><button id="callEnd">Hang up</button></div>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
 const params = new URLSearchParams(location.search);
@@ -268,6 +284,10 @@ document.getElementById("phoneBtn").onclick = () => { togglePanel("phone"); upda
 document.getElementById("pInstall").onclick = () => { if (P) P.openInstallSettings(); else add("jarvis", "Install control works in the Jarvis Android app."); };
 document.getElementById("pAccess").onclick = () => { if (P) P.openAccessibilitySettings(); else add("jarvis", "Phone control works in the Jarvis Android app."); };
 document.getElementById("pTalk").onclick = () => speak("Hi, I am Jarvis. I am here on your phone.");
+phoneEl.querySelectorAll("[data-settings]").forEach(b => b.onclick = () => {
+  if (P && P.openSettings) P.openSettings(b.dataset.settings);
+  else add("jarvis", "Settings shortcuts work in the Jarvis Android app.");
+});
 function updatePhonePanel() {
   if (!P) { phoneStatus.textContent = "Open this page in the Jarvis Android app to use phone features."; return; }
   try {
@@ -368,6 +388,41 @@ let shotWaiter = null;
 window.jarvisShot = base64 => { if (shotWaiter) { const w = shotWaiter; shotWaiter = null; w(base64); } };
 window.jarvisToast = msg => add("jarvis", msg);
 
+// In-app call from Jarvis: rings, shows a call screen and Jarvis speaks the message.
+const callEl = document.getElementById("call");
+function ringTone() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    let t = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      for (const f of [880, 1100]) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; g.gain.value = 0.12;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + 0.22);
+        t += 0.28;
+      }
+      t += 0.25;
+    }
+    setTimeout(() => { try { ctx.close(); } catch (e) {} }, 4000);
+  } catch (e) {}
+}
+function incomingCall(text) {
+  document.getElementById("callText").textContent = text || "I have something to tell you.";
+  callEl.style.display = "flex";
+  ringTone();
+  if (P) { try { P.vibrate(800); } catch (e) {} }
+  try { if (navigator.vibrate) navigator.vibrate([400, 200, 400]); } catch (e) {}
+  setTimeout(() => speak(text || "I have something to tell you."), 1500);
+  add("jarvis", "Call: " + (text || ""));
+}
+document.getElementById("callEnd").onclick = () => {
+  callEl.style.display = "none";
+  if (P) { try { P.stopSpeaking(); } catch (e) {} }
+};
+
 async function postPhoneResult(id, result) {
   try {
     await fetch("/api/phone/result", {
@@ -386,6 +441,8 @@ async function runPhoneCommand(cmd) {
     if (kind === "say") { speak(cmd.text || ""); }
     else if (kind === "notify") { P.notify(cmd.title || "Jarvis", cmd.text || ""); P.vibrate(300); }
     else if (kind === "open_app") { result.ok = P.openApp(cmd.app || ""); }
+    else if (kind === "open_settings") { result.ok = P.openSettings ? P.openSettings(cmd.setting || "settings") : false; }
+    else if (kind === "call") { incomingCall(cmd.text || ""); }
     else if (kind === "tap") { result.ok = P.driveAction("tap", String(cmd.x), String(cmd.y), ""); }
     else if (kind === "swipe") { result.ok = P.driveAction("swipe", cmd.x1 + "," + cmd.y1, cmd.x2 + "," + cmd.y2, String(cmd.ms || 300)); }
     else if (kind === "key") { result.ok = P.driveAction("key", cmd.key || "back", "", ""); }

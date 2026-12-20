@@ -481,7 +481,50 @@ def weather(city="", days=1):
         lines.append(f"{day}: {_weather_codes.get(daily['weather_code'][i], 'unknown')}, "
                      f"{daily['temperature_2m_min'][i]} to {daily['temperature_2m_max'][i]} C, "
                      f"rain chance {daily['precipitation_probability_max'][i]}%")
+    lines.append(_what_to_wear(cur, daily))
     return "\n".join(lines)
+
+
+def _what_to_wear(current, daily):
+    """One plain line of advice: jacket, umbrella, or neither."""
+    tips = []
+    try:
+        feels = float(current.get("apparent_temperature"))
+    except (TypeError, ValueError):
+        feels = None
+    temps = []
+    for key in ("temperature_2m_min", "temperature_2m_max"):
+        values = daily.get(key) or []
+        if values and values[0] is not None:
+            try:
+                temps.append(float(values[0]))
+            except (TypeError, ValueError):
+                pass
+    low = min(temps) if temps else feels
+    if feels is not None:
+        if feels <= 0:
+            tips.append("It is freezing. Wear a heavy coat, gloves and a hat.")
+        elif feels < 10:
+            tips.append("It is cold. You need a warm jacket.")
+        elif feels < 18:
+            tips.append("It is cool. Take a light jacket or hoodie.")
+        elif feels >= 30:
+            tips.append("It is hot. Wear light clothes and drink water.")
+    if low is not None and low < 10 and not any("cold" in tip or "freezing" in tip for tip in tips):
+        tips.append("It gets cold later. Take a jacket.")
+    rain = 0
+    probs = daily.get("precipitation_probability_max") or []
+    if probs and probs[0] is not None:
+        try:
+            rain = int(probs[0])
+        except (TypeError, ValueError):
+            rain = 0
+    code = current.get("weather_code")
+    if rain >= 40 or (isinstance(code, int) and 50 <= code < 70):
+        tips.append("Take an umbrella. Rain is likely.")
+    elif rain >= 20:
+        tips.append("There is a small chance of rain. A light umbrella or hood is handy.")
+    return "Advice: " + (" ".join(tips) if tips else "No jacket or umbrella needed. Enjoy your day.")
 
 
 # ---------------------------------------------------------------- web search, Wikipedia, news

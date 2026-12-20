@@ -71,3 +71,9 @@ PLUGIN_DIR = Path(os.environ.get("JARVIS_PLUGINS", Path.home() / "jarvis_plugins
 SCREENSHOT_DIR = Path(os.environ.get("JARVIS_SCREENSHOTS", Path.home() / "jarvis_screenshots")).expanduser()
 # How often (seconds) the PC checks for due reminders.
 REMINDER_CHECK_SECONDS = int(os.environ.get("JARVIS_REMINDER_CHECK", "15"))
+# Optional: let Jarvis call a real phone number from its own number (Twilio). Not free forever:
+# a trial gives some credit and a trial number. Free in-app calls (phone_call) need no account.
+TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
+PHONE_NUMBER = os.environ.get("JARVIS_PHONE_NUMBER", "")

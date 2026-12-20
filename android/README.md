@@ -27,8 +27,10 @@ Open the **Phone** panel in the app to check the switches below.
   in **My games**, tap **Install APK** to build and install the game on your phone. The first time, Android
   asks you to confirm the install. Each new game replaces the old **Jarvis Game** app.
 - **Save files:** tap **Save** in My games to put the project zip in `Download/Jarvis` on your phone.
-- **Play games:** tap **Play** in My games to run the game inside the app.
-- **Streaming:** the **Stream** panel gives one-tap asks for overlays, thumbnails, titles and a free multistream plan.
+- **Calls from Jarvis:** ask Jarvis to "call me on my phone". The phone rings with a call screen and Jarvis speaks the message. This is free and works inside this app over Wi-Fi. For a real phone call to your phone number, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` and `JARVIS_PHONE_NUMBER` on the PC and ask Jarvis to call you. Twilio is a paid phone service with a trial credit, so that part is not free forever.
+- **Open settings:** in the **Phone** panel tap **Bluetooth settings**, **Wi-Fi settings**, **Sound settings** or **Battery settings**, or ask Jarvis to open a settings page (bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility).
+- **Play games:** tap **Play** in My games to run the game inside the app. Jarvis can also drive the phone (tap, swipe) to play for you while phone control is on.
+- **Streaming:** the **Stream** panel gives one-tap asks for overlays, thumbnails, titles, a free multistream plan, and step-by-step setup for Twitch, YouTube and TikTok.
 
 The phone does **not** run the AI model itself. Chat, coding, building the game and the game APK all run on
 your PC; the phone app shows the result and runs phone actions. Your PC must be on and reachable.

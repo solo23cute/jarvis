@@ -196,6 +196,35 @@ public class PhoneBridge {
         }
     }
 
+    /** Open a phone settings page: bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility or settings. */
+    @JavascriptInterface
+    public boolean openSettings(String kind) {
+        try {
+            String k = kind == null ? "" : kind.trim().toLowerCase(Locale.US);
+            String action;
+            switch (k) {
+                case "bluetooth": action = Settings.ACTION_BLUETOOTH_SETTINGS; break;
+                case "wifi": case "wi-fi": action = Settings.ACTION_WIFI_SETTINGS; break;
+                case "sound": case "volume": action = Settings.ACTION_SOUND_SETTINGS; break;
+                case "display": case "brightness": action = Settings.ACTION_DISPLAY_SETTINGS; break;
+                case "battery": action = Settings.ACTION_BATTERY_SAVER_SETTINGS; break;
+                case "location": case "gps": action = Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
+                case "data": case "mobile data": action = Settings.ACTION_DATA_USAGE_SETTINGS; break;
+                case "apps": case "applications": action = Settings.ACTION_APPLICATION_SETTINGS; break;
+                case "storage": action = Settings.ACTION_INTERNAL_STORAGE_SETTINGS; break;
+                case "airplane": case "flight mode": action = Settings.ACTION_AIRPLANE_MODE_SETTINGS; break;
+                case "accessibility": action = Settings.ACTION_ACCESSIBILITY_SETTINGS; break;
+                case "home": case "settings": default: action = Settings.ACTION_SETTINGS; break;
+            }
+            Intent intent = new Intent(action);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @JavascriptInterface
     public void openAccessibilitySettings() {
         try {

@@ -251,7 +251,10 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     app and install it on the phone, or **Save** to put the project zip in `Download/Jarvis`. Game APKs are
     built by the PC from `make_web_game` output (a phone game with touch controls), so no Android SDK is
     needed; each new game replaces the old **Jarvis Game** app.
-  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, and a free multistream plan.
+  - **Calls and settings:** ask Jarvis to "call me on my phone" to get a free in-app call that rings and speaks on the phone. Ask it to open a settings page (for example "open Bluetooth settings on my phone"). To call a real phone number from Jarvis's own number, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` and `JARVIS_PHONE_NUMBER` on the PC (Twilio trial credit is limited, so this is not free forever).
+  - **Weather advice:** the weather tool now ends with an Advice line (jacket, coat, umbrella) from the temperature and rain chance.
+  - **GitHub from the phone:** ask Jarvis to list your GitHub repos, clone one into the workspace, read and fix it, then commit and push. Needs the free GitHub CLI (`gh auth login`) on the PC. Changes run on the PC; the phone shows and steers them.
+  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`).
   The phone app does not run the AI model. Chat, coding and game builds run on your PC, so keep the PC on and
   reachable. To rebuild the APK, run `bash android/build_apk.sh`; see `android/README.md`.
   (The older Bubblewrap HTTPS method is still described there too.)

@@ -41,3 +41,11 @@ Platform rules, fees, and limits change often. Check each platform's help page b
 - Talk to chat by name, and use alerts and rewards to make people feel seen.
 - Use clear titles and strong thumbnails. See the design guide.
 - Collaborate with other streamers in your niche.
+
+## Platform setup from your phone or PC (check each site for current steps)
+- **Twitch:** open the Twitch app or twitch.tv, sign in, tap your profile > Creator Dashboard > Stream Manager > Settings > Stream, then copy the Primary Stream Key. In the streaming app of your choice, pick Twitch as the destination, paste the key, and set the server to the nearest Twitch ingest server. Use Streamlabs or OBS on a PC for scenes and alerts; on a phone the Twitch app's built-in "Live" or Streamlabs Mobile works.
+- **YouTube:** sign in, then YouTube Studio > Create > Go live. Live streaming needs a 24-hour wait after you enable it on a new account. Copy the stream key, pick RTMPS as the protocol, and paste the key into your app.
+- **TikTok:** LIVE needs the account to meet TikTok's age and follower rules. Open the TikTok app, tap + > LIVE, then connect a streaming app under LIVE settings for desktop or console streaming. Copy the key it gives you and paste it into your streaming app.
+- **One feed to many (free tiers):** make a free Restream or StreamYard account, add each destination by connecting the site account, then copy the single custom RTMP server and key into your phone or PC streaming app. Free tiers limit destinations, watermark, and stream length, so check them before you go live.
+- **Streamlabs Mobile** (free): streams from your phone camera or screen to Twitch and YouTube. Good choice when you want to stream a mobile game.
+- **Sound and look:** ring light or a window in front of you, a cheap lav or USB mic, 16:9 camera, and a clean background. Keep your stream title short and your tags specific.
