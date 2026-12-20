@@ -207,6 +207,43 @@ def github_pull(project):
     return (result.stdout or "Already up to date.").strip()[-800:]
 
 
+def github_publish(project, private=True, description=""):
+    """Publish a project to GitHub from the phone or PC: commit, push, and create the repo if it does not exist yet. No approval dialog, so it works from the phone."""
+    base = _project_dir(project)
+    problem = _gh_ok()
+    if not (base / ".git").exists():
+        if problem:
+            return problem
+        git_commit(project, "Initial commit from Jarvis")
+        visibility = "--private" if private else "--public"
+        args = ["gh", "repo", "create", base.name, visibility, "--source", str(base), "--remote", "origin", "--push"]
+        if description:
+            args += ["--description", str(description)[:300]]
+        result = subprocess.run(args, cwd=base, capture_output=True, text=True)
+        if result.returncode != 0:
+            return ((result.stderr or result.stdout).strip()[-800:] or "Could not create the GitHub repo.")
+        return f"Published {base.name} to GitHub as a {'private' if private else 'public'} repo. " + (result.stdout or "").strip()[-300:]
+    commit = git_commit(project, "Update from Jarvis")
+    if not shutil.which("git"):
+        return "Git is not installed."
+    has_origin = subprocess.run(["git", "remote"], cwd=base, capture_output=True, text=True).stdout.find("origin") >= 0
+    if not has_origin:
+        if problem:
+            return problem
+        visibility = "--private" if private else "--public"
+        args = ["gh", "repo", "create", base.name, visibility, "--source", str(base), "--remote", "origin", "--push"]
+        if description:
+            args += ["--description", str(description)[:300]]
+        result = subprocess.run(args, cwd=base, capture_output=True, text=True)
+        if result.returncode != 0:
+            return ((result.stderr or result.stdout).strip()[-800:] or "Could not create the GitHub repo.")
+        return f"Published {base.name} to GitHub. " + (result.stdout or "").strip()[-300:]
+    result = subprocess.run(["git", "push", "-u", "origin", "HEAD"], cwd=base, capture_output=True, text=True)
+    if result.returncode != 0:
+        return ((result.stderr or result.stdout).strip()[-800:] or "Push failed.") + f"\nCommit: {commit[-300:]}"
+    return f"Published the latest {base.name} to GitHub. " + (result.stderr or result.stdout).strip()[-300:]
+
+
 def git_push(project, message="Update from Jarvis"):
     """Commit all changes in a project and push them to its GitHub repository. The repo must already exist (use github_clone or github_push first)."""
     base = _project_dir(project)
@@ -693,14 +730,24 @@ load(0);
 """
 
 
-def make_web_game(project, title=""):
-    """Build a browser game (plays on phones and PCs) from every level in the project. Top-down collect-and-reach-exit with touch controls."""
+def make_web_game(project, title="", genre="topdown"):
+    """Build a phone/PC browser game (touch controls, works as an APK too). genre: topdown (uses levels), platformer, runner, shooter, openworld or 3d."""
     import html as html_lib
+    import games
     base = _project_dir(project)
+    genre = (genre or "topdown").strip().lower()
+    if genre not in games.GENRES:
+        return "genre must be one of: " + ", ".join(games.GENRES) + "."
+    if genre != "topdown":
+        page = games.make_page(genre, title or base.name)
+        (base / "play").mkdir(exist_ok=True)
+        (base / "play" / "index.html").write_text(page, encoding="utf-8")
+        return (f"Built play/index.html: a {genre} game. Open it from My games in the Jarvis app "
+                "(Play), or tap Install APK to put it on the phone.")
     levels_dir = base / "levels"
     files = sorted(levels_dir.glob("*.json")) if levels_dir.exists() else []
     if not files:
-        return "No levels yet. Design one with design_level first."
+        return "No levels yet. Design one with design_level first, or pick another genre: " + ", ".join(g for g in games.GENRES if g != "topdown") + "."
     levels = [json.loads(f.read_text(encoding="utf-8")) for f in files]
     payload = json.dumps([{"name": lv["name"], "tiles": lv["tiles"]} for lv in levels]).replace("</", "<\\/")
     page = WEB_GAME.replace("__TITLE__", html_lib.escape(title or base.name)).replace("__LEVELS__", payload)
@@ -744,6 +791,7 @@ TOOLS = {
     "github_list_repos": github_list_repos,
     "github_clone": github_clone,
     "github_pull": github_pull,
+    "github_publish": github_publish,
     "git_push": git_push,
     "make_game": make_game,
     "make_level": make_level,

@@ -160,6 +160,27 @@ def phone_notify(title, text=""):
     return "Notification sent to the phone."
 
 
+def phone_info():
+    """Tell the phone model, Android version, battery level, screen size and what the Jarvis app is allowed to do. Uses the phone's last check-in (offline if the phone has not opened the app recently)."""
+    state = status_dict()["state"]
+    if not state:
+        return "No phone details yet. Open the Jarvis app on your phone so it can check in."
+    parts = []
+    maker = str(state.get("maker", "")).strip()
+    model = str(state.get("model", "")).strip()
+    if model:
+        parts.append("Phone: " + (maker + " " + model).strip() + ".")
+    if state.get("android"):
+        parts.append(f"Android {state.get('android')} (API {state.get('sdk', '?')}).")
+    if state.get("battery") is not None:
+        parts.append(f"Battery: {state.get('battery')}%" + (" and charging" if state.get("charging") else "") + ".")
+    if state.get("screen"):
+        parts.append(f"Screen: {state.get('screen')} pixels.")
+    parts.append("Phone control: " + ("on." if state.get("accessibility") else "off."))
+    parts.append("Install apps: " + ("allowed." if state.get("canInstall") else "not allowed yet."))
+    return " ".join(parts)
+
+
 def phone_open_settings(setting="settings"):
     """Open a settings page on the phone. setting: bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility or settings."""
     result = send("open_settings", setting=str(setting))
@@ -279,6 +300,7 @@ TOOLS = {
     "phone_say": phone_say,
     "phone_listen": phone_listen,
     "phone_notify": phone_notify,
+    "phone_info": phone_info,
     "phone_open_settings": phone_open_settings,
     "phone_call": phone_call,
     "call_phone": call_phone,

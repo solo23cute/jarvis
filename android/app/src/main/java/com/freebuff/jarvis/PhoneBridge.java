@@ -448,6 +448,29 @@ public class PhoneBridge {
         });
     }
 
+    /** Phone details as JSON: model, maker, Android version, battery level, screen size, permissions state. */
+    @JavascriptInterface
+    public String deviceInfo() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("maker", Build.MANUFACTURER);
+            o.put("model", Build.MODEL);
+            o.put("android", Build.VERSION.RELEASE);
+            o.put("sdk", Build.VERSION.SDK_INT);
+            o.put("screen", screenSize());
+            o.put("accessibility", JarvisAccessibilityService.ready());
+            o.put("canInstall", canInstall());
+            android.os.BatteryManager bm = (android.os.BatteryManager) activity.getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) {
+                int level = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                if (level >= 0) o.put("battery", level);
+                if (Build.VERSION.SDK_INT >= 26) o.put("charging", bm.isCharging());
+            }
+        } catch (Exception ignored) {
+        }
+        return o.toString();
+    }
+
     /** Screen size in pixels: "width,height". */
     @JavascriptInterface
     public String screenSize() {

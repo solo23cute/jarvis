@@ -33,3 +33,20 @@ Write these down before you build anything:
 - **Phone**: open the game in the Jarvis app's Games list. On Android or iPhone, use the browser's Add to Home Screen.
 - **PC**: export_build zips the project so you can copy it to your computer.
 - **Share**: put the project on GitHub with github_push, so others can clone or download it.
+
+## Game genres Jarvis can build at once (make_web_game)
+- **topdown**: tile levels with coins and an exit. Make levels with design_level first.
+- **platformer**: side-scrolling jump, platforms, coins and a flag.
+- **runner**: endless runner. Jump over obstacles, speed rises, best score is saved.
+- **shooter**: space shooter. Drag to move, auto-fire, waves of enemies, three lives.
+- **openworld**: top-down city driving delivery game (free roam, buildings, timer, mission arrow).
+- **3d**: first-person raycast maze. Find gems and escape through the green exit.
+Every genre is one HTML5 file with touch buttons and keyboard controls. play/index.html is the whole game,
+so make_game_apk or install_game_on_phone turns it into an Android app.
+For a custom game (boss fight, menu screens, 2D or 3D, any idea), write your own single-file HTML5 game
+with write_file into play/index.html: canvas, requestAnimationFrame loop, pointer events for touch, keys for
+keyboard. Keep it one file with no outside files so the APK works offline.
+Remakes: build an original game in the same genre or style. Do not copy another game's name, art, story, maps
+or code. Say that in one short sentence, then offer the original version.
+Play test loop: install the APK or Play in the app, get the user's notes or a phone screenshot, fix
+play/index.html, rebuild with make_game_apk, and install the fixed APK again.

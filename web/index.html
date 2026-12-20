@@ -69,7 +69,15 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
     <button class="qbtn" data-prompt="How do I make my stream look and sound better?">Improve my stream</button>
   </div>
 </div>
-<div id="games"></div>
+<div id="games"><div id="gameIdeas">
+  <div style="font-size:12px;color:#8fa3c4;margin-bottom:4px">Make a game with one tap:</div>
+  <button class="qbtn" data-prompt="Make me a platformer game and build it">Platformer</button>
+  <button class="qbtn" data-prompt="Make me an endless runner game and build it">Endless runner</button>
+  <button class="qbtn" data-prompt="Make me a space shooter game and build it">Shooter</button>
+  <button class="qbtn" data-prompt="Make me a top-down open world driving game and build it">Open world</button>
+  <button class="qbtn" data-prompt="Make me a 3D maze game and build it">3D maze</button>
+  <button class="qbtn" data-prompt="Build my current project as a game APK and install it on my phone">Install my game</button>
+</div><div id="gameList"></div></div>
 <div id="drive" style="display:none;padding:10px 14px;border-bottom:1px solid #1f2a40">
   <div style="display:flex;gap:8px;margin-bottom:8px">
     <input id="taskIn" placeholder="What should Jarvis do on your PC?" style="flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;border:1px solid #2a3850;background:#0c1220;color:inherit">
@@ -97,7 +105,8 @@ if (!token) {  // first run on a phone or the Android app: ask once for the toke
   if (token) localStorage.setItem("jarvisToken", token);
 }
 const log = document.getElementById("log");
-const games = document.getElementById("games");
+const games = document.getElementById("gameList");
+document.getElementById("gameIdeas").querySelectorAll("[data-prompt]").forEach(b => b.onclick = () => { togglePanel("games"); send(b.dataset.prompt); });
 
 function add(cls, text) {
   const d = document.createElement("div");
@@ -481,7 +490,11 @@ async function runPhoneCommand(cmd) {
 async function phonePoll() {
   if (!P) return;
   let info = "";
-  try { info = JSON.stringify(P.info()); } catch (e) {}
+  try {
+    const merged = Object.assign({}, P.info());
+    if (P.deviceInfo) Object.assign(merged, JSON.parse(P.deviceInfo()));
+    info = JSON.stringify(merged);
+  } catch (e) {}
   try {
     const r = await fetch("/api/phone/poll?info=" + encodeURIComponent(info), { headers: { "X-Jarvis-Token": token } });
     if (!r.ok) return;
