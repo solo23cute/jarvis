@@ -1,10 +1,11 @@
 # Jarvis Android app
 
 `dist/Jarvis.apk` is a small WebView app. It opens the Jarvis web app that runs on your PC, full screen.
+Download it from the [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk), or use the copy in `dist/`.
 
 ## Install
 
-1. Copy `dist/Jarvis.apk` to your phone and open it. Allow installs from this source when Android asks.
+1. Download `Jarvis.apk` from the release (or copy `dist/Jarvis.apk`) to your phone and open it. Allow installs from this source when Android asks.
 2. Start Jarvis on your PC (`Jarvis.exe`, or `python server.py --lan`). It prints a link like
    `http://192.168.1.20:8765/?token=...`.
 3. Open the Jarvis app. Type that link and tap **Connect**. The app saves the link for next time.

@@ -1,4 +1,4 @@
-name: Attach Jarvis.exe to release
+name: Attach Jarvis.exe and Jarvis.apk to release
 
 on:
   workflow_dispatch:
@@ -25,10 +25,11 @@ jobs:
       - name: Take Jarvis.exe from the old commit
         run: |
           git show 990d2eb:dist/Jarvis.exe > dist/Jarvis.exe
-          ls -l dist/Jarvis.exe
+          ls -l dist/Jarvis.exe dist/Jarvis.apk
 
-      - name: Upload it to the release
+      - name: Upload both files to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || 'v1.0.0' }}
-        run: gh release upload "$TAG" dist/Jarvis.exe --clobber
+        run: |
+          gh release upload "$TAG" dist/Jarvis.exe dist/Jarvis.apk --clobber
