@@ -10,6 +10,8 @@ Run:
     python jarvis_vision.py                 hold the hotkey (Ctrl+Shift+Space) and ask out loud
     python jarvis_vision.py --text          press Enter, then type your question
     python jarvis_vision.py --once "where is the save button?"   answer once and exit
+    Jarvis.exe --vision                     the same, from the built Windows program
+    (or type 'vision' inside Jarvis to start it in a new window)
 
 Mac: allow Screen Recording and Accessibility for your terminal in System Settings > Privacy & Security.
 This version handles one screen (the main display).
@@ -100,8 +102,22 @@ def ask_screen(question, img):
 
 def show_pointer(x, y, label, seconds=4):
     """Open a short-lived transparent window with a marker. Runs as its own process so tkinter gets a main thread."""
-    script = Path(__file__).resolve()
-    subprocess.Popen([sys.executable, str(script), "--pointer", str(x), str(y), label, str(seconds)])
+    if getattr(sys, "frozen", False):
+        # Inside Jarvis.exe: start a second copy of the program in pointer mode.
+        cmd = [sys.executable, "--vision", "--pointer", str(x), str(y), label, str(seconds)]
+    else:
+        cmd = [sys.executable, str(Path(__file__).resolve()), "--pointer", str(x), str(y), label, str(seconds)]
+    subprocess.Popen(cmd)
+
+
+def start_screen_helper(text_mode=False):
+    """Start the screen helper in its own window/process. Works from source and from Jarvis.exe."""
+    args = ["--vision"] + (["--text"] if text_mode else [])
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable] + args
+    else:
+        cmd = [sys.executable, str(Path(__file__).resolve())] + args[1:]
+    subprocess.Popen(cmd)
 
 
 def draw_pointer(x, y, label, seconds):

@@ -56,3 +56,18 @@ BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # Py
 # must be sent with every chat request, so strangers on your Wi-Fi cannot use Jarvis.
 WEB_PORT = int(os.environ.get("JARVIS_PORT", "8765"))
 TOKEN_FILE = Path(os.environ.get("JARVIS_TOKEN_FILE", Path.home() / ".jarvis_token")).expanduser()
+
+# Personal assistant data: memory, reminders, to-do and shopping lists, calendar, meals, drafts.
+ASSISTANT_DIR = Path(os.environ.get("JARVIS_ASSISTANT_DIR", Path.home() / "jarvis_assistant")).expanduser()
+# Your city for weather, time and briefings, for example "London, UK". Empty = detect from the internet connection.
+LOCATION = os.environ.get("JARVIS_LOCATION", "")
+# Optional smart-home control through Home Assistant (https://www.home-assistant.io).
+# Set JARVIS_HA_URL (for example http://homeassistant.local:8123) and JARVIS_HA_TOKEN to turn it on.
+HA_URL = os.environ.get("JARVIS_HA_URL", "").rstrip("/")
+HA_TOKEN = os.environ.get("JARVIS_HA_TOKEN", "")
+# Extra tools (plugins): each .py file in this folder defines TOOLS = {"tool_name": function}.
+PLUGIN_DIR = Path(os.environ.get("JARVIS_PLUGINS", Path.home() / "jarvis_plugins")).expanduser()
+# Where screenshots taken by the PC-control tools are saved.
+SCREENSHOT_DIR = Path(os.environ.get("JARVIS_SCREENSHOTS", Path.home() / "jarvis_screenshots")).expanduser()
+# How often (seconds) the PC checks for due reminders.
+REMINDER_CHECK_SECONDS = int(os.environ.get("JARVIS_REMINDER_CHECK", "15"))

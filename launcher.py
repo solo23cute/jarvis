@@ -2,6 +2,11 @@
 
 Run it directly with `python launcher.py`, or build Jarvis.exe with build_windows.bat.
 The phone web app listens on your Wi-Fi, so Windows may ask to allow it through the firewall.
+
+The same program also starts the screen helper:
+    Jarvis.exe --vision           hold Ctrl+Shift+Space and ask about your screen
+    Jarvis.exe --vision --text    type questions about your screen
+(or type 'vision' inside Jarvis)
 """
 import sys
 import threading
@@ -27,6 +32,15 @@ def ensure_model():
 
 
 def run():
+    # Screen helper mode: Jarvis.exe --vision [--text|--once QUESTION|--pointer x y label seconds]
+    if len(sys.argv) > 1 and sys.argv[1] in ("--vision", "--screen", "--pointer"):
+        import jarvis_vision
+        if sys.argv[1] == "--pointer":
+            sys.argv = ["jarvis_vision.py"] + sys.argv[1:]
+        else:
+            sys.argv = ["jarvis_vision.py"] + sys.argv[2:]
+        jarvis_vision.main()
+        return
     ensure_model()
     threading.Thread(target=start_web_app, daemon=True).start()
     sys.argv = ["main.py"]

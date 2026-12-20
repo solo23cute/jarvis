@@ -1,5 +1,5 @@
 """One conversation turn. Shared by the PC console (main.py) and the phone server (server.py)."""
-from brain import PERSONA, BrainOffline, chat, parse_reply
+from brain import BrainOffline, chat, parse_reply, system_prompt
 from tools import run_tool
 
 MAX_STEPS = 5  # how many tool calls one request may chain together
@@ -13,7 +13,7 @@ def run_turn(user_text, history, emit):
     history.append({"role": "user", "content": user_text})
     for _ in range(MAX_STEPS):
         try:
-            raw = chat([{"role": "system", "content": PERSONA}] + history[-30:])
+            raw = chat([{"role": "system", "content": system_prompt()}] + history[-30:])
         except BrainOffline:
             emit("say", "My local brain is not running. Run python get_model.py to download it, "
                  "then try again.")

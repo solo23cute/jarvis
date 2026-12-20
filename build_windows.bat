@@ -3,10 +3,10 @@ REM One-click Windows build. Run this in the jarvis folder on your PC (Python 3.
 REM Result: dist\Jarvis.exe (the program) and dist\Jarvis-Setup.exe (the installer, if Inno Setup is installed).
 REM If pyaudio fails to install, run: pip install pipwin && pipwin install pyaudio
 
-python -m pip install -r requirements.txt pyinstaller
+python -m pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.txt pyinstaller
 if errorlevel 1 goto :fail
 
-python -m PyInstaller --noconfirm --onefile --console --name Jarvis --add-data "web;web" --add-data "knowledge;knowledge" launcher.py
+python -m PyInstaller --noconfirm --onefile --console --name Jarvis --add-data "web;web" --add-data "knowledge;knowledge" --collect-all llama_cpp --collect-all vosk --collect-all speech_recognition --collect-all pyttsx3 --collect-all pyautogui --collect-all comtypes --collect-all pynput --hidden-import pyaudio --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32 --hidden-import PIL --hidden-import desktop_agent --hidden-import jarvis_vision --hidden-import tkinter launcher.py
 if errorlevel 1 goto :fail
 
 set ISCC=

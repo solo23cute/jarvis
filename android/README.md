@@ -1,30 +1,48 @@
 # Jarvis Android app
 
-The Android app is a Trusted Web Activity: a full-screen Chrome window that loads your Jarvis web app
-from your PC. The phone and PC must be on the same private network (use Tailscale), and the PC must serve
-the web app over HTTPS with a certificate Chrome trusts.
+`dist/Jarvis.apk` is a small WebView app. It opens the Jarvis web app that runs on your PC, full screen.
 
-## 1. Run Jarvis on the PC over HTTPS
-Install Tailscale on the PC and phone (free for personal use), sign in to both, then:
+## Install
+
+1. Copy `dist/Jarvis.apk` to your phone and open it. Allow installs from this source when Android asks.
+2. Start Jarvis on your PC (`Jarvis.exe`, or `python server.py --lan`). It prints a link like
+   `http://192.168.1.20:8765/?token=...`.
+3. Open the Jarvis app. Type that link and tap **Connect**. The app saves the link for next time.
+4. The phone and the PC must be on the same Wi-Fi. If the link does not load, check the PC firewall.
+
+The app includes the same features as the web app: chat, the mic button for voice input, **My games**
+(play and download), and **Drive PC** (start and stop desktop tasks; risky steps are still approved on the PC).
+
+Notes:
+- The APK is self-signed. Keep `android/jarvis-release.keystore` (password `jarvis123`) so future builds
+  install as an update over the old app.
+- Voice input uses the phone's browser speech recognition, which may send audio to Google.
+- For HTTPS (needed only for Add to Home Screen in a browser, not for this app), use Tailscale as below.
+
+## Rebuild the APK without Android Studio
+
+You need JDK 17+, Android SDK command-line tools, `platforms;android-34`, `build-tools;34.0.0`, Pillow and zip:
+```
+export JAVA_HOME=/path/to/jdk-17
+export ANDROID_HOME=/path/to/android-sdk
+python3 -m pip install pillow
+bash android/build_apk.sh        # builds dist/Jarvis.apk
+```
+The app source is in `android/app/src/main` (`MainActivity.java`, manifest, icons).
+
+## Optional: Trusted Web Activity with HTTPS (Bubblewrap)
+
+The original method uses a Chrome Trusted Web Activity and needs HTTPS from your PC (Tailscale, free):
 ```
 tailscale cert your-pc.your-tailnet.ts.net
 python server.py --lan --cert your-pc.your-tailnet.ts.net.crt --key your-pc.your-tailnet.ts.net.key
-```
-Open `https://your-pc.your-tailnet.ts.net:8765/manifest.json` on the phone to check it loads.
-
-## 2. Build the APK (free tools)
-You need Node.js 18+ and a JDK 17. Bubblewrap (Google's open-source tool) installs the Android SDK for you.
-```
 npm i -g @bubblewrap/cli
 mkdir jarvis-android && cd jarvis-android
 bubblewrap init --manifest=https://your-pc.your-tailnet.ts.net:8765/manifest.json
 bubblewrap build
 ```
-Answer the prompts with your own package name, such as `com.yourname.jarvis`. Bubblewrap creates an
-`app-release-signed.apk` you can install on your phone, and it prints the SHA-256 fingerprint of your signing key.
-
-## 3. Link the app to your PC (so Chrome opens it full screen)
-Create `web/assetlinks.json` in the Jarvis folder, with your package name and fingerprint:
+To hide the browser bar, create `web/assetlinks.json` with your package name and the SHA-256 fingerprint
+Bubblewrap prints:
 ```json
 [{
   "relation": ["delegate_permission/common.handle_all_urls"],
@@ -35,9 +53,3 @@ Create `web/assetlinks.json` in the Jarvis folder, with your package name and fi
   }
 }]
 ```
-Restart `server.py`, then install the APK. The first time it opens, paste your Jarvis token when asked.
-
-Notes:
-- Voice input uses the phone's browser speech recognition, which may send audio to Google.
-- Phone-initiated desktop control still needs approvals at the PC.
-- Google Play publishing is optional and needs a paid developer account, which is not required for sideloading.

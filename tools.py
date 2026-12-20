@@ -667,6 +667,15 @@ TOOLS = {
     "open_in_editor": open_in_editor,
 }
 
+# Personal assistant, PC control, smart home and plugin tools.
+import assistant  # noqa: E402
+import integrations  # noqa: E402
+import system_control  # noqa: E402
+
+for _module in (assistant, system_control, integrations):
+    TOOLS.update(_module.TOOLS)
+TOOLS.update(integrations.load_plugins())
+
 
 def tool_help():
     lines = []

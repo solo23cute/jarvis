@@ -1,7 +1,11 @@
 __pycache__/
 *.pyc
-dist/
+dist/*
+!dist/Jarvis.exe
+!dist/Jarvis.apk
 build/
+android/build/
+*.idsig
 *.spec
 .venv/
 venv/

@@ -159,6 +159,14 @@ python jarvis_vision.py --text     # type questions instead
 python jarvis_vision.py --once "where is the save button?"
 ```
 
+It is inside `Jarvis.exe` too. Start it from the program in one of these ways:
+- Type **`vision`** in Jarvis, then press Enter. It opens in a new window (typing mode when Jarvis is in typing mode,
+  voice hotkey mode when Jarvis is in voice mode).
+- Or run `Jarvis.exe --vision` (voice hotkey mode) or `Jarvis.exe --vision --text` (typing mode) from a Command Prompt.
+
+The screen helper still needs a vision model through Ollama (`ollama pull qwen2.5vl:7b`). Without Ollama it starts and
+shows a clear message that the vision model is not running.
+
 Mac: allow Screen Recording and Accessibility for your terminal under System Settings > Privacy & Security.
 Change the hotkey with `JARVIS_SCREEN_HOTKEY`, for example `<cmd>+<shift>+<space>`.
 
@@ -217,13 +225,15 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 
 ## 15. Windows program and Android app
 
-- **Windows:** on a Windows PC, run `build_windows.bat`. It builds `dist\Jarvis.exe`, which runs the voice
-  assistant and the phone web app together. Run `python launcher.py` to try it without building.
-  Windows may ask to allow it through the firewall, which lets your phone connect.
-- **Android:** see `android/README.md`. It uses Bubblewrap (free, from Google) to build an APK. The app opens
-  your PC's Jarvis web app full screen. You need Tailscale for HTTPS between your phone and PC.
-- **Not built here:** the `.exe` and APK need a Windows PC and an Android build setup. The scripts are
-  ready to run, but I could not build or test them in this environment.
+- **Windows:** `dist\Jarvis.exe` is a ready one-file Windows program. It runs the voice assistant and the
+  phone web app together, with the Python packages bundled. On first run it offers to download the chat
+  model (about 4.7 GB). Windows may ask to allow it through the firewall, which lets your phone connect.
+  To rebuild it on a Windows PC, run `build_windows.bat`; to try it without building, run `python launcher.py`.
+- **Android:** `dist\Jarvis.apk` is a ready phone app. Install it on your phone (allow installs from this
+  source when Android asks). On first run, type the address shown on the PC when Jarvis starts, for example
+  `http://192.168.1.20:8765/?token=...`. It opens the Jarvis web app full screen with chat, voice, My games
+  and Drive PC. Phone and PC must be on the same Wi-Fi. To rebuild the APK, run `bash android/build_apk.sh`;
+  see `android/README.md`. (The older Bubblewrap HTTPS method is still described there too.)
 
 ## 16. Working in VS Code
 
@@ -244,3 +254,41 @@ Jarvis's chat brain now runs without Ollama. It loads the model file directly th
 **Still needs a vision model (Ollama):** the screen helper (`jarvis_vision.py`) and the desktop agent
 (`desktop_agent.py`) need a model that can see images. Without Ollama, those two features are off for now.
 Voice, chat, coding, games, graphics, the phone app, and the Windows and Android builds all work without Ollama.
+
+## 18. Personal assistant features
+
+Jarvis also does what other open-source Jarvis assistants do. All of it is free and runs on your computer.
+Data is saved in `~/jarvis_assistant` (change it with `JARVIS_ASSISTANT_DIR`).
+
+| Ask Jarvis | Tools |
+|---|---|
+| "Remember that my favourite editor is VS Code" / "What do you remember?" | `remember`, `recall`, `forget` (saved memory is given to the brain in every chat) |
+| "Remind me to call mum tomorrow at 6pm" / "What are my reminders?" | `add_reminder`, `list_reminders`, `cancel_reminder` (due reminders are spoken on the PC and shown in the phone app) |
+| "Add milk to my shopping list" / "Add finish report to my to-do list" | `add_todo`, `list_todos`, `complete_todo`, `remove_todo`, `add_shopping`, `list_shopping`, `bought_shopping`, `clear_shopping` |
+| "Dentist appointment tomorrow at 2pm for an hour" / "What is on my agenda?" | `calendar_add`, `agenda`, `calendar_delete` (warns when two events overlap) |
+| "What is the weather in Tokyo?" / "What time is it?" | `weather`, `current_time`, `my_location` |
+| "Search the web for cheap laptops" / "Look up black holes on Wikipedia" / "Tech news" | `web_search`, `wikipedia`, `news` (free Bing RSS, DuckDuckGo, Wikipedia and Google News; no keys) |
+| "Give me my daily briefing" | `daily_briefing` (time, weather, agenda, reminders, to-do and shopping lists, meals) |
+| "Log lunch, 450 calories" / "What did I eat today?" | `log_meal`, `nutrition_today` |
+| "Draft an email to mum about Sunday dinner" | `draft_message` (saves a draft file; nothing is sent) |
+| "Find pygame in my notes" | `search_notes` |
+| "Open youtube.com" / "Open notepad" / "Turn the volume up" / "Pause the music" / "Take a screenshot" / "System info" | `open_website`, `open_app`, `control_volume`, `control_media`, `take_screenshot`, `system_info` |
+| "Turn on the kitchen light" (Home Assistant) | `home_status`, `home_control` |
+
+Settings (all optional):
+- `JARVIS_LOCATION`: your city, for example `London, UK`. Empty means Jarvis detects it from your internet connection.
+- `JARVIS_HA_URL` and `JARVIS_HA_TOKEN`: turn on smart-home control through [Home Assistant](https://www.home-assistant.io).
+  Make a long-lived token in your Home Assistant profile page. Nothing is sent anywhere unless both are set.
+- **Plugins (extra tools):** put `.py` files in `~/jarvis_plugins` (or set `JARVIS_PLUGINS`). Each file defines
+  `TOOLS = {"tool_name": function}`. Jarvis adds them to its tool list on start. Example:
+  ```python
+  def hello(name="friend"):
+      """Say hello from a plugin."""
+      return f"Hello, {name}!"
+
+  TOOLS = {"hello": hello}
+  ```
+- **Phone app:** the new features work on the phone too, because the phone app loads the same web page. Tap
+  **Memory** to see what Jarvis remembers, your reminders, to-do and shopping lists. Reminders pop up and are
+  spoken in the app.
+- **Home Assistant and desktop controls** need their packages on the PC: the Windows program already includes them.

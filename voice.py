@@ -23,9 +23,17 @@ def available():
     """True when a microphone and speech recognition are usable."""
     try:
         import speech_recognition  # noqa: F401
-        import pyaudio  # noqa: F401
-        return True
+        import pyaudio
     except ImportError:
+        return False
+    try:  # a computer without a microphone should fall back to typing, not crash
+        audio = pyaudio.PyAudio()
+        try:
+            audio.get_default_input_device_info()
+        finally:
+            audio.terminate()
+        return True
+    except Exception:
         return False
 
 

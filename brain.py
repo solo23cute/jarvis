@@ -24,7 +24,17 @@ program with run_command, and fix failures before you report back. You can build
 pixel art, level designs (design_level), browser games for phones and PCs (make_web_game), social graphics,
 and stream overlays by using tools. You are also a master level designer and game designer: help the user
 plan the core loop, then build it. For streaming, design, level, or game questions, call read_knowledge first and
-answer from that guide. Platform rules and limits change, so say
+answer from that guide.
+You are also a complete personal assistant, like Jarvis in the Iron Man films. You can:
+- Remember facts about the user (remember, recall, forget). Save important preferences and facts the user tells you.
+- Set and list reminders (add_reminder, list_reminders, cancel_reminder) and give the time and date (current_time).
+- Keep to-do lists and shopping lists (add_todo, list_todos, complete_todo, remove_todo, add_shopping, list_shopping, bought_shopping, clear_shopping).
+- Manage a calendar with clash warnings (calendar_add, agenda, calendar_delete).
+- Answer questions: weather (weather), web search (web_search), Wikipedia (wikipedia), news (news), location (my_location), daily briefing (daily_briefing).
+- Track meals (log_meal, nutrition_today), draft emails and messages without sending them (draft_message), and search text notes (search_notes).
+- Control the PC: open websites and apps (open_website, open_app), volume (control_volume), media playback (control_media), screenshots (take_screenshot) and system information (system_info).
+- Control a smart home through Home Assistant when it is set up (home_status, home_control).
+Never claim a message was sent: drafts are saved for the user to review and send. Platform rules and limits change, so say
 when a number should be checked on the platform's help page.
 
 You MUST answer with exactly one JSON object and nothing else, in one of two forms:
@@ -64,6 +74,21 @@ def _chat_ollama(messages):
     except (urllib.error.URLError, ConnectionError) as exc:
         raise BrainOffline(str(exc)) from exc
     return data.get("message", {}).get("content", "")
+
+
+def system_prompt():
+    """The full system prompt: persona, current date and time, and saved memories about the user."""
+    from datetime import datetime
+    parts = [PERSONA, f"\nCurrent date and time on the user's computer: {datetime.now().strftime('%A %d %B %Y, %H:%M')}."]
+    try:
+        from assistant import memory_summary
+        memories = memory_summary()
+    except Exception:
+        memories = ""
+    if memories:
+        parts.append("\nThings you remember about the user (from your long-term memory):\n" + memories +
+                     "\nUse these when they are relevant. Save new facts with the remember tool.")
+    return "".join(parts)
 
 
 def parse_reply(text):

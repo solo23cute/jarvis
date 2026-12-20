@@ -8,7 +8,14 @@
 body{margin:0;background:#101420;color:#e8eef9;font-family:system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
 header{padding:14px;border-bottom:1px solid #1f2a40;font-weight:600;display:flex;justify-content:space-between;align-items:center}
 header button{background:#1b2538;color:#e8eef9;border:1px solid #2a3850;border-radius:10px;padding:8px 12px;font-size:14px}
-#games{display:none;padding:10px 14px;border-bottom:1px solid #1f2a40;max-height:40vh;overflow-y:auto}
+#games,#memory{display:none;padding:10px 14px;border-bottom:1px solid #1f2a40;max-height:40vh;overflow-y:auto;font-size:14px}
+#memory h4{margin:10px 0 4px;color:#8fa3c4;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+#memory h4:first-child{margin-top:0}
+#memory ul{margin:0;padding-left:18px}
+#memory li{margin:3px 0}
+#memory .empty{color:#8fa3c4}
+header>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:420px){header button{padding:7px 9px;font-size:13px}}
 .row{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #1b2538}
 .row b{flex:1}
 .row a{color:#7cb7ff;text-decoration:none;padding:6px 10px;border:1px solid #2a3850;border-radius:8px}
@@ -23,7 +30,8 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
 #mic.on{background:#e11d48}
 #mic:disabled{background:#333}
 </style></head><body>
-<header><span>Jarvis</span><div><button id="driveBtn">Drive PC</button> <button id="gamesBtn">My games</button></div></header>
+<header><span>Jarvis</span><div><button id="memoryBtn">Memory</button><button id="driveBtn">Drive PC</button><button id="gamesBtn">My games</button></div></header>
+<div id="memory"></div>
 <div id="games"></div>
 <div id="drive" style="display:none;padding:10px 14px;border-bottom:1px solid #1f2a40">
   <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -129,6 +137,62 @@ document.getElementById("gamesBtn").onclick = () => {
   if (open) loadGames();
 };
 
+// Memory panel: what Jarvis remembers, plus reminders, to-do and shopping lists.
+const memoryEl = document.getElementById("memory");
+function memorySection(title, items) {
+  const h = document.createElement("h4");
+  h.textContent = title;
+  memoryEl.appendChild(h);
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "None yet.";
+    memoryEl.appendChild(empty);
+    return;
+  }
+  const ul = document.createElement("ul");
+  for (const text of items) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    ul.appendChild(li);
+  }
+  memoryEl.appendChild(ul);
+}
+async function loadMemory() {
+  memoryEl.textContent = "Loading...";
+  try {
+    const r = await fetch("/api/memory", { headers: { "X-Jarvis-Token": token } });
+    memoryEl.textContent = "";
+    if (!r.ok) { memoryEl.textContent = "Not authorised. Open the link from your PC to add your token."; return; }
+    const data = await r.json();
+    memorySection("Remembered", data.facts || []);
+    memorySection("Reminders", (data.reminders || []).map(x => x.due + " - " + x.text));
+    memorySection("To-do", (data.todos || []).filter(x => !x.done).map(x => x.text));
+    memorySection("Shopping list", data.shopping || []);
+  } catch (err) {
+    memoryEl.textContent = "Can't reach your PC right now.";
+  }
+}
+document.getElementById("memoryBtn").onclick = () => {
+  const open = memoryEl.style.display !== "block";
+  memoryEl.style.display = open ? "block" : "none";
+  if (open) loadMemory();
+};
+
+// Reminder alerts: the PC marks each reminder once, and the page shows and speaks it.
+async function checkNotifications() {
+  try {
+    const r = await fetch("/api/notifications", { headers: { "X-Jarvis-Token": token } });
+    if (!r.ok) return;
+    const data = await r.json();
+    for (const rem of data.reminders) {
+      const msg = "Reminder: " + rem.text;
+      add("jarvis", msg);
+      speak(msg);
+    }
+  } catch (err) { /* PC offline: try again on the next check */ }
+}
+
 let drivePoll = null;
 async function refreshTask() {
   const r = await fetch("/api/task", { headers: { "X-Jarvis-Token": token } });
@@ -176,4 +240,6 @@ if (!SR) {
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js");
 add("jarvis", "Hi, I'm Jarvis. Type, or tap the mic to talk.");
+checkNotifications();
+setInterval(checkNotifications, 15000);
 </script></body></html>

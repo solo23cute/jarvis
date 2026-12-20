@@ -19,6 +19,7 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import assistant
 import tools
 import desktop_agent
 from agent import run_turn
@@ -109,6 +110,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
         if path == "/api/task":
             return self._json(200, {"running": desktop_agent.is_running(), "log": desktop_agent.task_log[-50:]})
+        if path == "/api/notifications":
+            return self._json(200, {"reminders": assistant.take_due_reminders("web")})
+        if path == "/api/memory":
+            return self._json(200, assistant.overview())
         if path == "/api/projects":
             items = []
             for p in sorted(WORKSPACE.iterdir()) if WORKSPACE.exists() else []:

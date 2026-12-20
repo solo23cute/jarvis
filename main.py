@@ -5,12 +5,14 @@ Type mode:      python main.py --text
 Self-check:     python main.py --check   (tests the brain and tools, no audio needed)
 """
 import argparse
+import threading
 import time
 
+import assistant
 import brain
 import tools
 import voice
-from config import CONVERSATION_WINDOW, OLLAMA_MODEL, WAKE_WORD
+from config import CONVERSATION_WINDOW, OLLAMA_MODEL, REMINDER_CHECK_SECONDS, WAKE_WORD
 from agent import run_turn
 from brain import BrainOffline, chat, parse_reply
 
@@ -46,8 +48,20 @@ class IO:
         return any(word in answer for word in YES_WORDS)
 
 
+SCREEN_HELPER_WORDS = ("vision", "screen helper", "start screen helper", "open screen helper", "start vision", "open vision")
+
+
 def handle(user_text, history, io):
     """One request from you. Jarvis may chain several tool calls before answering."""
+    if user_text.strip().lower().rstrip(".!") in SCREEN_HELPER_WORDS:
+        import jarvis_vision
+        jarvis_vision.start_screen_helper(text_mode=not io.use_voice)
+        if io.use_voice:
+            io.say("Screen helper started in a new window. Hold Ctrl+Shift+Space and ask about your screen.")
+        else:
+            io.say("Screen helper started in a new window. Type your question there, or type 'exit' to close it.")
+        return
+
     def emit(kind, text):
         if kind == "say":
             io.say(text)
@@ -58,7 +72,7 @@ def handle(user_text, history, io):
 
 
 def text_loop(io, history):
-    io.say("Jarvis here, typing mode. Type 'exit' to quit.")
+    io.say("Jarvis here, typing mode. Type 'exit' to quit. Type 'vision' to start the screen helper.")
     while True:
         try:
             line = io.hear("You: ")
@@ -123,6 +137,17 @@ def self_check():
     print("3) Voice input:", "available" if voice.available() else "not installed (typing mode)")
 
 
+def reminder_watcher(io):
+    """Speak or print due reminders on this PC, once each."""
+    while True:
+        try:
+            for reminder in assistant.take_due_reminders("pc"):
+                io.say(f"Reminder: {reminder['text']}")
+        except Exception:
+            pass
+        time.sleep(max(5, REMINDER_CHECK_SECONDS))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Jarvis, your free AI assistant")
     parser.add_argument("--text", action="store_true", help="type instead of speaking")
@@ -137,6 +162,7 @@ def main():
     io = IO(use_voice)
     tools.confirm_callback = io.ask_yes_no
     history = []
+    threading.Thread(target=reminder_watcher, args=(io,), daemon=True).start()
     try:
         if use_voice:
             voice_loop(io, history)
