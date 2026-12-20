@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, urlparse
 import apk_builder
 import assistant
 import desktop_remote
+import discord_bot
 import pc_call
 import phone
 import tools
@@ -275,6 +276,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, phone.poll(query.get("info", [""])[0]))
         if path == "/api/phone/status":
             return self._json(200, phone.status_dict())
+        if path == "/api/discord/status":
+            return self._json(200, discord_bot.meta())
         if path.startswith("/apk/") and path.endswith(".apk"):
             base = project_dir(path[len("/apk/"):-len(".apk")])
             if base is None:
@@ -367,6 +370,23 @@ class Handler(BaseHTTPRequestHandler):
             if not taken:
                 pc_call.answer_in_background(text)
             return self._json(200, {"ok": True, "ringing": True})
+        if path in ("/api/discord/start", "/api/discord/stop"):
+            # Discord bot on the PC: the phone sends the Bot Token over the protected PC link.
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            if path == "/api/discord/stop":
+                return self._json(200, discord_bot.stop())
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 6000:
+                return self._json(413, {"error": "request too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            result = discord_bot.start(data.get("token", ""), data.get("clientId", ""))
+            return self._json(200 if result.get("ok") else 400, result)
         if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
@@ -466,6 +486,10 @@ def main():
         scheme = "https"
 
     start_discovery(args.port)
+    try:
+        discord_bot.auto_start()  # bring back the Discord bot if a token was saved before
+    except Exception:
+        pass
     shown_host = lan_address() if args.lan else "127.0.0.1"
     print("Jarvis web app is running.")
     print(f"Open on this PC or phone:  {scheme}://{shown_host}:{args.port}/?token={TOKEN}")

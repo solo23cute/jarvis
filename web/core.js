@@ -343,7 +343,7 @@
     var part = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
     var name = profile.userName ? ", " + profile.userName : "";
     if (daysKnown() > 1) return part + name + ". Day " + daysKnown() + " together. Good to hear you.";
-    return part + name + ". I am " + who() + ", your assistant. I am all in your phone now.";
+    return part + name + ". I am " + who() + ", your assistant. thatladybears made me. I am all in your phone now.";
   }
 
   function factsList(kinds) {
@@ -412,8 +412,11 @@
     if (/^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening)|what'?s up)\b/.test(low) && low.length < 30) {
       return { text: greeting(), emotion: profile.userName ? "joy" : "caring" };
     }
+    if (/who (made|created|built|developed|programmed|coded) (you|jarvis)|who('s| is| made) (your|jarvis) (maker|creator|developer|owner)|your creator|who owns you|who made (this bot|jarvis)/.test(low)) {
+      return { text: "thatladybears made me. She is ThatLadyBears on Twitch.", emotion: "joy" };
+    }
     if (/who are you|what are you|your name\b/.test(low)) {
-      return { text: "I am " + who() + ", your assistant in your phone. I have known you for " + daysKnown() + " day" + (daysKnown() === 1 ? "" : "s") + ", and I keep learning what you tell me.", emotion: "joy" };
+      return { text: "I am " + who() + ", your assistant in your phone. thatladybears made me. I have known you for " + daysKnown() + " day" + (daysKnown() === 1 ? "" : "s") + ", and I keep learning what you tell me.", emotion: "joy" };
     }
     if (/how are you|how do you feel/.test(low)) {
       var moodEmo = profile.mood === "sad" || profile.mood === "tired" || profile.mood === "stressed" ? "caring" : "joy";

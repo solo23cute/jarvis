@@ -65,8 +65,10 @@ def reply(messages):
         return _say("I am running fine in offline mode. I can still do simple jobs without internet or a model file.")
     if re.fullmatch(r"(what can you do|what can you do offline|help|commands|what are your commands)[?.! ]*", low):
         return _say(OFFLINE_HELP)
+    if re.search(r"\b(who (made|created|built|developed|programmed) (you|jarvis)|who('s| is| made) (your|jarvis) (maker|creator|developer)|your creator|who owns you)\b", low):
+        return _say("thatladybears made me. She is ThatLadyBears on Twitch.")
     if re.search(r"\b(who are you|what is your name|what's your name)\b", low):
-        return _say("I am Jarvis, running in offline mode on your PC with no model file and no internet. " + OFFLINE_HELP[OFFLINE_HELP.index("but"):])
+        return _say("I am Jarvis, made by thatladybears (ThatLadyBears on Twitch), running in offline mode on your PC with no model file and no internet. " + OFFLINE_HELP[OFFLINE_HELP.index("but"):])
 
     if re.search(r"\b(reverse engineer|re-?engineer|remake|recreate|clone)\b", low) and re.search(r"\b(app|mobile|game|site|website)\b", low):
         return _say("I need the internet or the model for reverse engineering. In offline mode I can build simple apps: "

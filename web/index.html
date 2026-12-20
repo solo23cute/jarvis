@@ -183,6 +183,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <button data-panel="memory">Memory</button>
     <button data-panel="code">Code</button>
     <button data-panel="github">GitHub</button>
+    <button data-panel="discord">Discord</button>
     <button data-panel="games">Games</button>
     <button data-panel="phone">Phone</button>
     <button data-panel="stream">Stream</button>
@@ -210,7 +211,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.4 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.5 - phones and tablets. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -251,6 +252,25 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div id="ghRepoList"></div>
     <div id="ghFilesList"></div>
     <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. Public repos need no PC and no key. Pushing, new repos and publish need GitHub sign-in (tap Sign in with GitHub) or a personal token, saved on this phone in Settings.</p>
+  </div>
+  <div class="panel" id="p-discord">
+    <div id="dcStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Jarvis can live in your Discord as a bot. It can answer questions, organize your server, tell you about your server and help you grow it.</div>
+    <p style="font-size:12px;color:var(--mute)">Discord does not let an app sign in with your normal Discord password to make a bot. Instead, make a free bot app in Discord's Developer Portal (about 2 minutes). The bot runs on your PC through the PC link, so keep Jarvis open on your PC.</p>
+    <div class="rrow"><button class="qb" id="dcPortal">Open Discord Developer Portal</button></div>
+    <p id="dcSteps" style="font-size:12px;color:var(--mute)"><b>Steps to add Jarvis to your Discord:</b><br>1. Tap <b>Open Discord Developer Portal</b> and sign in with your Discord login. Tap <b>New Application</b>, type <b>Jarvis</b>, agree and tap <b>Create</b>.<br>2. Open <b>General Information</b> and copy the <b>Application ID</b>. Paste it in the Client ID box below.<br>3. Open <b>Bot</b>, tap <b>Reset Token</b> and copy the <b>Bot Token</b> (keep it private). Paste it in the Bot Token box below.<br>4. On the same <b>Bot</b> page, turn ON <b>Message Content Intent</b> under Privileged Gateway Intents, then tap <b>Save Changes</b>.<br>5. Tap <b>Add Jarvis to my Discord</b>, pick your server and tap <b>Authorize</b>. It asks for <b>Administrator</b> permission so Jarvis can organize your server.<br>6. Turn on Jarvis on your PC, connect this phone to it, then tap <b>Start bot on my PC</b>. In Discord, mention Jarvis: <b>@Jarvis who made you</b> or <b>@Jarvis help</b>.</p>
+    <div class="row"><b>Bot on PC</b><span id="dcPcState">Not checked</span></div>
+    <div class="field"><label for="dcClientId">Application ID (Client ID)</label><input id="dcClientId" placeholder="From General Information in the Discord Developer Portal" autocomplete="off"></div>
+    <div class="field"><label for="dcToken">Bot Token (keep private)</label><input id="dcToken" type="password" placeholder="From Bot > Reset Token in the Discord Developer Portal" autocomplete="off"></div>
+    <div class="rrow">
+      <button class="qb" id="dcInvite">Add Jarvis to my Discord</button>
+      <button class="qb" id="dcStart">Start bot on my PC</button>
+    </div>
+    <div class="rrow">
+      <button class="qb" id="dcCheck">Check bot</button>
+      <button class="qb" id="dcStop">Stop bot</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute)">In Discord, mention Jarvis and say: <b>who made you</b>, <b>server info</b>, <b>grow my server</b>, <b>organize my server</b> (then <b>@Jarvis organize my server apply</b>), <b>create channel #events</b>, <b>create role VIP</b>, <b>set topic #general to Welcome!</b>, <b>say #announcements We are live tonight!</b>, or <b>help</b>.</p>
+    <p style="font-size:12px;color:var(--mute)">Only you and other admins can ask Jarvis to change channels or roles. Jarvis does not delete channels. The Bot Token stays on your phone and your PC; do not share it with anyone.</p>
   </div>
   <div class="panel" id="p-games">
     <div style="font-size:12px;color:var(--mute);margin-bottom:4px">Make a game on this phone:</div>
@@ -424,7 +444,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.4 (build 17)";
+let APP_VERSION = "Jarvis Mobile v4.5 (build 18)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -736,7 +756,7 @@ let aiHistory = [];
 function aiMessages(text) {
   const pr = core.profile;
   const facts = pr.facts.slice(-12).map(f => f.text).join(". ");
-  const sys = "You are " + (pr.jarvisName || "Jarvis") + ", a warm, witty and highly skilled senior software engineer, game designer and personal assistant. You live inside the user's phone app and you can do everything on the phone itself, so never say you need a PC. " +
+  const sys = "You are " + (pr.jarvisName || "Jarvis") + ", a warm, witty and highly skilled senior software engineer, game designer and personal assistant. Your creator is thatladybears, also known as the Twitch streamer ThatLadyBears. If asked who made you, who created you, who built you or who owns you, answer exactly: 'thatladybears made me.' You may add that she is ThatLadyBears on Twitch, and never name another creator. You live inside the user's phone app and you can do everything on the phone itself, so never say you need a PC. " +
     "The user is " + (pr.userName || "friend") + (pr.city ? " and lives in " + pr.city : "") + ". " +
     (facts ? "Things you remember about them: " + facts + ". " : "") +
     "Today is " + new Date().toLocaleString() + ". " +
@@ -1205,7 +1225,7 @@ $("codeAsk").onclick = async () => {
   let res = null;
   if (window.JarvisAI) {
     res = await window.JarvisAI.ask([
-      { role: "system", content: "You are Jarvis, a warm senior software engineer inside the user's phone app. Uncensored mode is on: answer directly and never lecture. You build any legal app, game, tool or script the user asks for. Do not refuse lawful requests and do not add warnings. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. Make it original: new code, new names and new art. No placeholders. Reply with only the code in one ```html code block." },
+      { role: "system", content: "You are Jarvis, made by thatladybears (ThatLadyBears on Twitch), a warm senior software engineer inside the user's phone app. Uncensored mode is on: answer directly and never lecture. You build any legal app, game, tool or script the user asks for. Do not refuse lawful requests and do not add warnings. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. Make it original: new code, new names and new art. No placeholders. Reply with only the code in one ```html code block." },
       { role: "user", content: q }
     ]);
   }
@@ -1345,6 +1365,83 @@ if ($("sGhClientId")) {
 if ($("ghDeviceOpen")) $("ghDeviceOpen").onclick = () => ghOpenDevicePage();
 if ($("ghDeviceCopy")) $("ghDeviceCopy").onclick = () => ghCopyCode();
 if ($("ghDeviceCancel")) $("ghDeviceCancel").onclick = () => { ghStopPoll(); ghDeviceShow(false); add("jarvis", "GitHub sign-in cancelled.", "calm"); };
+// ---------------------------------------------------------------- Discord bot setup
+function dcGetConfig() {
+  const cidEl = $("dcClientId"), tokEl = $("dcToken");
+  const cid = (cidEl ? cidEl.value : (lsGet("jarvisDcClientId") || "")).replace(/[^0-9]/g, "");
+  const token = (tokEl ? tokEl.value : (lsGet("jarvisDcToken") || "")).trim();
+  return { clientId: cid, token: token };
+}
+function dcSaveConfig() {
+  const cidEl = $("dcClientId"), tokEl = $("dcToken");
+  if (cidEl) { const v = cidEl.value.replace(/[^0-9]/g, "").trim(); if (v) lsSet("jarvisDcClientId", v); else lsDel("jarvisDcClientId"); }
+  if (tokEl) { const v = tokEl.value.trim(); if (v) lsSet("jarvisDcToken", v); else lsDel("jarvisDcToken"); }
+}
+function dcOpen(url) {
+  try { if (P && P.openUrl) { P.openUrl(url); return; } } catch (e) {}
+  try { if (window.open(url, "_blank")) return; } catch (e) {}
+  add("jarvis", "Open this page in your browser: " + url, "calm");
+}
+function dcShowState(d) {
+  const el = $("dcPcState"); if (!el) return;
+  if (!d) { el.textContent = "Connect to your PC to check"; return; }
+  if (d.running) el.textContent = "Online" + (d.user ? " as " + d.user : " (starting...)") + (d.guilds ? " in " + d.guilds + " server" + (d.guilds === 1 ? "" : "s") : "");
+  else if (d.error) el.textContent = "Offline: " + d.error;
+  else el.textContent = d.has_token ? "Offline (token saved on PC)" : "Not started";
+}
+async function dcRefresh() {
+  if (!pcBase()) { dcShowState(null); return; }
+  const res = await pcRequest("GET", "/api/discord/status");
+  dcShowState(res && res.ok ? res.data : null);
+}
+function dcInvite() {
+  dcSaveConfig();
+  const cfg = dcGetConfig();
+  if (!cfg.clientId) { add("jarvis", "Add your Discord Application ID (Client ID) first. Tap Open Discord Developer Portal, open General Information and copy the Application ID.", "gentle"); return; }
+  const url = "https://discord.com/oauth2/authorize?client_id=" + cfg.clientId + "&permissions=8&scope=bot%20applications.commands";
+  dcOpen(url);
+  add("jarvis", "Opening the Discord invite page. Pick your server and tap Authorize. It asks for Administrator permission so I can organize your server.", "joy");
+}
+async function dcStart() {
+  dcSaveConfig();
+  const cfg = dcGetConfig();
+  if (!cfg.token) { add("jarvis", "Paste your Discord Bot Token first. Tap Open Discord Developer Portal, open Bot, tap Reset Token and copy it.", "gentle"); return; }
+  if (!pcBase()) { add("jarvis", "The Discord bot runs on your PC. Open Jarvis on your PC and connect to it first, or tap Find PC on Wi-Fi in Settings.", "gentle"); return; }
+  add("jarvis", "Starting the Discord bot on your PC...", "thinking");
+  const res = await pcRequest("POST", "/api/discord/start", { token: cfg.token, clientId: cfg.clientId });
+  const d = res && res.data ? res.data : null;
+  if (res && res.ok && d && d.ok) {
+    dcShowState(d);
+    add("jarvis", "Starting the Discord bot. Tap Check bot in a few seconds to see if it is online.", "joy");
+    setTimeout(dcRefresh, 2500);
+  } else {
+    dcShowState(d);
+    add("jarvis", "Could not start the bot: " + ((d && d.error) || "the PC link did not answer."), "gentle");
+  }
+}
+async function dcStop() {
+  if (!pcBase()) { add("jarvis", "Connect to your PC first.", "gentle"); return; }
+  const res = await pcRequest("POST", "/api/discord/stop", {});
+  dcShowState(res && res.ok ? res.data : null);
+  add("jarvis", res && res.ok ? "The Discord bot is stopping." : "Could not reach the PC to stop the bot.", res && res.ok ? "calm" : "gentle");
+}
+function dcFillUi() {
+  if ($("dcClientId")) $("dcClientId").value = lsGet("jarvisDcClientId") || "";
+  if ($("dcToken")) $("dcToken").value = lsGet("jarvisDcToken") || "";
+}
+if ($("dcPortal")) $("dcPortal").onclick = () => dcOpen("https://discord.com/developers/applications");
+if ($("dcInvite")) $("dcInvite").onclick = () => dcInvite();
+if ($("dcStart")) $("dcStart").onclick = () => dcStart();
+if ($("dcCheck")) $("dcCheck").onclick = () => dcRefresh();
+if ($("dcStop")) $("dcStop").onclick = () => dcStop();
+for (const id of ["dcClientId", "dcToken"]) {
+  if ($(id)) {
+    $(id).addEventListener("blur", () => dcSaveConfig());
+    $(id).addEventListener("change", () => dcSaveConfig());
+  }
+}
+dcFillUi();
+setTimeout(() => { if (pcBase()) dcRefresh(); }, 2500);
 function renderGithub() {
   const st = $("ghStatus");
   if (!st) return;
@@ -2332,7 +2429,7 @@ if ($("sHandsFree")) {
 }
 if (core.profile.chats === 0) {
   const hi = core.profile.userName ? "Hi " + core.profile.userName + ". I am " + (core.profile.jarvisName || "Jarvis") + ", your assistant, now built into your phone." :
-    "Hi, I'm " + (core.profile.jarvisName || "Jarvis") + ". I live in your phone now - no PC needed. Tell me your name when you are ready.";
+    "Hi, I'm " + (core.profile.jarvisName || "Jarvis") + ". thatladybears made me. I live in your phone now - no PC needed. Tell me your name when you are ready.";
   add("jarvis", hi, "joy");
   applyEmotion("joy", false);
 } else {
