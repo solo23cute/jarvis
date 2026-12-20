@@ -261,7 +261,9 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   - **My games:** tap **Play** to run the game in the app, **Install APK** to build the game as an Android
     app and install it on the phone, or **Save** to put the project zip in `Download/Jarvis`. Game APKs are
     built by the PC from `make_web_game` output (a phone game with touch controls), so no Android SDK is
-    needed; each new game replaces the old **Jarvis Game** app.
+    needed. Each game installs as its own app with its own name (for example **Space Runner**) and its own package
+    (`com.freebuff.jarvis.arcade.space_runner_e3bdb6`), so you can keep several games on your phone. Rebuilding
+    the same project updates that game only.
   - **Calls and settings:** ask Jarvis to "call me on my phone" to get a free in-app call that rings and speaks on the phone. It needs no phone number, no SIM credit and no account. Ask it to open a settings page (for example "open Bluetooth settings on my phone").
   - **Weather advice:** the weather tool now ends with an Advice line (jacket, coat, umbrella) from the temperature and rain chance.
   - **Games:** `make_web_game(project, title, genre)` builds a phone game at once: `topdown` (from levels), `platformer`, `runner` (endless runner), `shooter`, `openworld` (top-down city driving delivery) or `3d` (first-person maze). Every game has touch controls and works as an APK. For a custom idea Jarvis writes its own single-file HTML5 game into `play/index.html`. Remakes are original games in the same style only: no copied names, art or code.

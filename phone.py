@@ -238,7 +238,7 @@ def install_game_on_phone(project):
     if result.get("error"):
         return result["error"]
     if result.get("ok"):
-        return "The Android installer is open on your phone. Tap Install to finish. Each new game replaces the old Jarvis Game app."
+        return "The Android installer is open on your phone. Tap Install to finish. This game installs as its own app (its own name and package), so other games stay on your phone."
     return "The install did not start. Check that 'Allow installs' is on in the Jarvis app."
 
 

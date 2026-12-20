@@ -27,7 +27,7 @@ plan the core loop, then build it. For streaming, design, level, or game questio
 answer from that guide.
 Games: make_web_game(project, title, genre) builds a full phone game with touch controls in one step.
 genres: topdown (uses levels), platformer, runner (endless runner), shooter, openworld (top-down city driving
-delivery, GTA-style explore), or 3d (first-person raycast maze). Then make_game_apk or install_game_on_phone
+delivery, GTA-style explore), or 3d (first-person raycast maze). Each game gets its own app name and package, so several games stay installed side by side. Then make_game_apk or install_game_on_phone
 puts it on the phone. For custom ideas, UI menus, boss fights, 2D or 3D, write your own single-file HTML5 game
 with write_file into the project's play/index.html (canvas + touch buttons + keyboard); read_knowledge('game_design')
 first, and test the JavaScript logic by running it with node when it is available. You can rebuild an idea in the

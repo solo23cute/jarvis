@@ -7,6 +7,7 @@ Jarvis game key (APK Signature Scheme v2).
 import base64
 import hashlib
 import json
+import re
 import struct
 import zipfile
 from pathlib import Path
@@ -18,6 +19,8 @@ TEMPLATE = ANDROID_DIR / "arcade-template.apk"
 KEY_FILE = ANDROID_DIR / "arcade-key.pem"
 CERT_FILE = ANDROID_DIR / "arcade-cert.der"
 GAME_ENTRY = "assets/game/index.html"
+BASE_PACKAGE = "com.freebuff.jarvis.arcade"
+TEMPLATE_LABEL = "Jarvis Game"
 
 
 # ------------------------------------------------------------ tiny DER reader (for the RSA key and certificate)
@@ -124,26 +127,178 @@ def _sign_v2(apk, key, cert_der, pubkey_der):
     return section1 + block + section2 + bytes(eocd_bytes)
 
 
+# ------------------------------------------------------------ per-game package and name
+# The game shell is compiled once (android/arcade-template.apk). For each game we rewrite the
+# package name in the binary files (AndroidManifest.xml and resources.arsc) and the app name in
+# resources.arsc, so every game installs as its own app with its own package. No Android SDK is needed.
+
+def game_label(name):
+    """Turn a project name like 'space_runner' into an app name like 'Space Runner'."""
+    text = re.sub(r"[_\-]+", " ", str(name or "")).strip()
+    text = " ".join(w[:1].upper() + w[1:] if w else w for w in text.split(" "))
+    text = text[:48].strip() or TEMPLATE_LABEL
+    return text
+
+
+def game_package(name):
+    """Unique, valid Android package name for one game (stable for the same project name)."""
+    raw = str(name or "game")
+    clean = re.sub(r"[^a-z0-9]+", "_", raw.lower()).strip("_")[:24].strip("_") or "game"
+    if not clean[0].isalpha():
+        clean = "g" + clean
+    digest = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:6]
+    return BASE_PACKAGE + "." + clean[:24] + "_" + digest
+
+
+def _read_pool(data, off):
+    """Read a ResStringPool chunk -> (strings, utf8, style_count, style_data, chunk_size)."""
+    ctype, hsize, csize, count, style_count, flags, strings_start, styles_start = struct.unpack_from(
+        "<HHIIIIII", data, off)
+    if ctype != 0x0001:
+        raise ValueError("String pool not found in APK.")
+    utf8 = bool(flags & 0x0100)
+    offsets = struct.unpack_from("<%dI" % count, data, off + hsize)
+    strings = []
+    for rel in offsets:
+        p = off + strings_start + rel
+        if utf8:
+            n = data[p]; p += 1
+            if n & 0x80:
+                n = ((n & 0x7F) << 8) | data[p]; p += 1
+            bl = data[p]; p += 1
+            if bl & 0x80:
+                bl = ((bl & 0x7F) << 8) | data[p]; p += 1
+            strings.append(data[p:p + bl].decode("utf-8"))
+        else:
+            n = struct.unpack_from("<H", data, p)[0]; p += 2
+            if n & 0x8000:
+                n = ((n & 0x7FFF) << 16) | struct.unpack_from("<H", data, p)[0]; p += 2
+            strings.append(data[p:p + 2 * n].decode("utf-16le"))
+    style_data = data[off + styles_start: off + csize] if style_count else b""
+    return strings, utf8, style_count, style_data, csize
+
+
+def _pack_pool(strings, utf8, style_count=0, style_data=b""):
+    """Build a ResStringPool chunk from strings (inverse of _read_pool)."""
+    def len8(v):
+        return bytes([v]) if v < 0x80 else bytes([0x80 | (v >> 8), v & 0xFF])
+
+    offsets, chunks, cur = [], [], 0
+    for text in strings:
+        offsets.append(cur)
+        if utf8:
+            body = text.encode("utf-8")
+            chars = len(text.encode("utf-16le")) // 2
+            chunk = len8(chars) + len8(len(body)) + body + b"\x00"
+        else:
+            body = text.encode("utf-16le")
+            n = len(body) // 2
+            head = struct.pack("<HH", 0x8000 | (n >> 16), n & 0xFFFF) if n > 0x7FFF else struct.pack("<H", n)
+            chunk = head + body + b"\x00\x00"
+        chunks.append(chunk)
+        cur += len(chunk)
+    blob = b"".join(chunks)
+    while len(blob) % 4:
+        blob += b"\x00"
+    count = len(strings)
+    header_size = 28
+    strings_start = header_size + 4 * count + 4 * style_count
+    styles_start = strings_start + len(blob) if style_count else 0
+    total = strings_start + len(blob) + (len(style_data) if style_count else 0)
+    out = struct.pack("<HHIIIIII", 0x0001, header_size, total, count, style_count,
+                      0x0100 if utf8 else 0, strings_start, styles_start)
+    out += struct.pack("<%dI" % count, *offsets)
+    if style_count:
+        out += struct.pack("<%dI" % style_count, *([0] * style_count))
+    out += blob
+    if style_count:
+        out += style_data
+    return out
+
+
+def _patch_manifest(data, package):
+    """Give the binary AndroidManifest.xml a new package and a full activity class name."""
+    ctype, hsize, total = struct.unpack_from("<HHI", data, 0)
+    if ctype != 0x0003:
+        raise ValueError("Not a binary Android manifest.")
+    strings, utf8, sc, styles, size = _read_pool(data, hsize)
+    changed = False
+    for i, text in enumerate(strings):
+        if text == BASE_PACKAGE:
+            strings[i] = package; changed = True
+        elif text == ".GameActivity":
+            strings[i] = BASE_PACKAGE + ".GameActivity"; changed = True
+    if not changed:
+        raise ValueError("The game shell template has an unexpected package name.")
+    pool = _pack_pool(strings, utf8, sc, styles)
+    out = struct.pack("<HHI", ctype, hsize, hsize + len(pool) + len(data) - hsize - size) + pool + data[hsize + size:]
+    return out
+
+
+def _patch_resources(data, package, label):
+    """Set the package name and the app name (app_name) in resources.arsc."""
+    rtype, rhsize, rsize, pkg_count = struct.unpack_from("<HHII", data, 0)
+    if rtype != 0x0002:
+        raise ValueError("Not a resources.arsc file.")
+    strings, utf8, sc, styles, size = _read_pool(data, rhsize)
+    changed = False
+    for i, text in enumerate(strings):
+        if text == TEMPLATE_LABEL:
+            strings[i] = label; changed = True
+        elif text == BASE_PACKAGE:
+            strings[i] = package; changed = True
+    if not changed:
+        raise ValueError("The game shell template has an unexpected app name.")
+    pool = _pack_pool(strings, utf8, sc, styles)
+    rest = data[rhsize + size:]
+    # The package chunk follows the global string pool. Its name is 128 UTF-16 code units
+    # after the 8-byte chunk header and the 4-byte package id.
+    if len(rest) < 12 or struct.unpack_from("<H", rest, 0)[0] != 0x0200:
+        raise ValueError("Package table not found in resources.arsc.")
+    name_bytes = package.encode("utf-16le")
+    if len(name_bytes) > 256:
+        raise ValueError("Package name is too long.")
+    rest = bytearray(rest)
+    rest[12:12 + 256] = name_bytes + b"\x00" * (256 - len(name_bytes))
+    out = struct.pack("<HHII", rtype, rhsize, rhsize + len(pool) + len(rest), pkg_count) + pool + bytes(rest)
+    return out
+
+
 # ------------------------------------------------------------ build a game APK
 
 def available():
     return TEMPLATE.exists() and KEY_FILE.exists() and CERT_FILE.exists()
 
 
-def build_game_apk(play_html, out_path, title=""):
-    """Wrap the game page in the Jarvis game shell and sign it. Returns the size in bytes."""
+def build_game_apk(play_html, out_path, title="", game_name=""):
+    """Wrap the game page in the Jarvis game shell with its own app name and package, then sign it.
+
+    title is the app name shown on the phone (default: made from game_name).
+    game_name (default: the output file name) gives the project its own package, so several
+    games can stay installed side by side. Returns the size in bytes.
+    """
     if not available():
         raise FileNotFoundError("The game shell template is missing (android/arcade-template.apk).")
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    ident = str(game_name or title or out_path.stem)
+    label = str(title or game_label(ident))
+    package = game_package(ident)
     page = Path(play_html).read_bytes()
-    if isinstance(title, str) and title:
-        page = page.replace(b"<title>__TITLE__</title>", b"<title>" + title.encode("utf-8") + b"</title>")
+    if isinstance(label, str) and label:
+        page = page.replace(b"<title>__TITLE__</title>", b"<title>" + label.encode("utf-8") + b"</title>")
     buf = __import__("io").BytesIO()
     with zipfile.ZipFile(TEMPLATE) as src, zipfile.ZipFile(buf, "w") as dst:
         names = src.namelist()
         for item in src.infolist():
-            data = page if item.filename == GAME_ENTRY else src.read(item.filename)
+            if item.filename == GAME_ENTRY:
+                data = page
+            elif item.filename == "AndroidManifest.xml":
+                data = _patch_manifest(src.read(item.filename), package)
+            elif item.filename == "resources.arsc":
+                data = _patch_resources(src.read(item.filename), package, label)
+            else:
+                data = src.read(item.filename)
             info = zipfile.ZipInfo(item.filename, date_time=item.date_time)
             info.compress_type = item.compress_type
             info.external_attr = item.external_attr
@@ -157,14 +312,30 @@ def build_game_apk(play_html, out_path, title=""):
     return len(signed)
 
 
+def built_package(apk_path):
+    """Read the package name from a built game APK (None when it cannot be read)."""
+    try:
+        with zipfile.ZipFile(apk_path) as z:
+            data = z.read("AndroidManifest.xml")
+        strings, _utf8, _sc, _st, _sz = _read_pool(data, struct.unpack_from("<H", data, 2)[0])
+        # The manifest holds the app package and the full activity class name; skip the class name.
+        marks = [t for t in strings if t.startswith(BASE_PACKAGE + ".") and not t.endswith(".GameActivity")]
+        return marks[0] if marks else None
+    except Exception:
+        return None
+
+
 def game_info(project_dir):
     base = Path(project_dir)
     play = base / "play" / "index.html"
     if not play.exists():
         return None
     apk = base / "build" / f"{base.name}.apk"
-    if not apk.exists() or apk.stat().st_mtime < play.stat().st_mtime:
-        build_game_apk(play, apk, base.name)
+    title = game_label(base.name)
+    stale = (not apk.exists() or apk.stat().st_mtime < play.stat().st_mtime
+             or built_package(apk) != game_package(base.name))
+    if stale:
+        build_game_apk(play, apk, title, base.name)
     return apk
 
 
@@ -173,5 +344,6 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         print("Usage: python apk_builder.py <play/index.html> <out.apk> [title]")
         raise SystemExit(2)
-    size = build_game_apk(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "")
-    print(f"Built {sys.argv[2]} ({size} bytes)")
+    size = build_game_apk(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "",
+                          sys.argv[4] if len(sys.argv) > 4 else "")
+    print(f"Built {sys.argv[2]} ({size} bytes) as {game_package(sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else (sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else Path(sys.argv[2]).stem))}")

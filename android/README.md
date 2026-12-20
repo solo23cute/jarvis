@@ -51,7 +51,8 @@ Open the **Phone** panel in the app to check the switches below.
   when you ask. It uses an Android Accessibility Service, so Android shows a warning when you turn it on.
 - **Install game APKs** (tap **Allow installs** once, then allow "install unknown apps" for Jarvis):
   in **My games**, tap **Install APK** to build and install the game on your phone. The first time, Android
-  asks you to confirm the install. Each new game replaces the old **Jarvis Game** app.
+  asks you to confirm the install. Each game installs as its own app with its own name and package, so several
+  games stay installed side by side. Rebuilding the same project updates that game only.
 - **Save files:** tap **Save** in My games to put the project zip in `Download/Jarvis` on your phone.
 - **Calls from Jarvis:** ask Jarvis to "call me on my phone". The phone rings with a call screen and Jarvis speaks the message. This is free and needs no phone number, SIM credit, account or key. It works inside this app over Wi-Fi (or with no PC at all when the phone brain starts the call).
 - **Open settings:** in the **Phone** panel tap **Bluetooth settings**, **Wi-Fi settings**, **Sound settings** or **Battery settings**, or ask Jarvis to open a settings page (bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility).
@@ -69,7 +70,7 @@ your PC; the phone app shows the result and runs phone actions. Your PC must be 
 - `JarvisAccessibilityService.java`: phone control and screenshots.
 - `JarvisFilesProvider.java`: hands the APK file to the Android installer.
 - `android/arcade/`: the tiny game shell. `bash android/build_apk.sh` builds it into `android/arcade-template.apk`.
-  `apk_builder.py` on the PC puts a project's `play/index.html` into the shell and signs it (APK Signature Scheme v2),
+  `apk_builder.py` on the PC puts a project's `play/index.html` into the shell, gives it its own package name and app name (it rewrites the binary manifest and resource table in pure Python, so no Android SDK is needed), and signs it (APK Signature Scheme v2),
   so no Android SDK is needed to make game APKs. The signing key is `android/arcade-key.pem`.
 
 ## Notes
