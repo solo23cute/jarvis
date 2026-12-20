@@ -190,11 +190,26 @@ public class PhoneBridge {
                             @Override public void onRmsChanged(float rmsdB) { }
                             @Override public void onBufferReceived(byte[] buffer) { }
                             @Override public void onEndOfSpeech() { }
-                            @Override public void onPartialResults(android.os.Bundle partialResults) { }
+                            @Override public void onPartialResults(android.os.Bundle partialResults) {
+                                if (partialResults == null) return;
+                                ArrayList<String> part = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                                String heard = (part != null && !part.isEmpty()) ? part.get(0) : "";
+                                if (heard != null && !heard.isEmpty()) {
+                                    js("window.jarvisHeard && window.jarvisHeard(" + JSONObject.quote(heard) + ")");
+                                }
+                            }
                             @Override public void onEvent(int eventType, android.os.Bundle params) { }
                             @Override public void onError(int error) {
                                 listening = false;
-                                js("window.jarvisSpeech && window.jarvisSpeech('', '', false)");
+                                // Only real mic problems stop hands-free listening. Silence and "no match"
+                                // are normal: the page starts listening again by itself.
+                                String msg = "";
+                                if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                                    msg = "Microphone permission is off. Allow the microphone for Jarvis in Android settings.";
+                                } else if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                                    msg = "Speech recognition is not available on this phone. Install or enable Google speech services.";
+                                }
+                                js("window.jarvisSpeech && window.jarvisSpeech('', " + JSONObject.quote(msg) + ", false)");
                             }
                             @Override public void onResults(android.os.Bundle results) {
                                 listening = false;
@@ -207,7 +222,10 @@ public class PhoneBridge {
                     Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
-                    intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+                    intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                    intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
+                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L);
                     listening = true;
                     recognizer.startListening(intent);
                 } catch (Exception e) {

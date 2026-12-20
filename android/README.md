@@ -1,5 +1,9 @@
 # Jarvis Android app
 
+Hands-free voice is on by default: the app listens, you talk, Jarvis answers out loud and listens again.
+Typing is optional. Say "stop listening" or "start listening", or use Settings > Voice > Hands-free talk.
+The microphone permission is asked once on first start. Jarvis pauses the mic while it speaks and during calls.
+
 Jarvis is 100% free and open source under the MIT License. No paid APIs, no API keys, no accounts.
 
 `dist/Jarvis.apk` is the Jarvis phone app. It opens the Jarvis web app that runs on your PC, full screen,

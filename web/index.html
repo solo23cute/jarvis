@@ -53,6 +53,9 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
 #mic{background:var(--panel);border:1px solid var(--line)}
 #mic.on{background:#e11d48;border-color:#e11d48}
 #mic:disabled{opacity:.4}
+#mic.on{animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{0%{box-shadow:0 0 0 0 rgba(225,29,72,.6)}100%{box-shadow:0 0 0 14px rgba(225,29,72,0)}}
+#listenState{display:none;text-align:center;font-size:12px;color:var(--mute);padding:2px 10px 4px;min-height:16px}
 #player{display:none;position:fixed;inset:0;background:#000;z-index:50}
 #player iframe{width:100%;height:100%;border:0}
 #playerClose{position:absolute;top:10px;right:10px;z-index:2;background:#e11d48;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
@@ -77,6 +80,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
   </div>
 </header>
 <div id="visualizer"><div class="bars" id="bars"></div></div>
+<div id="listenState"></div>
 <div id="panels">
   <div class="panel" id="p-memory"></div>
   <div class="panel" id="p-settings">
@@ -87,6 +91,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
     <div class="field"><label for="sMood">Jarvis style</label><select id="sMood"><option value="warm">Warm</option><option value="witty">Witty</option><option value="calm">Calm</option><option value="energetic">Energetic</option></select></div>
     <div class="field"><label for="sTheme">Colors</label><select id="sTheme"><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mono">Mono</option></select></div>
     <h4>Voice</h4>
+    <div class="field"><label for="sHandsFree">Hands-free talk</label><select id="sHandsFree"><option value="1">On - always listening</option><option value="0">Off - tap mic to talk</option></select></div>
     <div class="field"><label for="sVoice">Speak replies</label><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></div>
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
@@ -142,8 +147,8 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
 </div>
 <div id="log"></div>
 <form id="f">
-  <button type="button" id="mic" title="Talk">&#127897;</button>
-  <input id="t" autocomplete="off" placeholder="Ask Jarvis...">
+  <button type="button" id="mic" title="Talk (hands-free listens on its own)">&#127897;</button>
+  <input id="t" autocomplete="off" placeholder="Just talk - or type here (optional)">
   <button>Send</button>
 </form>
 <div id="player"><button id="playerClose">Close</button><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
@@ -200,9 +205,11 @@ function speak(text, emotion) {
   const pitch = Math.max(0.5, Math.min(2, (prof.pitch || 1) * e.pitch));
   applyEmotion(emotion || lastEmotion, true);
   clearTimeout(speakTimer);
+  speakingNow = true;
+  hfPause();
   const ms = Math.max(1800, String(text || "").length * 55);
-  if (!prof.voiceOn) { speakTimer = setTimeout(() => applyEmotion("calm", false), 900); return; }
-  speakTimer = setTimeout(() => applyEmotion("calm", false), ms);
+  if (!prof.voiceOn) { speakTimer = setTimeout(() => { speakingNow = false; applyEmotion("calm", false); hfResume(); }, 900); return; }
+  speakTimer = setTimeout(() => { speakingNow = false; applyEmotion("calm", false); hfResume(); }, ms);
   if (P && P.speakTuned) { try { P.speakTuned(text, pitch, rate); return; } catch (err) {} }
   if (P && P.speak) { try { P.speak(text); return; } catch (err) {} }
   if ("speechSynthesis" in window) {
@@ -216,9 +223,11 @@ function speak(text, emotion) {
 }
 function stopSpeaking() {
   clearTimeout(speakTimer);
+  speakingNow = false;
   applyEmotion("calm", false);
   try { if (P && P.stopSpeaking) P.stopSpeaking(); } catch (e) {}
   try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+  hfResume();
 }
 
 // ---------------------------------------------------------------- HTTP helpers (bridge, fetch)
@@ -297,7 +306,7 @@ async function send(text) {
       else add("tool", String(ev.text).slice(0, 400));
     }
     if (said.trim()) speak(said.trim(), core.classify(said));
-    else applyEmotion("calm", false);
+    else { applyEmotion("calm", false); hfResume(); }
     return;
   }
   // Phone-only brain
@@ -456,6 +465,7 @@ function fillSettings() {
   $("sUser").value = pr.userName || ""; $("sJarvis").value = pr.jarvisName || "Jarvis"; $("sCity").value = pr.city || "";
   $("sMood").value = pr.personality || "warm"; $("sTheme").value = pr.theme || "neon"; $("sVoice").value = pr.voiceOn ? "1" : "0";
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
+  $("sHandsFree").value = handsFree ? "1" : "0";
   $("sPc").value = localStorage.getItem("jarvisPcUrl") || "";
 }
 $("saveSettings").onclick = () => {
@@ -470,6 +480,10 @@ $("saveSettings").onclick = () => {
   fillSettings();
 };
 $("sTheme").onchange = () => { core.setTheme($("sTheme").value); applyTheme(); };
+$("sHandsFree").onchange = () => {
+  hfSetHandsFree($("sHandsFree").value === "1");
+  add("jarvis", handsFree ? "Hands-free talk is on. I will listen when you talk." : "Hands-free talk is off. Tap the mic to talk, or type.", "calm");
+};
 $("savePc").onclick = () => {
   const v = $("sPc").value.trim();
   if (v) { localStorage.setItem("jarvisPcUrl", v); pcBase(); } else localStorage.removeItem("jarvisPcUrl");
@@ -550,13 +564,136 @@ async function checkPcNotifications() {
 setInterval(checkPcNotifications, 20000);
 
 // ---------------------------------------------------------------- voice input
+// Hands-free mode: Jarvis keeps listening, sends what you say, pauses while it speaks,
+// then listens again. Typing is optional and always works. Say "stop listening" to turn it off.
 const mic = $("mic");
+const handsFreeKey = "jarvisHandsFree";
+const isPhone = !!P || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
+let handsFree = localStorage.getItem(handsFreeKey) === "1" || (localStorage.getItem(handsFreeKey) === null && isPhone);
+let hfActive = false, hfTimer = null, hfRec = null, speakingNow = false, callOpen = false;
 let listenWaiter = null;
+function hfSupported() {
+  return !!(P && P.listen) || !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+function hfStatus(t) {
+  const el = $("listenState");
+  if (!el) return;
+  el.textContent = t || "";
+  el.style.display = t ? "block" : "none";
+}
+function hfCanRun() {
+  return handsFree && !speakingNow && !callOpen && !listenWaiter && !document.hidden && hfSupported();
+}
+function hfSchedule(ms) {
+  clearTimeout(hfTimer);
+  if (!handsFree) return;
+  hfTimer = setTimeout(hfStart, ms == null ? 600 : ms);
+}
+function hfPause(ms) {
+  clearTimeout(hfTimer); hfTimer = null;
+  if (hfActive && P && P.stopListening) { try { P.stopListening(); } catch (e) {} }
+  if (hfRec) { try { hfRec.abort ? hfRec.abort() : hfRec.stop(); } catch (e) {} hfRec = null; }
+  hfActive = false;
+  mic.classList.remove("on");
+  hfStatus("");
+  if (ms != null) hfSchedule(ms);
+}
+function hfStop() {
+  clearTimeout(hfTimer); hfTimer = null;
+  if (hfActive && P && P.stopListening) { try { P.stopListening(); } catch (e) {} }
+  if (hfRec) { try { hfRec.abort ? hfRec.abort() : hfRec.stop(); } catch (e) {} hfRec = null; }
+  hfActive = false;
+  mic.classList.remove("on");
+  hfStatus(handsFree ? (document.hidden ? "" : "Hands-free is on. Tap the mic to talk.") : "Hands-free is off. Tap the mic to talk.");
+}
+function hfResume() {
+  if (handsFree && !callOpen && !listenWaiter) hfSchedule(700);
+}
+function hfStart() {
+  if (!hfCanRun() || hfActive) return;
+  hfActive = true;
+  mic.classList.add("on");
+  hfStatus("Listening...");
+  if (P && P.listen) {
+    try { P.listen(); return; } catch (e) { hfActive = false; }
+  }
+  try {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    hfRec = rec;
+    rec.lang = "en-US"; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      let t = "";
+      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      t = t.trim();
+      if (!t) return;
+      window.jarvisHeard(t);
+      if (e.results[e.results.length - 1].isFinal) { hfRec = null; try { rec.stop(); } catch (err) {} window.jarvisSpeech(t, "", true); }
+    };
+    rec.onerror = ev => {
+      hfRec = null;
+      if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")) window.jarvisSpeech("", "Microphone permission is off. Allow the microphone for this page.", false);
+    };
+    rec.onend = () => {
+      if (hfRec === rec) hfRec = null;
+      if (hfActive) { hfActive = false; mic.classList.remove("on"); hfStatus(""); hfSchedule(500); }
+    };
+    rec.start();
+  } catch (e) {
+    hfRec = null; hfActive = false; mic.classList.remove("on"); hfSchedule(1500);
+  }
+}
+function hfSetHandsFree(on, quiet) {
+  handsFree = !!on;
+  localStorage.setItem(handsFreeKey, handsFree ? "1" : "0");
+  const sel = $("sHandsFree"); if (sel) sel.value = handsFree ? "1" : "0";
+  if (handsFree) {
+    if (!hfSupported()) { if (!quiet) add("jarvis", "Voice input works in the Jarvis Android app or in a browser with a microphone.", "gentle"); hfStop(); return; }
+    if (!quiet) hfStatus("Hands-free is on. Just talk.");
+    hfSchedule(300);
+  } else {
+    hfPause();
+    hfStop();
+  }
+}
+window.jarvisHeard = text => {
+  if (text) { hfStatus("Heard: " + text); if (!speakingNow) applyEmotion("thinking", false); }
+};
 window.jarvisSpeech = (text, err, ok) => {
   mic.classList.remove("on");
-  if (listenWaiter) { const w = listenWaiter; listenWaiter = null; w({ text: text || "", ok: !!ok, error: err || "" }); return; }
-  if (ok && text) send(text);
-  else if (err) add("jarvis", err, "gentle");
+  hfActive = false;
+  if (listenWaiter) {
+    const w = listenWaiter; listenWaiter = null;
+    w({ text: text || "", ok: !!ok, error: err || "" });
+    hfResume();
+    return;
+  }
+  if (ok && text) {
+    const low = String(text).toLowerCase().replace(/[.!?,]/g, "").trim();
+    if (/^(stop listening|stop talking|stop|quiet|be quiet|shut up|mute|stop voice)$/.test(low)) {
+      hfSetHandsFree(false, true);
+      add("jarvis", "Okay, I stopped listening. Tap the mic when you want to talk. You can still type.", "calm");
+      applyEmotion("calm", false);
+      return;
+    }
+    if (/^(start listening|listen to me|wake up|hands free on)$/.test(low)) {
+      hfSetHandsFree(true);
+      add("jarvis", "I am listening. Go ahead.", "joy");
+      speak("I am listening. Go ahead.", "joy");
+      return;
+    }
+    send(text);
+    return;
+  }
+  if (err) {
+    if (/permission|not available|install or enable|microphone|mic error/i.test(err)) {
+      hfStop();
+      add("jarvis", err, "gentle");
+      return;
+    }
+    add("jarvis", err, "gentle");
+  }
+  hfResume();
 };
 function startListen() {
   mic.classList.add("on");
@@ -566,14 +703,21 @@ function startListen() {
   if (!SR) { mic.classList.remove("on"); mic.disabled = true; mic.title = "Voice input works in the Jarvis Android app."; return; }
   const rec = new SR(); rec.lang = "en-US"; rec.interimResults = false;
   rec.onresult = e => { mic.classList.remove("on"); window.jarvisSpeech(e.results[0][0].transcript, "", true); };
-  rec.onerror = () => mic.classList.remove("on");
-  rec.onend = () => mic.classList.remove("on");
+  rec.onerror = () => { mic.classList.remove("on"); hfResume(); };
+  rec.onend = () => { mic.classList.remove("on"); hfResume(); };
   rec.start();
 }
 mic.onclick = () => {
-  if (!(P && P.listen) && !(window.SpeechRecognition || window.webkitSpeechRecognition)) { mic.disabled = true; mic.title = "Voice input works in the Jarvis Android app."; return; }
+  if (!hfSupported()) { mic.disabled = true; mic.title = "Voice input works in the Jarvis Android app."; return; }
+  if (handsFree && hfActive) { hfPause(); hfStatus("Paused. Tap the mic again to talk."); return; }
+  if (handsFree) { hfSchedule(100); return; }
+  if (speakingNow) stopSpeaking();
   startListen();
 };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hfPause(); }
+  else if (handsFree) { hfSchedule(600); }
+});
 
 // ---------------------------------------------------------------- phone command bridge (PC -> phone)
 let shotWaiter = null;
@@ -603,6 +747,7 @@ async function runPhoneCommand(cmd) {
       result = { ok: !!image, image: image || "" };
     }
     else if (kind === "listen") {
+      hfPause();
       const heard = await new Promise(resolve => {
         listenWaiter = resolve; mic.classList.add("on"); P.listen();
         setTimeout(() => { if (listenWaiter) { listenWaiter = null; mic.classList.remove("on"); resolve({ text: "", ok: false }); } }, 12000);
@@ -656,6 +801,8 @@ function ringTone() {
   } catch (e) {}
 }
 function incomingCall(text) {
+  callOpen = true;
+  hfPause();
   $("callWho").textContent = (core.profile.jarvisName || "Jarvis") + " is calling";
   $("callText").textContent = text || "I have something to tell you.";
   callEl.style.display = "flex";
@@ -665,7 +812,7 @@ function incomingCall(text) {
   setTimeout(() => speak(text || "I have something to tell you.", "joy"), 1500);
   add("jarvis", "Call: " + (text || ""), "joy");
 }
-$("callEnd").onclick = () => { callEl.style.display = "none"; stopSpeaking(); };
+$("callEnd").onclick = () => { callEl.style.display = "none"; callOpen = false; stopSpeaking(); hfResume(); };
 
 // ---------------------------------------------------------------- start
 applyTheme();
@@ -673,6 +820,10 @@ updatePcStatus();
 if (!localStorage.getItem("jarvisPcUrl") && params.get("token") && location.protocol.indexOf("http") === 0) {
   localStorage.setItem("jarvisPcUrl", location.origin + "/?token=" + params.get("token"));
   updatePcStatus();
+}
+if ($("sHandsFree")) {
+  handsFree = localStorage.getItem(handsFreeKey) === "1" || (localStorage.getItem(handsFreeKey) === null && isPhone);
+  $("sHandsFree").value = handsFree ? "1" : "0";
 }
 if (core.profile.chats === 0) {
   const hi = core.profile.userName ? "Hi " + core.profile.userName + ". I am " + (core.profile.jarvisName || "Jarvis") + ", your assistant, now built into your phone." :
@@ -683,5 +834,10 @@ if (core.profile.chats === 0) {
   const h = new Date().getHours();
   add("jarvis", (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (core.profile.userName ? ", " + core.profile.userName : "") + ". Day " + core.daysKnown() + " together.", "caring");
   applyEmotion("caring", false);
+}
+// Start hands-free listening: on the phone Jarvis listens right away (microphone permission is asked once).
+if (handsFree && hfSupported()) {
+  hfStatus("Hands-free is on. Just talk, or type if you like.");
+  setTimeout(() => { if (handsFree) hfStart(); }, 900);
 }
 </script></body></html>

@@ -267,6 +267,10 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   - **Games:** `make_web_game(project, title, genre)` builds a phone game at once: `topdown` (from levels), `platformer`, `runner` (endless runner), `shooter`, `openworld` (top-down city driving delivery) or `3d` (first-person maze). Every game has touch controls and works as an APK. For a custom idea Jarvis writes its own single-file HTML5 game into `play/index.html`. Remakes are original games in the same style only: no copied names, art or code.
   - **GitHub from the phone:** ask Jarvis to list your GitHub repos, clone one into the workspace, read and fix it, then commit and push. `github_publish` publishes a project and creates the repo even from the phone. Needs the free GitHub CLI (`gh auth login`) on the PC. Changes run on the PC; the phone shows and steers them.
   - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`).
+  **Hands-free voice (phone):** the app listens all the time. Just talk - Jarvis hears you, answers out loud, then
+  listens again. Typing is optional. Say "stop listening" to turn it off, "start listening" to turn it on, or
+  use **Settings > Voice > Hands-free talk**. A small line under the orb shows "Listening..." and what it heard.
+  Jarvis pauses the mic while it speaks and during a call. On a PC browser, hands-free is off by default.
   The app now runs on the phone by itself with a built-in brain (`web/core.js`): it remembers your name, likes,
   city and moods from chat, shows "day N together" and a connection level in Memory, gives every reply an
   emotion (Happy, Excited, Calm, Thinking, Caring, Gentle, Focused, Playful), and paints the orb and equalizer
