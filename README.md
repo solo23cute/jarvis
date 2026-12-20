@@ -12,6 +12,8 @@ python main.py --check
 No GitHub clone? Use the green **Code > Download ZIP** button, unzip it, and run the same commands.
 The repository is private until you make it public: sign in to GitHub first.
 
+**Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
+
 
 Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
 level layouts, keeps multiple projects, pushes them to GitHub, and can merge projects into one app.
@@ -225,10 +227,13 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 
 ## 15. Windows program and Android app
 
-- **Windows:** `dist\Jarvis.exe` is a ready one-file Windows program. It runs the voice assistant and the
-  phone web app together, with the Python packages bundled. On first run it offers to download the chat
-  model (about 4.7 GB). Windows may ask to allow it through the firewall, which lets your phone connect.
-  To rebuild it on a Windows PC, run `build_windows.bat`; to try it without building, run `python launcher.py`.
+- **Windows:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe)
+  from the [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest) (it is attached to the
+  release, not stored in the git repo, so the repo stays small). It is a ready one-file Windows program. It runs
+  the voice assistant and the phone web app together, with the Python packages bundled. On first run it offers
+  to download the chat model (about 4.7 GB). Windows may ask to allow it through the firewall, which lets your
+  phone connect. To rebuild it on a Windows PC, run `build_windows.bat`; to try it without building, run
+  `python launcher.py`.
 - **Android:** `dist\Jarvis.apk` is a ready phone app. Install it on your phone (allow installs from this
   source when Android asks). On first run, type the address shown on the PC when Jarvis starts, for example
   `http://192.168.1.20:8765/?token=...`. It opens the Jarvis web app full screen with chat, voice, My games

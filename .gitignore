@@ -1,7 +1,6 @@
 __pycache__/
 *.pyc
 dist/*
-!dist/Jarvis.exe
 !dist/Jarvis.apk
 build/
 android/build/
