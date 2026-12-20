@@ -131,6 +131,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
         if path == "/api/remote/info":
             return self._json(200, desktop_remote.info())
+        if path == "/api/github/repos":
+            return self._json(200, tools.github_repos_json())
+        if path == "/api/github/files":
+            return self._json(200, tools.github_files(query.get("repo", [""])[0]))
+        if path == "/api/github/read":
+            return self._json(200, tools.github_read(query.get("repo", [""])[0], query.get("path", [""])[0]))
         if path == "/api/remote/screen":
             return self._json(200, desktop_remote.screen(query.get("w", ["720"])[0], query.get("q", ["55"])[0]))
         if path == "/api/phone/poll":
@@ -192,6 +198,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "bad request"})
             return self._json(200, {"ok": True})
         remote_actions = ("/api/remote/click", "/api/remote/move", "/api/remote/scroll", "/api/remote/type", "/api/remote/key", "/api/remote/drag")
+        github_post = ("/api/github/write", "/api/github/create")
+        if path in github_post:
+            # GitHub work from the phone uses the free git tools on this PC. No key in the app.
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 800000:
+                return self._json(413, {"error": "file too big"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            if path == "/api/github/write":
+                result = tools.github_write(data.get("repo", ""), data.get("path", ""), data.get("text", ""), data.get("message", "Update from Jarvis"))
+            else:
+                result = tools.github_create_repo(data.get("name", ""), bool(data.get("private", False)))
+            return self._json(200, result)
         if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():

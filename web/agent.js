@@ -221,33 +221,22 @@
     };
   }
 
-  // ---------------------------------------------------------------- GitHub: work on any of your repos
-  function ghToken() {
-    try { if (typeof localStorage !== "undefined") return (localStorage.getItem("jarvisGithubToken") || "").trim(); } catch (e) {}
-    return "";
-  }
+  // ---------------------------------------------------------------- GitHub: work on any of your repos (free PC git tools, no key)
   function ghLib(env) {
     return (env && env.github) || (typeof window !== "undefined" && window.JarvisGithub) || null;
   }
+  var GH_NO_PC = "Connect your PC link in Settings first. GitHub work uses the free git tools on your PC, so no key or token is needed.";
   function cleanRepo(s) {
     return String(s || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/[.,!?;:]+$/, "");
   }
   async function github(orig, low, env) {
     var gh = ghLib(env);
     if (!gh) return null;
-    var token = ghToken();
-    var steps = ["Connect to your GitHub account", "Read the repo or files you asked for", "Do the work and save it"];
-    if (!token) {
-      return {
-        handled: true, plan: steps, kind: "github",
-        text: "Add your free GitHub token in Settings > GitHub first. Then I can list all your repositories, read and work on files, and commit code for you. Nothing is paid.",
-        emotion: "gentle"
-      };
-    }
+    var steps = ["Use the free git tools on your linked PC", "Read the repo or files you asked for", "Do the work and save it"];
     try {
       // List all repositories
       if ((/\b(list|show|what|all|see)\b.*\b(github )?(repos|repositories|projects)\b|^\s*(my )?(github )?(repos|repositories)\b|^\s*(?:work on|code on)\s+(?:all\s+)?(?:my\s+)?(?:github\s+)?(?:repos|repositories|projects)\b/.test(low)) && !/\b(file|readme)\b/.test(low)) {
-        var repos = await gh.listRepos(token);
+        var repos = await gh.listRepos();
         if (!repos.length) return { handled: true, plan: steps, kind: "github", text: "Your GitHub account has no repositories yet. Say 'create a repo called my-app' to make one.", emotion: "calm" };
         var lines = repos.slice(0, 40).map(function (r) { return "- " + r.full + (r.private ? " (private)" : "") + (r.description ? ": " + r.description : ""); });
         return {
@@ -260,7 +249,7 @@
       // Create a repo
       var cm = orig.match(/\bcreate\s+(?:a\s+)?(?:new\s+)?repo(?:sitory)?\s+(?:called|named)?\s*([A-Za-z0-9._-]{2,60})/i);
       if (cm) {
-        var made = await gh.createRepo(cm[1], token, "Made with Jarvis", /\bprivate\b/.test(low));
+        var made = await gh.createRepo(cm[1], "Made with Jarvis", /\bprivate\b/.test(low));
         return { handled: true, plan: steps, kind: "github", text: "I made your repo " + made.full + ". Add a file with 'write <file> in " + made.full + ": <what it should do>'.", emotion: "excited" };
       }
       // Edit a file with the free AI brain, then commit it
@@ -268,7 +257,7 @@
       if (em) {
         var path = em[1], repo = cleanRepo(em[2]), instr = (em[3] || "").trim() || orig;
         var cur = null, exists = true;
-        try { cur = await gh.getFile(repo, path, token); } catch (e) { exists = false; }
+        try { cur = await gh.getFile(repo, path); } catch (e) { exists = false; }
         if (!exists && !/\b(create|new|write|add|make)\b/i.test(low)) {
           return { handled: true, plan: steps, kind: "github", text: "I could not find " + path + " in " + repo + ". Say 'work on " + repo + "' to see the file names, or say 'create " + path + " in " + repo + ": <what it should do>'.", emotion: "gentle" };
         }
@@ -277,7 +266,7 @@
           "Repository: " + repo + "\nFile: " + path + "\nUser request: " + instr + "\n\n" + (exists ? "Current content:\n" + cur.text : "The file does not exist yet. Create it."));
         if (!newText) return { handled: true, plan: steps, kind: "github", text: "I need internet for the free writing brain to edit " + path + " right now. Try again when you are online, or edit the file in Code studio and tap Push to GitHub.", emotion: "gentle" };
         newText = extractCode(newText) || newText;
-        var saved = await gh.putFileTo(repo, path, newText, (exists ? "Update " : "Add ") + path + " with Jarvis", token);
+        var saved = await gh.putFileTo(repo, path, newText, (exists ? "Update " : "Add ") + path + " with Jarvis");
         return {
           handled: true, plan: steps, kind: "github",
           text: "I " + (exists ? "edited " : "created ") + path + " in " + repo + " and committed it for you. Open it on GitHub: " + saved.url + "\n\nWhat I changed: " + instr,
@@ -288,7 +277,7 @@
       var rm = orig.match(/\b(?:read|show|open|get|view)\s+(?:the\s+)?(?:file\s+)?([A-Za-z0-9_./-]+\.[A-Za-z0-9]{1,8})\s+(?:in|from)\s+(?:my\s+)?(?:repo(?:sitory)?\s+)?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)/i);
       if (rm) {
         var fpath = rm[1], frepo = cleanRepo(rm[2]);
-        var got = await gh.getFile(frepo, fpath, token);
+        var got = await gh.getFile(frepo, fpath);
         var preview = got.text.replace(/\s+/g, " ").slice(0, 200);
         return {
           handled: true, plan: steps, kind: "githubfile", code: got.text, full: got.full, path: got.path,
@@ -299,7 +288,7 @@
       // Show the files in one repo
       var wm = orig.match(/\b(?:work on|open|show|list(?: the)? files(?: in| of)?|browse|check)\s+(?:my\s+)?(?:repo(?:sitory)?\s+)?([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)\s*$/i);
       if (wm && !/^(files?|code|project)$/i.test(wm[1])) {
-        var info = await gh.listFiles(cleanRepo(wm[1]), token);
+        var info = await gh.listFiles(cleanRepo(wm[1]));
         var files = info.files.slice(0, 50);
         return {
           handled: true, plan: steps, kind: "github",
@@ -310,11 +299,13 @@
       }
       return {
         handled: true, plan: steps, kind: "github",
-        text: "I can work on your GitHub repos from this phone. Say 'list my repos', 'work on <repo>', 'read <file> in <repo>', 'fix <file> in <repo>: <what to change>', or 'create a repo called <name>'. Everything uses your free GitHub token.",
+        text: "I can work on your GitHub repos: say 'list my repos', 'work on <repo>', 'read <file> in <repo>', 'fix <file> in <repo>: <what to change>', or 'create a repo called <name>'. " + GH_NO_PC,
         emotion: "calm"
       };
     } catch (e) {
-      return { handled: true, plan: steps, kind: "github", text: "GitHub said: " + (e && e.message ? e.message : e), emotion: "gentle" };
+      var ghErr = e && e.message ? e.message : String(e);
+      if (!/PC|PC link|git tools/i.test(ghErr) && /Could not reach your PC/i.test(ghErr)) ghErr = GH_NO_PC;
+      return { handled: true, plan: steps, kind: "github", text: "GitHub said: " + ghErr, emotion: "gentle" };
     }
   }
 

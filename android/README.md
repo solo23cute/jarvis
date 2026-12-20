@@ -44,16 +44,19 @@ so you can talk to it with no PC, no Wi-Fi and no account:
 - **Build game APKs on the phone:** tap **Install APK** in My games. The app puts the game into the small
   game shell bundled in `web/arcade-data.js`, gives it its own app name and package, signs it with the
   Jarvis game key (`web/apk.js`), and opens the Android installer. No PC and no Android SDK are needed.
-- **Publish to GitHub from the phone:** make a free classic GitHub token with the `repo` scope on
-  github.com/settings/tokens and paste it in Settings > GitHub. Then tap **Publish** in My games, or say
-  "publish my game". The app creates the repo and uploads `index.html` and a README.
+- **GitHub on the phone (no key, no token):** Jarvis uses the free `git` and GitHub CLI (`gh`) tools on your
+  linked PC. Add the PC link in Settings and run `gh auth login` once on your PC. No key, token or GitHub API
+  call is used in the app. In the **GitHub** panel or chat: "list my repos", "work on owner/repo", "read <file>
+  in owner/repo" (opens in Code studio), **Push to GitHub** in Code, "fix <file> in owner/repo: <what to
+  change>" (Jarvis edits and commits), and "create a repo called my-app". Tap **Publish** in My games, or say
+  "publish my game", to create a repo for the game and upload `index.html` and a README.
 - **Share your work to the PC:** with the optional PC link set, tap **Send to PC** in My games. The game
   file is saved to the `shared` folder in the PC workspace (`~/jarvis_projects/shared` by default).
 - **Guides in the app:** streaming, graphic design, game design and level design guides are bundled in
   `web/knowledge.js`, so the phone answers those questions without a PC.
 - **Planner (does a whole job in steps):** a local planner (`web/agent.js`) shows a plan and finishes multi-step jobs on the phone. It is part of Jarvis's brain, not a separate AI, and follows the idea of how Claude and ChatGPT break work into steps (new code, no copied code, no paid API). It makes a podcast episode script (saved to `Download/Jarvis`), writes or sends email and text messages (opens the email or messaging app with the draft), plans your day from your calendar, reminders and to-dos, builds an app and tests it right in the app (saved in Code studio), explains phone setup, and chains tasks with "then" (for example "remind me to stretch in 20 minutes then write an email about lunch").
 - **PC clicker (control your PC from the phone):** open the **PC** panel or say "show my PC screen". The clicker has its own voice icon in red, purple and blue, in the PC panel and on the PC button. The app shows your PC screen and sends your taps and clicks back to the PC. Use the buttons for right click, double click, scroll up/down, typing text, and keys (Enter, Esc, Backspace, Tab, Select all, Copy, Paste, Undo, Switch app, Start). It needs the PC link in Settings and the Jarvis PC app running on the same Wi-Fi (`/api/remote/*` in `server.py`, `desktop_remote.py`). The PC needs free `pillow` for the screen and `pyautogui` for mouse and keys. The idea follows the open-source SkyDrive and Roami projects, built new with free tools.
-- **Optional PC link:** add the PC address in Settings to also use PC projects, PC tasks, and Send to PC.
+- **Optional PC link:** add the PC address in Settings to also use PC projects, PC tasks, Send to PC, the PC clicker, and GitHub repo work (free git tools on the PC, no key).
 
 ## What the app can do on your phone
 
@@ -115,7 +118,7 @@ and bundles the guides into `web/knowledge.js`.
   its own package name and app name (rewrites the binary manifest and resource table in JavaScript) and signs it
   (APK Signature Scheme v2). No PC and no Android SDK are needed.
 - `apk_builder.py`: the same builder on the PC. The signing key is `android/arcade-key.pem`.
-- `web/github.js`: publishes a game and lists, reads, edits, commits and creates GitHub repos from the phone with a free GitHub token.
+- `web/github.js`: lists, reads, edits, commits and creates GitHub repos and publishes games through the PC's free git tools. No key or token in the app.
 
 ## Notes
 

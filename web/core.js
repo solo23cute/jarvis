@@ -656,13 +656,11 @@
     if (/\b(i love you|you'?re the best|good job|best assistant)\b/.test(low)) {
       return { text: "That means a lot, " + (profile.userName || "friend") + ". I will keep getting better for you every day.", emotion: "caring" };
     }
-    // GitHub from the phone (needs a free GitHub token in Settings)
+    // GitHub from the phone: uses the free git tools on your linked PC, no key or token
     if (/\b(github|repo|repository|publish|upload my work)\b/.test(low)) {
       var ghGame = findLocalGame(t);
-      var ghToken = "";
-      try { ghToken = localStorage.getItem("jarvisGithubToken") || ""; } catch (e) {}
-      if (ghGame && ghToken) return { text: "Publishing '" + ghGame.title + "' to GitHub now.", emotion: "excited", action: { type: "publish_game", name: ghGame.name } };
-      return { text: "I can publish your work to GitHub right from this phone. Add your free GitHub token in Settings first, then say 'publish my game' or tap Publish in Games.", emotion: "thinking" };
+      if (ghGame) return { text: "Publishing '" + ghGame.title + "' to GitHub now.", emotion: "excited", action: { type: "publish_game", name: ghGame.name } };
+      return { text: "I can work on your GitHub repos and publish your work. Connect your PC link in Settings first: GitHub work uses the free git tools on your PC, so no key or token is needed. Then say 'list my repos' or 'publish my game'.", emotion: "thinking" };
     }
     // streaming, design and game design guides are built into the phone
     var guide = /\b(make|create|design)\b.*\boverlay\b/.test(low) ? null : knowledgeAnswer(low);

@@ -161,6 +161,161 @@ def github_list_repos(limit=30):
     return "Your GitHub repositories:\n" + "\n".join(lines)
 
 
+def github_repos_json(limit=60):
+    """Your GitHub repositories as a list (for the phone app). Uses the free GitHub CLI on this PC."""
+    problem = _gh_ok()
+    if problem:
+        return {"ok": False, "error": problem}
+    result = subprocess.run(["gh", "repo", "list", "--limit", str(min(100, max(1, int(limit)))),
+                             "--json", "nameWithOwner,description,visibility,updatedAt"],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        return {"ok": False, "error": (result.stderr or result.stdout).strip()[-500:] or "Could not list repositories."}
+    try:
+        repos = json.loads(result.stdout or "[]")
+    except ValueError:
+        return {"ok": False, "error": "GitHub sent an answer I could not read."}
+    return {"ok": True, "repos": repos}
+
+
+def _gh_repo_dir(repo):
+    """Find or clone owner/name into the workspace. Returns (folder, error). Uses git and gh only."""
+    text = str(repo or "").strip().rstrip("/")
+    if text.startswith("https://github.com/"):
+        text = text[len("https://github.com/"):]
+    elif text.startswith("git@github.com:"):
+        text = text[len("git@github.com:"):]
+    if text.endswith(".git"):
+        text = text[:-4]
+    parts = text.split("/")
+    if len(parts) != 2 or not all(parts):
+        return None, "Give the repository as owner/name, for example solo23cute/jarvis."
+    dest_name = _slug(parts[1])
+    dest = (WORKSPACE / dest_name).resolve()
+    if WORKSPACE not in dest.parents:
+        return None, "That folder name is not allowed."
+    if (dest / ".git").exists():
+        if shutil.which("git"):
+            subprocess.run(["git", "pull", "--ff-only"], cwd=dest, capture_output=True, text=True, timeout=120)
+        return dest, ""
+    if not shutil.which("gh") and not shutil.which("git"):
+        return None, "Git and the GitHub CLI are not installed on this PC. Install git from https://git-scm.com and gh from https://cli.github.com."
+    if dest.exists() and any(dest.iterdir()):
+        dest = (WORKSPACE / (dest_name + "-repo")).resolve()
+        if WORKSPACE not in dest.parents:
+            return None, "That folder name is not allowed."
+        if dest.exists() and any(dest.iterdir()) and not (dest / ".git").exists():
+            return None, f"A folder called '{dest_name}' exists and is not a GitHub repo."
+    if shutil.which("gh"):
+        result = subprocess.run(["gh", "repo", "clone", text, str(dest)], capture_output=True, text=True)
+    else:
+        result = subprocess.run(["git", "clone", f"https://github.com/{text}.git", str(dest)], capture_output=True, text=True)
+    if result.returncode != 0:
+        return None, (result.stderr or result.stdout).strip()[-500:] or "Clone failed."
+    return dest, ""
+
+
+def _repo_relative(base, path):
+    clean = str(path or "").replace("\\", "/").strip().lstrip("/")
+    if not clean:
+        raise ValueError("Give a file name, for example index.html.")
+    target = (base / clean).resolve()
+    if base.resolve() not in target.parents:
+        raise ValueError("That file path is not allowed.")
+    if ".git" in target.relative_to(base.resolve()).parts:
+        raise ValueError("That file path is not allowed.")
+    return clean, target
+
+
+def github_files(repo):
+    """Files in one of your GitHub repos. Clones it on this PC the first time. No key or API key in the phone app."""
+    base, err = _gh_repo_dir(repo)
+    if err:
+        return {"ok": False, "error": err}
+    if not shutil.which("git"):
+        return {"ok": False, "error": "Git is not installed on this PC. Install it from https://git-scm.com"}
+    ls = subprocess.run(["git", "ls-files"], cwd=base, capture_output=True, text=True)
+    files = [line for line in ls.stdout.splitlines() if line.strip()][:400]
+    branch = subprocess.run(["git", "branch", "--show-current"], cwd=base, capture_output=True, text=True).stdout.strip() or "main"
+    full = subprocess.run(["git", "remote", "get-url", "origin"], cwd=base, capture_output=True, text=True).stdout.strip()
+    full = full.replace("https://github.com/", "").replace(".git", "").strip("/")
+    if not full:
+        full = str(repo).strip().strip("/")
+    return {"ok": True, "full": full, "branch": branch, "files": files}
+
+
+def github_read(repo, path):
+    """Read one text file from one of your GitHub repos on this PC."""
+    base, err = _gh_repo_dir(repo)
+    if err:
+        return {"ok": False, "error": err}
+    try:
+        clean, target = _repo_relative(base, path)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    if not target.exists() or not target.is_file():
+        return {"ok": False, "error": f"File {clean} is not in this repo."}
+    if target.stat().st_size > 400000:
+        return {"ok": False, "error": f"{clean} is too big to edit here."}
+    try:
+        text = target.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return {"ok": False, "error": str(exc)}
+    full = str(repo).strip().strip("/")
+    return {"ok": True, "full": full, "path": clean, "text": text}
+
+
+def github_write(repo, path, text, message="Update from Jarvis"):
+    """Save a file in one of your GitHub repos, commit it and push it from this PC (git only)."""
+    base, err = _gh_repo_dir(repo)
+    if err:
+        return {"ok": False, "error": err}
+    try:
+        clean, target = _repo_relative(base, path)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(str(text or ""), encoding="utf-8")
+    except OSError as exc:
+        return {"ok": False, "error": str(exc)}
+    if not shutil.which("git"):
+        return {"ok": False, "error": "Git is not installed on this PC. Install it from https://git-scm.com"}
+    subprocess.run(["git", "add", "--", clean], cwd=base, capture_output=True, text=True)
+    note = str(message or "Update from Jarvis")[:200]
+    subprocess.run(["git", "-c", "user.name=Jarvis", "-c", "user.email=jarvis@localhost", "commit", "-m", note], cwd=base, capture_output=True, text=True)
+    push = subprocess.run(["git", "push", "-u", "origin", "HEAD"], cwd=base, capture_output=True, text=True)
+    if push.returncode != 0:
+        return {"ok": False, "error": (push.stderr or push.stdout).strip()[-500:] or "Push failed. Check that git can push to GitHub on this PC (gh auth login)."}
+    full = str(repo).strip().strip("/")
+    remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=base, capture_output=True, text=True).stdout.strip()
+    parsed = remote.replace("https://github.com/", "").replace(".git", "").strip("/")
+    if parsed and "/" in parsed:
+        full = parsed
+    return {"ok": True, "full": full, "path": clean, "url": f"https://github.com/{full}/blob/{subprocess.run(['git', 'branch', '--show-current'], cwd=base, capture_output=True, text=True).stdout.strip() or 'main'}/{clean}"}
+
+
+def github_create_repo(name, private=False):
+    """Make a new GitHub repo for your account from this PC with the free GitHub CLI."""
+    problem = _gh_ok()
+    if problem:
+        return {"ok": False, "error": problem}
+    slug = _slug(name)
+    vis = "--private" if private else "--public"
+    subprocess.run(["gh", "repo", "create", slug, vis, "--add-readme", "--description", "Made with Jarvis"], capture_output=True, text=True)
+    listing = github_repos_json(100)
+    if not listing.get("ok"):
+        return {"ok": False, "error": listing.get("error", "Could not create the repo.")}
+    full = ""
+    for r in listing.get("repos", []):
+        if str(r.get("nameWithOwner", "")).lower().endswith("/" + slug):
+            full = r.get("nameWithOwner")
+            break
+    if not full:
+        return {"ok": False, "error": ("Could not create the repo. " + str(listing.get("error", ""))).strip()}
+    return {"ok": True, "full": full, "url": f"https://github.com/{full}"}
+
+
 def github_clone(repo, name=""):
     """Download (clone) one of your GitHub repositories into the Jarvis workspace so you can work on it. repo: 'owner/name' or a github.com URL."""
     repo = str(repo).strip().rstrip("/")
@@ -789,6 +944,11 @@ TOOLS = {
     "git_commit": git_commit,
     "github_push": github_push,
     "github_list_repos": github_list_repos,
+    "github_repos_json": github_repos_json,
+    "github_files": github_files,
+    "github_read": github_read,
+    "github_write": github_write,
+    "github_create_repo": github_create_repo,
     "github_clone": github_clone,
     "github_pull": github_pull,
     "github_publish": github_publish,
