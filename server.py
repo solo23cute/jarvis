@@ -12,9 +12,12 @@ import base64
 import hmac
 import io
 import json
+import os
 import re
 import secrets
+import shutil
 import socket
+import subprocess
 import ssl
 import threading
 import time
@@ -56,8 +59,44 @@ lock = threading.Lock()   # one request at a time: the tools share state
 history = []
 TOKEN = ""
 DISCOVERY_PORT = 8766
+ANNOUNCE_PORT = 8767
 DISCOVERY_MAGIC = b"JARVIS_DISCOVER"
 _discovery_web_port = WEB_PORT
+
+
+def _is_tailscale_ip(ip):
+    parts = str(ip).split(".")
+    try:
+        return len(parts) == 4 and parts[0] == "100" and 64 <= int(parts[1]) <= 127
+    except ValueError:
+        return False
+
+
+def tailscale_ip():
+    """The PC's Tailscale address (100.64-127.x.x.x) when Tailscale is running, or ""."""
+    exes = []
+    found = shutil.which("tailscale")
+    if found:
+        exes.append(found)
+    if os.name == "nt":
+        exes += [r"C:\Program Files\Tailscale\tailscale.exe", r"C:\Program Files (x86)\Tailscale\tailscale.exe"]
+    for exe in exes:
+        try:
+            out = subprocess.run([exe, "ip", "-4"], capture_output=True, text=True, timeout=2)
+            for line in out.stdout.splitlines():
+                ip = line.strip()
+                if _is_tailscale_ip(ip):
+                    return ip
+        except Exception:
+            pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if _is_tailscale_ip(ip):
+                return ip
+    except Exception:
+        pass
+    return ""
 
 
 def discovery_reply():
@@ -67,17 +106,31 @@ def discovery_reply():
         host = socket.gethostname()
     except Exception:
         host = "PC"
-    return {"app": "jarvis", "name": host, "port": _discovery_web_port, "token": TOKEN,
-            "pcNumber": jarvis_numbers.pc_number()}
+    reply = {"app": "jarvis", "name": host, "port": _discovery_web_port, "token": TOKEN,
+             "pcNumber": jarvis_numbers.pc_number()}
+    ts = tailscale_ip()
+    if ts:
+        reply["remoteUrl"] = f"http://{ts}:{_discovery_web_port}/?token={TOKEN}"
+    return reply
+
+
+def _broadcast_targets():
+    targets = {"255.255.255.255", "127.0.0.1"}
+    ip = lan_address()
+    if ip and ip != "127.0.0.1":
+        parts = ip.split(".")
+        if len(parts) == 4:
+            targets.add(".".join(parts[:3] + ["255"]))
+    return targets
 
 
 def start_discovery(port=None):
-    """Answer phone broadcasts on the local Wi-Fi so the app finds this PC by itself."""
+    """Find phones on the local network: answer probes on 8766 and announce this PC on 8767."""
     global _discovery_web_port
     if port:
         _discovery_web_port = int(port)
 
-    def loop():
+    def answer():
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -103,9 +156,30 @@ def start_discovery(port=None):
         except Exception:
             pass
 
-    thread = threading.Thread(target=loop, daemon=True)
-    thread.start()
-    return thread
+    def announce():
+        # The PC calls out every 2 seconds, so the phone finds it even if the PC firewall blocks inbound probes.
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        except OSError:
+            return
+        while True:
+            try:
+                payload = json.dumps(discovery_reply()).encode("utf-8")
+                for target in _broadcast_targets():
+                    try:
+                        sock.sendto(payload, (target, ANNOUNCE_PORT))
+                    except OSError:
+                        pass
+            except Exception:
+                pass
+            time.sleep(2.0)
+
+    t1 = threading.Thread(target=answer, daemon=True)
+    t2 = threading.Thread(target=announce, daemon=True)
+    t1.start()
+    t2.start()
+    return t1
 
 
 def load_token():

@@ -106,7 +106,7 @@ public class PhoneBridge {
         return o.toString();
     }
 
-    /** Find Jarvis on the same Wi-Fi: send a small UDP broadcast and return the PC link as JSON, or "". */
+    /** Find Jarvis on the same network: listen for PC announcements on UDP 8767 and probe 8766. Returns the PC link as JSON, or "". */
     @JavascriptInterface
     public String discoverPc(int timeoutMs) {
         java.net.DatagramSocket ds = null;
@@ -114,6 +114,7 @@ public class PhoneBridge {
             byte[] msg = "JARVIS_DISCOVER".getBytes("UTF-8");
             java.util.Set<java.net.InetAddress> targets = new java.util.HashSet<java.net.InetAddress>();
             targets.add(java.net.InetAddress.getByName("255.255.255.255"));
+            try { targets.add(java.net.InetAddress.getByName("127.0.0.1")); } catch (Exception ignored) {}
             java.util.Enumeration<java.net.NetworkInterface> nis = java.net.NetworkInterface.getNetworkInterfaces();
             if (nis != null) {
                 while (nis.hasMoreElements()) {
@@ -125,21 +126,41 @@ public class PhoneBridge {
                     }
                 }
             }
-            ds = new java.net.DatagramSocket();
+            // Listen on 8767 for the PC's announcements, and send a probe from the same port to 8766.
+            try {
+                ds = new java.net.DatagramSocket(null);
+                ds.setReuseAddress(true);
+                ds.bind(new java.net.InetSocketAddress(8767));
+            } catch (Exception bindErr) {
+                ds = new java.net.DatagramSocket();
+            }
             ds.setBroadcast(true);
             for (java.net.InetAddress target : targets) {
-                java.net.DatagramPacket out = new java.net.DatagramPacket(msg, msg.length, target, 8766);
-                ds.send(out);
+                try {
+                    java.net.DatagramPacket out = new java.net.DatagramPacket(msg, msg.length, target, 8766);
+                    ds.send(out);
+                } catch (Exception ignored) {}
             }
-            long end = System.currentTimeMillis() + Math.max(400, Math.min(6000, timeoutMs));
+            long end = System.currentTimeMillis() + Math.max(600, Math.min(7000, timeoutMs));
+            long lastProbe = System.currentTimeMillis();
             while (System.currentTimeMillis() < end) {
-                byte[] buf = new byte[1024];
+                byte[] buf = new byte[1500];
                 java.net.DatagramPacket in = new java.net.DatagramPacket(buf, buf.length);
-                ds.setSoTimeout(Math.max(100, (int) (end - System.currentTimeMillis())));
+                ds.setSoTimeout(Math.max(50, (int) Math.min(700, end - System.currentTimeMillis())));
                 try {
                     ds.receive(in);
                 } catch (java.net.SocketTimeoutException te) {
-                    break;
+                    // Try a probe again every second while waiting for an announcement.
+                    if (System.currentTimeMillis() - lastProbe > 900) {
+                        lastProbe = System.currentTimeMillis();
+                        for (java.net.InetAddress target : targets) {
+                            try {
+                                java.net.DatagramPacket out = new java.net.DatagramPacket(msg, msg.length, target, 8766);
+                                ds.send(out);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                    continue;
                 }
                 String text = new String(in.getData(), 0, in.getLength(), "UTF-8");
                 if (!text.contains("jarvis")) continue;

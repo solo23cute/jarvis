@@ -210,7 +210,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.1 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.2 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -422,7 +422,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.1 (build 14)";
+let APP_VERSION = "Jarvis Mobile v4.2 (build 15)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -633,23 +633,50 @@ function pcBase() {
     return u.origin;
   } catch (e) { return ""; }
 }
-async function pcRequest(method, path, body) {
-  const base = pcBase();
-  if (!base) return null;
-  const headers = { "Content-Type": "application/json", "X-Jarvis-Token": token };
+// All PC addresses to try: the last working one, the local Wi-Fi link and the saved Tailscale link.
+let pcActiveBase = "";
+function pcBases() {
+  const local = pcBase();
+  let remote = "";
   try {
-    if (P && P.httpRequest) {
-      const r = bridgeHttp(method, base + path, headers, body ? JSON.stringify(body) : "");
-      if (!r || r.status === 0) return null;
-      let data = null; try { data = JSON.parse(r.body || "null"); } catch (e) {}
-      return { ok: r.status >= 200 && r.status < 300, status: r.status, data };
+    const raw = (lsGet("jarvisPcRemoteUrl") || "").trim();
+    if (raw) {
+      const u = new URL(raw);
+      if (u.searchParams.get("token")) { token = u.searchParams.get("token"); lsSet("jarvisToken", token); }
+      remote = u.origin;
     }
-    if (location.protocol.indexOf("http") === 0 && pcBase() === location.origin) {
+  } catch (e) { remote = ""; }
+  const out = [];
+  for (const b of [pcActiveBase, local, remote]) if (b && out.indexOf(b) < 0) out.push(b);
+  return out;
+}
+async function pcRequest(method, path, body) {
+  const bases = pcBases();
+  if (!bases.length) return null;
+  const headers = { "Content-Type": "application/json", "X-Jarvis-Token": token };
+  if (!(P && P.httpRequest) && location.protocol.indexOf("http") === 0 && pcBase() === location.origin) {
+    try {
       const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
       return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
-    }
-    return null;
-  } catch (e) { return null; }
+    } catch (e) { return null; }
+  }
+  // Try the local Wi-Fi link first, then the Tailscale link (or the last one that worked).
+  for (const base of bases) {
+    try {
+      if (P && P.httpRequest) {
+        const r = bridgeHttp(method, base + path, headers, body ? JSON.stringify(body) : "");
+        if (!r || r.status === 0) continue;
+        let data = null; try { data = JSON.parse(r.body || "null"); } catch (e) {}
+        pcActiveBase = base;
+        return { ok: r.status >= 200 && r.status < 300, status: r.status, data };
+      }
+      const res = await fetch(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      let data = null; try { data = await res.json(); } catch (e) {}
+      if (res.status) pcActiveBase = base;
+      return { ok: res.ok, status: res.status, data };
+    } catch (e) {}
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- chat turn
@@ -1790,30 +1817,33 @@ function updateLocalNumbers() {
   const p = $("numPc"); if (p) p.textContent = pcNum || "Not found yet. Turn on Jarvis on your PC and use the same Wi-Fi.";
   const pp = $("pcPanelNums"); if (pp) pp.textContent = "Jarvis Mobile: " + mob + "  |  Jarvis PC: " + (pcNum || "not found yet");
 }
-// Find Jarvis on the PC by itself on the same Wi-Fi (UDP broadcast on port 8766, then the PC link is saved).
+// Find Jarvis on the PC by itself: listen for PC announcements on UDP 8767, probe 8766, and save the PC link.
+// Also keeps the Tailscale link from the PC, so the app can still reach it when you are away.
 let pcFinding = false;
 async function findPc(auto) {
   if (pcFinding) return false;
-  if (!P || !P.discoverPc) { if (!auto) add("jarvis", "Finding the PC on Wi-Fi works in the Jarvis Android app. Add the PC link in Settings if you need it.", "gentle"); return false; }
+  if (!P || !P.discoverPc) { if (!auto) add("jarvis", "Finding the PC works in the Jarvis Android app. Add the PC link in Settings if you need it.", "gentle"); return false; }
   pcFinding = true;
   try {
     let raw = "";
-    try { raw = String(P.discoverPc(2500) || ""); } catch (e) { raw = ""; }
+    try { raw = String(P.discoverPc(3000) || ""); } catch (e) { raw = ""; }
     let info = null; try { info = JSON.parse(raw); } catch (e) { info = null; }
     if (!info || !info.url) {
-      if (!auto) add("jarvis", "I did not find Jarvis on your PC on this Wi-Fi. Check that Jarvis is open on the PC, both use the same Wi-Fi, and the Wi-Fi allows device discovery (not a guest network).", "gentle");
+      if (!auto) add("jarvis", "I did not find Jarvis on your PC right now. Check that Jarvis is open on the PC, that both use the same Wi-Fi (or the same Bluetooth tether network), and that your Wi-Fi is not a guest network. Away from home, turn on Tailscale on the PC and phone and use the Tailscale link in Settings.", "gentle");
       return false;
     }
     if (info.pcNumber) lsSet("jarvisPcNumber", info.pcNumber);
+    if (info.remoteUrl) lsSet("jarvisPcRemoteUrl", info.remoteUrl);
     const old = lsGet("jarvisPcUrl") || "";
     if (old !== info.url) {
       lsSet("jarvisPcUrl", info.url);
       if (info.token) { token = info.token; lsSet("jarvisToken", token); }
+      pcActiveBase = "";
       updatePcStatus(); updateLocalNumbers();
-      add("jarvis", old ? "I found Jarvis on your PC on this Wi-Fi. The PC link is updated." : ("I found Jarvis on your PC on this Wi-Fi and connected to it by myself." + (info.pcNumber ? " Jarvis PC number: " + info.pcNumber + "." : "")), "joy");
+      add("jarvis", old ? "I found Jarvis on your PC on this network and updated the PC link." : ("I found Jarvis on your PC on this network and connected to it by myself." + (info.pcNumber ? " Jarvis PC number: " + info.pcNumber + "." : "")), "joy");
     } else {
       updateLocalNumbers();
-      if (!auto) add("jarvis", "Jarvis on your PC is here on this Wi-Fi" + (info.pcNumber ? ". Jarvis PC number: " + info.pcNumber + "." : "."), "joy");
+      if (!auto) add("jarvis", "Jarvis on your PC is here on this network" + (info.pcNumber ? ". Jarvis PC number: " + info.pcNumber + "." : ".") + (info.remoteUrl ? " Tailscale link saved for when you are away." : ""), "joy");
     }
     return true;
   } finally { pcFinding = false; }
@@ -2163,16 +2193,21 @@ async function runPhoneCommand(cmd) {
   await postPhoneResult(cmd.id, result);
 }
 async function phonePoll() {
-  if (!P || !pcBase()) return;
+  if (!P) return;
+  const bases = pcBases();
+  if (!bases.length) return;
   let info = "";
   try {
     const merged = Object.assign({}, P.info());
     if (P.deviceInfo) Object.assign(merged, JSON.parse(P.deviceInfo()));
     info = JSON.stringify(merged);
   } catch (e) {}
-  const base = pcBase();
   let num = ""; try { num = getMobileNumber(); } catch (e) {}
-  const r = bridgeHttp("GET", base + "/api/phone/poll?number=" + encodeURIComponent(num) + "&info=" + encodeURIComponent(info), { "X-Jarvis-Token": token }, "");
+  let r = null, base = "";
+  for (const b of bases) {
+    r = bridgeHttp("GET", b + "/api/phone/poll?number=" + encodeURIComponent(num) + "&info=" + encodeURIComponent(info), { "X-Jarvis-Token": token }, "");
+    if (r && r.status === 200) { base = b; pcActiveBase = b; break; }
+  }
   if (!r || r.status !== 200) return;
   try {
     const data = JSON.parse(r.body);
@@ -2259,8 +2294,10 @@ if (P && !lsGet("jarvisNumbersShown")) {
   add("jarvis", "Here are our Jarvis numbers. Jarvis Mobile: " + getMobileNumber() + ". For Jarvis on your PC, turn on Jarvis on the PC on the same Wi-Fi. I find it by myself and show that number too.", "joy");
 }
 if (P && P.discoverPc) {
-  setTimeout(() => { if (!pcBase()) findPc(true); }, 1200);
-  setInterval(() => { if (!pcBase()) findPc(true); }, 15000);
+  // Always look for the PC again: this repairs the link when the PC's Wi-Fi address changes and
+  // refreshes the Tailscale link saved for when you are away.
+  setTimeout(() => findPc(true), 1200);
+  setInterval(() => findPc(true), 20000);
 }
 if (!lsGet("jarvisPcUrl") && params.get("token") && location.protocol.indexOf("http") === 0) {
   lsSet("jarvisPcUrl", location.origin + "/?token=" + params.get("token"));
