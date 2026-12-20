@@ -17,17 +17,17 @@ The repository is public and open source under the MIT License. You can read, ch
 
 **Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
 
-**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v5.0/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
+**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v5.1/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
 
 **Mac app:** download [Jarvis-Mac.zip](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis-Mac.zip), unzip it, and open **Jarvis**. If macOS says it is from an unidentified developer, right-click Jarvis and tap Open. The first run needs Python 3 (free from python.org/downloads) and internet; it sets itself up in your Library. This is an unsigned Mac launcher, not an Apple-signed program.
 
 **iPhone and iPad:** Apple does not allow APK installs or unsigned apps from a browser. Open the Jarvis web app in Safari and tap **Share > Add to Home Screen**. It gets the Jarvis icon and runs the phone brain, voices and games on iPhone. iPhone cannot let Jarvis open or play your other apps or App Store games; Apple blocks apps from controlling other apps.
 
-**Download QR code:** scan this code with a phone camera or a QR scanner app. It opens the Jarvis release page with choices for Windows, Mac and Android (v5.0).
+**Download QR code:** scan this code with a phone camera or a QR scanner app. It opens the Jarvis release page with choices for Windows, Mac and Android (v5.1).
 
 ![Jarvis Mobile download QR code](Jarvis-Mobile-QR.png)
 
-The code is also in [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) and [Jarvis-Mobile-QR.svg](Jarvis-Mobile-QR.svg), and it is attached to every GitHub Release. The version APK link is `https://github.com/solo23cute/jarvis/releases/download/v5.0/Jarvis.apk`. Run `python make_qr.py` after a version bump to make the QR code and README links match the new release. After the scan, allow installs from this source when Android asks.
+The code is also in [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) and [Jarvis-Mobile-QR.svg](Jarvis-Mobile-QR.svg), and it is attached to every GitHub Release. The version APK link is `https://github.com/solo23cute/jarvis/releases/download/v5.1/Jarvis.apk`. Run `python make_qr.py` after a version bump to make the QR code and README links match the new release. After the scan, allow installs from this source when Android asks.
 
 
 Jarvis was made by **thatladybears**, the Twitch streamer **ThatLadyBears**. If you ask Jarvis who made him, he says: "thatladybears made me."
@@ -302,7 +302,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   not enough space for the chat model: it skips the 4.7 GB download and uses Ollama or the built-in answers.
   To pick the folder yourself, set `JARVIS_DATA_DIR` (for example `set JARVIS_DATA_DIR=D:\Jarvis_Data`) before
   you start the exe. The Windows installer lets you choose any folder or drive too.
-- **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v5.0/Jarvis.apk) from the
+- **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v5.1/Jarvis.apk) from the
   [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
   source when Android asks). On first run the app starts by itself with its own brain - no PC, no address
   and no Wi-Fi needed. It works on phones and tablets. A PC link in Settings is optional: add it only to
@@ -343,8 +343,16 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   - **Code studio:** the **Code** panel writes, runs and saves HTML apps on the phone, and can build them into
     their own Android APK, publish to GitHub and send to the PC. **Jarvis writes** asks the free online brain
     for an app or game and puts the code in the editor.
-  - **Jarvis plays games:** tap **Jarvis plays** or say "play my game for me". Say "show me how to connect
-    to Wi-Fi" and Jarvis opens the page and tells you the steps.
+  - **Jarvis plays games:** tap **Jarvis plays** or say "play my game for me" to watch Jarvis play a game
+    inside Jarvis. Say "show me how to connect to Wi-Fi" and Jarvis opens the page and tells you the steps.
+  - **Play games already installed on your phone (Android):** say "play Clash Royale on my phone",
+    "play a game on my phone" or "play a game for me". You can also open the Phone panel, type a game name
+    and tap **Play game for me**. Jarvis lists your installed games, opens the one you pick, reads the screen
+    and taps buttons like Play, Start, Continue, OK, Next, Skip and Close, then taps around the play area and
+    swipes for about 45 seconds. Say "stop playing" or tap **Stop game** to stop; if you press Home, Jarvis
+    stops by himself. Turn on phone control first. This is best effort: Jarvis does not know the rules of
+    every game, so simple tap games work best and fast action, 3D or puzzle games may not be played well.
+    Jarvis cannot win hard levels for you. iPhone does not allow one app to play other apps.
   - **My games:** tap **Play** to run the game in the app, **Install APK** to build the game as an Android
     app right on the phone and install it, **Save** to put the game HTML in `Download/Jarvis`, **Send to PC**
     to copy the game to the shared folder on your linked PC, or **Publish** to put it on GitHub. The phone

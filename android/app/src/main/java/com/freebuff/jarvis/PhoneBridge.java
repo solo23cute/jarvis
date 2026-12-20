@@ -671,6 +671,99 @@ public class PhoneBridge {
         }
     }
 
+    // ------------------------------------------------------------ installed games: let Jarvis play one for you
+
+    /** Game apps installed on this phone as JSON: [{label, package}]. */
+    @JavascriptInterface
+    public String listGames() {
+        JSONArray out = new JSONArray();
+        try {
+            PackageManager pm = activity.getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+            final List<String[]> rows = new ArrayList<>();
+            String me = activity.getPackageName();
+            for (ResolveInfo r : apps) {
+                String label = r.loadLabel(pm).toString().trim();
+                String pkg = r.activityInfo.packageName;
+                if (label.isEmpty() || pkg.equals(me)) continue;
+                String low = (label + " " + pkg).toLowerCase(Locale.US);
+                boolean isGame = false;
+                try {
+                    if (Build.VERSION.SDK_INT >= 26 && pm.getApplicationInfo(pkg, 0).category == android.content.pm.ApplicationInfo.CATEGORY_GAME) isGame = true;
+                } catch (Exception ignored) {
+                }
+                if (!isGame && (low.contains("game") || low.contains("clash") || low.contains("royale")
+                        || low.contains("minecraft") || low.contains("roblox") || low.contains("puzzle")
+                        || low.contains("candy") || low.contains("saga") || low.contains("chess")
+                        || low.contains("racing") || low.contains("shooter") || low.contains("among us")
+                        || low.contains("pokemon") || low.contains("brawl") || low.contains("fortnite")
+                        || low.contains("subway") || low.contains("temple run") || low.contains("sudoku")
+                        || low.contains("solitaire") || low.contains("wordscape") || low.contains("runner"))) isGame = true;
+                if (isGame) rows.add(new String[]{label, pkg});
+            }
+            Collections.sort(rows, new Comparator<String[]>() {
+                @Override
+                public int compare(String[] a, String[] b) {
+                    return a[0].compareToIgnoreCase(b[0]);
+                }
+            });
+            for (int i = 0; i < rows.size() && i < 80; i++) {
+                JSONObject o = new JSONObject();
+                o.put("label", rows.get(i)[0]);
+                o.put("package", rows.get(i)[1]);
+                out.put(o);
+            }
+        } catch (Exception ignored) {
+        }
+        return out.toString();
+    }
+
+    /** Open an installed game app and let Jarvis play it for a number of seconds. Needs phone control on. */
+    @JavascriptInterface
+    public boolean playGame(String name, int seconds) {
+        final JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service == null) return false;
+        try {
+            PackageManager pm = activity.getPackageManager();
+            String wanted = name == null ? "" : name.trim().toLowerCase(Locale.US);
+            if (wanted.isEmpty()) return false;
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+            ResolveInfo best = null;
+            String bestLabel = "";
+            String me = activity.getPackageName();
+            for (ResolveInfo r : apps) {
+                String label = r.loadLabel(pm).toString().trim();
+                String pkg = r.activityInfo.packageName;
+                if (pkg.equals(me)) continue;
+                String ll = label.toLowerCase(Locale.US), pl = pkg.toLowerCase(Locale.US);
+                if (ll.equals(wanted) || pl.equals(wanted)) { best = r; bestLabel = label; break; }
+                if (best == null && (ll.contains(wanted) || pl.contains(wanted))) { best = r; bestLabel = label; }
+            }
+            if (best == null) return false;
+            int secs = Math.max(10, Math.min(180, seconds <= 0 ? 45 : seconds));
+            String pkg = best.activityInfo.packageName;
+            service.startPlaying(pkg, bestLabel, secs);
+            Intent launch = new Intent(Intent.ACTION_MAIN);
+            launch.addCategory(Intent.CATEGORY_LAUNCHER);
+            launch.setClassName(pkg, best.activityInfo.name);
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(launch);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public void stopPlayGame() {
+        JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service != null) service.stopPlaying(true);
+    }
+
     // ------------------------------------------------------------ drive the phone (accessibility service)
 
     @JavascriptInterface

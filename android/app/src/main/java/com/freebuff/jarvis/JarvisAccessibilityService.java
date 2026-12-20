@@ -8,7 +8,11 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.DisplayMetrics;
 import android.view.Display;
+import android.widget.Toast;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -24,6 +28,22 @@ public class JarvisAccessibilityService extends AccessibilityService {
     static volatile JarvisAccessibilityService instance;
     static volatile boolean autoAnswer = false;
     private static final String[] ANSWER_WORDS = {"answer", "answer call", "accept", "accept call", "pick up"};
+    private static final String[] PLAY_BUTTONS = {"tap to play", "tap to start", "play now", "start game",
+            "play", "start", "continue", "resume", "ok", "okay", "got it", "next", "skip", "claim",
+            "accept", "allow", "no thanks", "not now", "maybe later", "close", "later"};
+    private final Handler playHandler = new Handler(Looper.getMainLooper());
+    private volatile boolean gamePlaying = false;
+    private volatile String playPkg = "";
+    private volatile String playLabel = "";
+    private volatile String lastPackage = "";
+    private long playEndsAt = 0L;
+    private int playStep = 0;
+    private final Runnable playRunnable = new Runnable() {
+        @Override
+        public void run() {
+            playStep();
+        }
+    };
 
     @Override
     public void onServiceConnected() {
@@ -36,13 +56,19 @@ public class JarvisAccessibilityService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        stopPlayingNow(false, "");
         instance = null;
         super.onDestroy();
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (!autoAnswer || event == null) return;
+        if (event == null) return;
+        try {
+            if (event.getPackageName() != null) lastPackage = event.getPackageName().toString();
+        } catch (Exception ignored) {
+        }
+        if (!autoAnswer) return;
         try {
             int type = event.getEventType();
             if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return;
@@ -199,6 +225,114 @@ public class JarvisAccessibilityService extends AccessibilityService {
             if (found != null) return found;
         }
         return null;
+    }
+
+    // ------------------------------------------------------------ play a game for the user
+
+    /** Start playing the game with this package for a set number of seconds. */
+    void startPlaying(final String pkg, final String label, final int seconds) {
+        playHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                gamePlaying = true;
+                playPkg = pkg == null ? "" : pkg;
+                playLabel = label == null ? "" : label;
+                playStep = 0;
+                playEndsAt = System.currentTimeMillis() + Math.max(10, Math.min(180, seconds)) * 1000L;
+                playHandler.removeCallbacks(playRunnable);
+                toast("Jarvis is playing " + (playLabel.isEmpty() ? "your game" : playLabel) + ". Open Jarvis and say stop playing to stop.");
+                playHandler.postDelayed(playRunnable, 1900);
+            }
+        });
+    }
+
+    void stopPlaying(final boolean tell) {
+        playHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                stopPlayingNow(tell, "I stopped playing.");
+            }
+        });
+    }
+
+    boolean playingNow() {
+        return gamePlaying;
+    }
+
+    private void stopPlayingNow(boolean tell, String msg) {
+        boolean was = gamePlaying;
+        gamePlaying = false;
+        playHandler.removeCallbacks(playRunnable);
+        if (was && tell) toast(msg);
+    }
+
+    private void toast(final String msg) {
+        try {
+            Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private boolean leftGame(String p) {
+        String lp = p == null ? "" : p.toLowerCase();
+        if (lp.isEmpty() || playPkg.isEmpty() || lp.equals(playPkg)) return false;
+        return lp.contains("launcher") || lp.contains(".home") || lp.contains("freebuff.jarvis")
+                || lp.contains("settings") || lp.contains("systemui");
+    }
+
+    /** Tap common start, continue and pop-up buttons by reading the screen. */
+    private boolean tapPlayButton() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        for (String word : PLAY_BUTTONS) {
+            AccessibilityNodeInfo node = findNode(root, word, word.length() <= 3);
+            if (node == null && word.length() > 3) node = findNode(root, word, false);
+            if (node == null) continue;
+            AccessibilityNodeInfo cur = node;
+            while (cur != null) {
+                if (cur.isClickable() && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+                cur = cur.getParent();
+            }
+            Rect r = new Rect();
+            node.getBoundsInScreen(r);
+            if (r.width() > 0 && r.height() > 0) return tap(r.centerX(), r.centerY());
+        }
+        return false;
+    }
+
+    private void playStep() {
+        if (!gamePlaying) return;
+        if (System.currentTimeMillis() >= playEndsAt) {
+            stopPlayingNow(true, "I finished playing. Tap the game when you want it again.");
+            return;
+        }
+        try {
+            String pkg = lastPackage == null ? "" : lastPackage;
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            String rootPkg = "";
+            if (root != null && root.getPackageName() != null) rootPkg = root.getPackageName().toString();
+            if (playStep > 4 && (leftGame(pkg) || leftGame(rootPkg))) {
+                stopPlayingNow(true, "I stopped playing because you left the game.");
+                return;
+            }
+            if (!tapPlayButton()) playMove();
+        } catch (Exception ignored) {
+        }
+        playStep++;
+        if (gamePlaying) playHandler.postDelayed(playRunnable, 850);
+    }
+
+    /** Simple play moves: taps around the play area and some swipes. */
+    private void playMove() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int w = dm.widthPixels, h = dm.heightPixels;
+        int[][] spots = {{50, 60}, {32, 68}, {68, 68}, {50, 45}, {25, 58}, {75, 58}, {50, 74}, {40, 55}, {60, 55}};
+        int[] s = spots[Math.abs(playStep) % spots.length];
+        int mode = Math.abs(playStep) % 7;
+        if (mode == 5) swipe((int) (w * 0.78), (int) (h * 0.72), (int) (w * 0.22), (int) (h * 0.55), 200);
+        else if (mode == 6) swipe((int) (w * 0.22), (int) (h * 0.55), (int) (w * 0.78), (int) (h * 0.72), 200);
+        else if (mode == 3) swipe((int) (w * 0.5), (int) (h * 0.72), (int) (w * 0.5), (int) (h * 0.38), 180);
+        else tap(w * s[0] / 100, h * s[1] / 100);
     }
 
     /** Screenshot of the phone screen as a small JPEG in base64, or null. Needs Android 11+. */
