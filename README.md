@@ -250,6 +250,11 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   allow it through the firewall, which lets your phone connect. For the old terminal mode use `Jarvis.exe --console`
   (or `python launcher.py --text`). To rebuild it on a Windows PC, run `build_windows.bat`; to try it without
   building, run `python launcher.py`.
+- **Two-way calls between the phone and the PC:** in the Jarvis Mobile app, open the **PC** panel and tap **Call PC**
+  with a message or task, or say "call my pc and tell it to open notepad". The PC window shows an incoming call
+  banner, speaks the call, runs your message, then calls the phone back with the answer (the phone rings and speaks it).
+  From the PC, say "call my phone and say dinner is ready" (or use the `phone_call` tool); the phone rings in the app
+  and Jarvis speaks the message. Both directions use the free PC link; far away, use Tailscale below.
 - **Phone link from far away and waking the PC:** on the same Wi-Fi, pasting the phone link from the PC window
   into the Jarvis Mobile app lets the phone control the PC. Far away, install the free Tailscale app on the PC and
   phone and sign in on both, then use the PC's Tailscale address (100.x.x.x) in the link. Your phone's internet

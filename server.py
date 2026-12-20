@@ -17,6 +17,7 @@ import secrets
 import socket
 import ssl
 import threading
+import time
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -24,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 import apk_builder
 import assistant
 import desktop_remote
+import pc_call
 import phone
 import tools
 import desktop_agent
@@ -219,6 +221,24 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 result = tools.github_create_repo(data.get("name", ""), bool(data.get("private", False)))
             return self._json(200, result)
+        if path == "/api/pc/call":
+            # Phone calls the PC: the PC window answers, speaks the reply and calls the phone back.
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 8000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            text = str(data.get("text", "")).strip()[:2000]
+            taken = pc_call.receive({"text": text, "at": time.time(), "source": "phone"})
+            if not taken:
+                pc_call.answer_in_background(text)
+            return self._json(200, {"ok": True, "ringing": True})
         if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():

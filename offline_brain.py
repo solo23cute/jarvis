@@ -72,6 +72,21 @@ def reply(messages):
         return _say("I need the internet or the model for reverse engineering. In offline mode I can build simple apps: "
                     "a calculator, notes app, to-do list, stopwatch, quiz or simple web page.")
 
+    # Call the phone from the PC (the phone rings inside Jarvis Mobile and speaks the message)
+    match = re.match(r"^(?:please\s+)?call\s+(?:my\s+|the\s+)?(?:phone|mobile|cell)"
+                     r"(?:\s+(?:and\s+)?(?:say|tell\s+me|tell\s+the\s+user)?\s*(.*))?$", original.strip(), re.I)
+    if match:
+        message = _clean(match.group(1) or "")
+        if re.match(r"^(?:in|at|on|tomorrow|today|tonight|next|this)\b", message, re.I):
+            return _say("Scheduled calls work in the Jarvis Mobile app on your phone. I can call your phone now: say 'call my phone'.")
+        return _call("phone_call", {"message": message or "Jarvis is calling you."}, "Calling your phone now.")
+    match = re.match(r"^(?:please\s+)?call\s+me(?:\s+(?:and\s+)?(?:say|tell\s+me)?\s*(.*))?$", original.strip(), re.I)
+    if match:
+        message = _clean(match.group(1) or "")
+        if re.match(r"^(?:in|at|on|tomorrow|today|tonight|next|this)\b", message, re.I):
+            return _say("Scheduled calls work in the Jarvis Mobile app on your phone. I can call your phone now: say 'call my phone'.")
+        return _call("phone_call", {"message": message or "Jarvis is calling you."}, "Calling your phone now.")
+
     # Small offline apps: calculator, notes, to-do, stopwatch, quiz, simple web page
     match = re.match(r"^(?:craft|make|build|create|write)\s+(?:me\s+)?(?!my\b)(?:a\s+|an\s+|some\s+)?(.+)$",
                      original.strip(), re.I)

@@ -138,7 +138,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.6 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.7 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>GitHub (free)</h4>
     <p style="font-size:12px;color:var(--mute)">Jarvis works on your GitHub repos with the free git and GitHub CLI tools on your linked PC. No key, token or paid API is used in this app. Connect your PC link below and sign in once on your PC with 'gh auth login'.</p>
     <h4>PC link (optional)</h4>
@@ -291,6 +291,12 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
       <button class="act" id="pWake">Wake PC</button>
     </div>
     <p style="font-size:12px;color:var(--mute)">Sends a wake signal on your Wi-Fi. Turn on Wake-on-LAN in the PC BIOS and network card first. Far away? Wake it with your router app or a smart plug, then use Tailscale.</p>
+    <h4>Call Jarvis on your PC</h4>
+    <div class="rrow">
+      <input id="pcCallIn" placeholder="Message or task for Jarvis on your PC..." autocomplete="off">
+      <button class="act" id="pcCallBtn">Call PC</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute)">Rings the Jarvis window on your PC, speaks your message or runs it as a request, then calls this phone back with the answer. Needs the PC link; works from far away with Tailscale.</p>
     <h4>PC tasks - ask Jarvis to work on your PC</h4>
     <div style="display:flex;gap:8px;margin-bottom:8px">
       <input id="taskIn" placeholder="What should Jarvis do on your PC?" style="flex:1;min-width:0;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit">
@@ -321,7 +327,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v3.6 (build 9)";
+let APP_VERSION = "Jarvis Mobile v3.7 (build 10)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -689,6 +695,14 @@ async function send(text) {
   add("you", text);
   core.learn(text);
   applyEmotion("thinking", false);
+  // Call Jarvis on the PC from the phone: "call my pc", "call the pc and tell it to open notepad".
+  const pcCallM = text.match(/^\s*call\s+(?:jarvis\s+(?:on\s+)?)?(?:my\s+|the\s+|our\s+)?(?:pc|computer)(?:\s+(?:and\s+)?(?:tell\s+it\s+to|ask\s+it\s+to|say|and)?\s*(.*))?$/i);
+  if (pcCallM) {
+    let pcMsg = (pcCallM[1] || "").trim().replace(/^to\s+/i, "");
+    applyEmotion("calm", false);
+    await callPc(pcMsg);
+    return;
+  }
   // Phone clicker shortcut: open the Phone panel and show this phone's screen, with no PC link.
   if (/^\s*(?:show|see|open|control)\b.*\b(?:phone|mobile) (?:screen|clicker|control)\b|\bphone clicker\b/i.test(text)) {
     if (!P) { add("jarvis", "The phone clicker works in the Jarvis Android app.", "gentle"); applyEmotion("calm", false); hfResume(); return; }
@@ -1960,6 +1974,36 @@ function ringTone() {
     setTimeout(() => { try { ctx.close(); } catch (e) {} }, 4000);
   } catch (e) {}
 }
+async function callPc(message) {
+  const msg = String(message || "").trim();
+  if (!pcBase()) {
+    add("jarvis", "Add your PC link in Settings > PC link first. Then I can call Jarvis on your PC from here.", "gentle");
+    applyEmotion("calm", false); hfResume(); return;
+  }
+  callOpen = true; hfPause();
+  $("callWho").textContent = "Calling Jarvis on PC";
+  $("callText").textContent = "Ringing your PC...";
+  callEl.style.display = "flex";
+  ringTone();
+  if (P) { try { P.vibrate(300); } catch (e) {} }
+  try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {}
+  const res = await pcRequest("POST", "/api/pc/call", { text: msg });
+  if (!res || !res.ok || !res.data || !res.data.ok) {
+    callEl.style.display = "none"; callOpen = false; hfResume();
+    add("jarvis", "I could not call your PC. Check the PC link and that Jarvis is open on your PC.", "gentle");
+    return;
+  }
+  $("callText").textContent = msg
+    ? "Connected. I sent your message to Jarvis on your PC: " + msg + ". Your PC will call this phone back with the answer."
+    : "Connected. Jarvis on your PC is listening. Type your next message and I will send it to the PC, or tap Hang up.";
+  add("jarvis", "Calling Jarvis on your PC.", "joy");
+}
+if ($("pcCallBtn")) $("pcCallBtn").onclick = () => {
+  const el = $("pcCallIn");
+  const v = el ? el.value.trim() : "";
+  if (el) el.value = "";
+  callPc(v);
+};
 function incomingCall(text) {
   callOpen = true;
   hfPause();

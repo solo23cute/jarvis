@@ -31,6 +31,8 @@ class JarvisWindow:
         self.hf_on = False
         self.phase = 0.0
         self.turn_lock = threading.Lock()
+        self.call_pending = False
+        self.call_reply = ""
         self.link_url = ""
         self.link_var = tk.StringVar(value="Phone link: starting...")
         self.status_var = tk.StringVar(value="Ready")
@@ -41,6 +43,11 @@ class JarvisWindow:
         self._build(scrolledtext)
         self._animate()
         self._poll_link()
+        try:
+            import pc_call
+            pc_call.subscribe(self._on_call_thread)
+        except Exception:
+            pass
         self._append("Jarvis", "Hi. I am Jarvis. This is my own window. Type here or tap Talk, and I will answer and act. "
                                "I also started the phone link so your phone can connect to me.")
 
@@ -60,6 +67,9 @@ class JarvisWindow:
         self.voice_btn.pack(side="right", padx=3)
         self._button(header, "Full app", self.open_app).pack(side="right", padx=3)
         self._button(header, "Settings", self.open_app).pack(side="right", padx=3)
+        self.call_var = tk.StringVar(value="")
+        self.call_banner = tk.Label(self.root, textvariable=self.call_var, bg="#5b1220", fg="#fecdd3",
+                                    font=("Segoe UI", 10, "bold"), pady=4, wraplength=760)
         self.canvas = tk.Canvas(self.root, width=260, height=200, bg=BG, highlightthickness=0)
         self.canvas.pack(pady=(0, 2))
         self.chat = scrolledtext.ScrolledText(
@@ -127,6 +137,8 @@ class JarvisWindow:
     def _on_emit(self, kind, value):
         if kind == "say":
             self._append("Jarvis", value)
+            if self.call_pending:
+                self.call_reply = (self.call_reply + " " + str(value)).strip()
             self._speak(value)
         else:
             text = str(value)
@@ -138,6 +150,45 @@ class JarvisWindow:
         if self.state == "thinking":
             self.state = "calm"
             self.status_var.set("Ready")
+        if self.call_pending:
+            reply = self.call_reply or "Done."
+            self.call_pending = False
+            self.call_reply = ""
+            self.status_var.set("Call answered - calling your phone back with the answer")
+            def call_back():
+                try:
+                    import phone
+                    phone.phone_call(reply[:1500])
+                except Exception:
+                    pass
+            threading.Thread(target=call_back, daemon=True).start()
+            self.root.after(9000, self._end_call_banner)
+
+    # ------------------------------------------------------------ calls from the phone
+    def _on_call_thread(self, call):
+        self.root.after(0, self._on_call, call)
+
+    def _on_call(self, call):
+        text = str((call or {}).get("text", "")).strip()
+        self.call_var.set("Incoming call from Jarvis on your phone" + ((": " + text[:140]) if text else ""))
+        try:
+            self.call_banner.pack(fill="x", padx=14, pady=(0, 2), before=self.canvas)
+        except Exception:
+            pass
+        self._append("Jarvis", "Incoming call from your phone." + ((" " + text) if text else ""))
+        self.call_pending = True
+        self.call_reply = ""
+        self.send(text or "Hi, this is Jarvis on your PC. Tell me what to do.")
+
+    def _end_call_banner(self):
+        if not self.call_pending:
+            self.call_var.set("")
+            try:
+                self.call_banner.pack_forget()
+            except Exception:
+                pass
+            if self.state == "calm":
+                self.status_var.set("Ready")
 
     # ------------------------------------------------------------ speech out
     def _speak(self, text):
