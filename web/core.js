@@ -67,7 +67,7 @@
 
   function freshProfile() {
     return {
-      userName: "", jarvisName: "Jarvis", voiceOn: true, rate: 1, pitch: 1, theme: "neon", personality: "warm",
+      userName: "", jarvisName: "Jarvis", voiceOn: true, rate: 1, pitch: 1, theme: "neon", personality: "warm", uncensored: true,
       city: "", facts: [], reminders: [], todos: [], calendar: [], mood: "", moodAt: 0,
       firstSeen: now(), lastSeen: now(), days: [], chats: 0, bond: 0, _seq: 1
     };

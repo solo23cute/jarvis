@@ -256,6 +256,12 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   allow it through the firewall, which lets your phone connect. For the old terminal mode use `Jarvis.exe --console`
   (or `python launcher.py --text`). To rebuild it on a Windows PC, run `build_windows.bat`; to try it without
   building, run `python launcher.py`.
+- **Roomier phone layout:** the Jarvis Mobile screen uses spaced rows, bigger buttons and clear gaps so the
+  header buttons, chat bubbles, panels and input bar do not feel squished.
+- **Uncensored mode (on by default):** in Settings, set **Uncensored mode** to On to get direct answers with
+  no lectures or warnings for lawful requests (adult topics, dark humor, fiction, security education, testing
+  systems you own). It still refuses real harm to others, like malware for other people's systems, attacks on
+  systems you do not own, weapon making, or child abuse. Free online AI services can still apply their own rules.
 - **Two-way calls between the phone and the PC:** in the Jarvis Mobile app, open the **PC** panel and tap **Call PC**
   with a message or task, or say "call my pc and tell it to open notepad". The PC window shows an incoming call
   banner, speaks the call, runs your message, then calls the phone back with the answer (the phone rings and speaks it).

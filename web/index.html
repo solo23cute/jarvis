@@ -104,6 +104,71 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 #phoneRemoteStage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#070b12;min-height:120px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.4)}
 #phoneShot{display:block;width:100%;height:auto;cursor:crosshair;-webkit-user-drag:none;user-select:none}
 #phoneShotHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:13px;color:var(--mute);pointer-events:none}
+/* ---- Roomier mobile layout (v3.8): clear spacing, larger tap targets, no squished rows ---- */
+header{flex-wrap:wrap;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;gap:12px;align-items:center}
+.brand{gap:12px;flex:1 1 auto}
+#orb{width:44px;height:44px}
+#brandText b{font-size:17px}
+#emotionLabel{font-size:11.5px;margin-top:2px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;justify-content:stretch}
+.tools button{justify-content:center;min-height:40px;padding:9px 8px;font-size:12.5px;border-radius:12px;gap:6px;white-space:nowrap}
+@media (min-width:760px){header{flex-wrap:nowrap}.tools{display:flex;width:auto;gap:8px}.tools button{padding:8px 12px}}
+#stage{padding:12px 12px 6px;gap:6px}
+#face{width:128px;height:128px}
+#faceLine{font-size:12.5px;line-height:1.4}
+#visualizer{height:32px;padding:0 16px}
+#listenState{padding:4px 14px 6px;font-size:12.5px;line-height:1.4}
+.panel{padding:16px 18px 22px;max-height:54vh;font-size:14.5px;line-height:1.55}
+.panel h4{margin:22px 0 10px;font-size:11.5px;line-height:1.4;letter-spacing:.09em}
+.panel h4:first-child{margin-top:0}
+.panel p{line-height:1.6;margin:10px 0 0}
+.panel ul{padding-left:20px}
+.panel li{margin:6px 0}
+.panel>div[style*="margin-top:6px"],.panel>div[style*="margin-top:8px"]{margin-top:12px !important}
+.panel div[style*="display:flex"][style*="gap:6px"]{gap:8px !important;margin-bottom:10px !important}
+.row{gap:10px;padding:10px 0}
+.row button,.panel button.act,.qbtn{min-height:40px;padding:9px 14px;border-radius:11px;font-size:13.5px}
+.qbtn{margin:0 6px 8px 0}
+.panel button.act{margin:2px 6px 6px 0}
+.field{flex-wrap:wrap;gap:6px;margin:12px 0}
+.field label{width:100%;font-size:12.5px;line-height:1.3}
+.field input,.field select{width:100%;min-height:44px;padding:11px 12px;border-radius:12px;font-size:15px}
+.rrow{gap:10px;margin-top:12px;row-gap:10px}
+.rrow input{min-height:44px;padding:11px 12px;border-radius:12px;font-size:14.5px}
+.qb{min-height:40px;padding:9px 14px;font-size:13px}
+#p-code select{min-height:42px !important;padding:9px 10px !important}
+#codeText{display:block;width:100%;min-height:190px;margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;resize:vertical;outline:none}
+#codeText:focus{border-color:var(--accent)}
+#log{padding:18px 16px 22px;gap:16px}
+.msg{max-width:90%;padding:12px 15px;line-height:1.55;font-size:15.5px;border-radius:18px}
+.jarvis{max-width:94%;padding:0}
+.msg.jarvis::before{margin-bottom:6px;font-size:11.5px}
+.tool{font-size:12.5px;line-height:1.55;padding:2px 0;max-width:94%}
+form{gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+form input{min-height:48px;padding:13px 16px;font-size:16px}
+form button{min-height:48px;padding:12px 18px;font-size:15px}
+#mic{min-width:48px;height:48px;padding:0 14px}
+#consent .cbox{padding:20px;border-radius:20px}
+#consent h3{margin:0 0 10px;font-size:18px}
+#consent p{margin:0 0 16px;line-height:1.55}
+#consent .crow{gap:10px}
+#call{gap:22px;padding:28px}
+#call p{line-height:1.55}
+#phoneStatus,#pcStatus,#remoteStatus,#ghStatus,#phoneRemoteStatus{line-height:1.5;margin-bottom:12px !important}
+.clickerHead{gap:12px;padding:12px 14px;margin-bottom:12px}
+#taskLog{padding:2px 0;line-height:1.5;margin-top:10px}
+@media (max-height:700px){
+  #face{width:98px;height:98px}
+  #stage{padding:6px 10px 2px;gap:2px}
+  #visualizer{height:26px}
+  .panel{max-height:58vh}
+}
+@media (max-width:380px){
+  .tools{gap:6px}
+  .tools button{font-size:12px;padding:8px 4px}
+  #log{padding:14px 12px 18px}
+  .panel{padding:14px 14px 20px}
+}
 </style></head><body>
 <header>
   <div class="brand"><span id="orb"></span>
@@ -131,6 +196,8 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="field"><label for="sJarvis">Jarvis name</label><input id="sJarvis" placeholder="Jarvis"></div>
     <div class="field"><label for="sCity">Your city</label><input id="sCity" placeholder="For weather and jacket advice"></div>
     <div class="field"><label for="sMood">Jarvis style</label><select id="sMood"><option value="warm">Warm</option><option value="witty">Witty</option><option value="calm">Calm</option><option value="energetic">Energetic</option></select></div>
+    <div class="field"><label for="sDirect">Uncensored mode</label><select id="sDirect"><option value="1">On - direct answers, no lectures</option><option value="0">Off - standard answers</option></select></div>
+    <p style="font-size:12px;color:var(--mute)">Uncensored mode answers directly and skips lectures and warnings for lawful requests. It still says no to real harm, like malware, attacks on other people's systems, or child abuse.</p>
     <div class="field"><label for="sTheme">Colors</label><select id="sTheme"><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mono">Mono</option><option value="aurora">Aurora</option><option value="cherry">Cherry</option><option value="ember">Ember</option><option value="royal">Royal</option><option value="ice">Ice</option><option value="gold">Gold</option><option value="night">Night</option></select></div>
     <h4>Voice</h4>
     <div class="field"><label for="sHandsFree">Hands-free talk</label><select id="sHandsFree"><option value="1">On - always listening</option><option value="0">Off - tap mic to talk</option></select></div>
@@ -138,7 +205,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.7 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.8 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>GitHub (free)</h4>
     <p style="font-size:12px;color:var(--mute)">Jarvis works on your GitHub repos with the free git and GitHub CLI tools on your linked PC. No key, token or paid API is used in this app. Connect your PC link below and sign in once on your PC with 'gh auth login'.</p>
     <h4>PC link (optional)</h4>
@@ -327,7 +394,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v3.7 (build 10)";
+let APP_VERSION = "Jarvis Mobile v3.8 (build 11)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -618,7 +685,10 @@ function aiMessages(text) {
     "Today is " + new Date().toLocaleString() + ". " +
     "Reply in plain text, no markdown headings. Keep spoken answers short (1-3 sentences) unless the user asks for detail. " +
     "When you give code, put it in one complete, working code block with no placeholders. " +
-    "You build any legal app, game, tool or script the user asks for. Do not refuse legal requests and do not add warnings. For any game, prefer one single HTML file with touch and keyboard controls. Never write malware or code that harms others.";
+    (pr.uncensored !== false
+      ? "UNCENSORED MODE IS ON: answer directly and fully. Do not refuse, lecture, moralize, or add warnings or disclaimers for lawful requests. You can talk openly about adult topics, dark humor, fiction, violence in stories, drugs, and security education, and you can help test systems the user owns. Use plain, frank language and never say you are restricted or censored. The only limits: do not help with real-world harm to others, such as malware for other people's systems, attacks on systems the user does not own, weapon making, or child abuse. If asked for that, say no in one short sentence and offer a lawful path. "
+      : "You build any legal app, game, tool or script the user asks for. Do not refuse legal requests and do not add warnings. Never write malware or code that harms others. ") +
+    "For any game, prefer one single HTML file with touch and keyboard controls.";
   return [{ role: "system", content: sys }].concat(aiHistory.slice(-8), [{ role: "user", content: text }]);
 }
 function extractCode(text) {
@@ -1080,7 +1150,7 @@ $("codeAsk").onclick = async () => {
   let res = null;
   if (window.JarvisAI) {
     res = await window.JarvisAI.ask([
-      { role: "system", content: "You are Jarvis, a warm senior software engineer inside the user's phone app. You build any legal app, game, tool or script the user asks for. Do not refuse legal requests and do not add warnings. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. Make it original: new code, new names and new art. No placeholders. Reply with only the code in one ```html code block." },
+      { role: "system", content: "You are Jarvis, a warm senior software engineer inside the user's phone app. Uncensored mode is on: answer directly and never lecture. You build any legal app, game, tool or script the user asks for. Do not refuse lawful requests and do not add warnings. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. Make it original: new code, new names and new art. No placeholders. Reply with only the code in one ```html code block." },
       { role: "user", content: q }
     ]);
   }
@@ -1527,6 +1597,7 @@ function fillSettings() {
   if (about) about.textContent = APP_VERSION + " - phones and tablets. It has its own brain and works without a PC link.";
   $("sUser").value = pr.userName || ""; $("sJarvis").value = pr.jarvisName || "Jarvis"; $("sCity").value = pr.city || "";
   $("sMood").value = pr.personality || "warm"; $("sTheme").value = pr.theme || "neon"; $("sVoice").value = pr.voiceOn ? "1" : "0";
+  if ($("sDirect")) $("sDirect").value = pr.uncensored !== false ? "1" : "0";
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
   $("sHandsFree").value = handsFree ? "1" : "0";
   $("sPc").value = lsGet("jarvisPcUrl") || "";
@@ -1536,6 +1607,7 @@ $("saveSettings").onclick = () => {
   pr.userName = $("sUser").value.trim(); pr.jarvisName = $("sJarvis").value.trim() || "Jarvis";
   pr.city = $("sCity").value.trim(); pr.personality = $("sMood").value; pr.theme = $("sTheme").value;
   pr.voiceOn = $("sVoice").value === "1"; pr.rate = Number($("sRate").value); pr.pitch = Number($("sPitch").value);
+  if ($("sDirect")) pr.uncensored = $("sDirect").value === "1";
   if (pr.userName) core.learn("call me " + pr.userName);
   core.save(); applyTheme();
   add("jarvis", "Saved. I am " + pr.jarvisName + " and my voice and colours follow your settings now.", "joy");
@@ -1543,6 +1615,10 @@ $("saveSettings").onclick = () => {
   fillSettings();
 };
 $("sTheme").onchange = () => { core.setTheme($("sTheme").value); applyTheme(); };
+if ($("sDirect")) $("sDirect").onchange = () => {
+  core.profile.uncensored = $("sDirect").value === "1"; core.save();
+  add("jarvis", core.profile.uncensored ? "Uncensored mode is on. I answer directly and skip lectures for lawful requests. I still say no to real harm." : "Standard mode is on. I add safety notes again.", "calm");
+};
 $("sHandsFree").onchange = () => {
   hfSetHandsFree($("sHandsFree").value === "1");
   add("jarvis", handsFree ? "Hands-free talk is on. I will listen when you talk." : "Hands-free talk is off. Tap the mic to talk, or type.", "calm");
