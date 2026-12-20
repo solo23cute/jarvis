@@ -205,14 +205,19 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.9 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.0 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <h4>Jarvis numbers (in-app calls)</h4>
+    <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
+    <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
+    <p style="font-size:12px;color:var(--mute)">These two numbers belong to Jarvis for calls inside the app and the PC link. They are given to you by themselves. Real phone lines need a paid phone service, so these numbers work with Jarvis, not with the normal phone network.</p>
     <h4>GitHub (no PC needed)</h4>
     <p style="font-size:12px;color:var(--mute)">GitHub now works on the phone alone. Public repos open with no key. To push code, make repos or publish games without a PC, paste a free GitHub token from github.com > Settings > Developer settings > Personal access tokens. The token is saved on this phone only and is never sent to a PC.</p>
     <div class="field"><label for="sGhUser">GitHub username</label><input id="sGhUser" placeholder="Your GitHub username (for public repos)" autocomplete="off"></div>
     <div class="field"><label for="sGhToken">GitHub token (optional)</label><input id="sGhToken" type="password" placeholder="For push, new repo and publish without a PC" autocomplete="off"></div>
     <h4>PC link (optional)</h4>
     <div class="field"><label for="sPc">PC address</label><input id="sPc" placeholder="http://192.168.1.20:8765/?token=..."></div>
-    <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="resetMemory">Reset memory</button></div>
+    <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="pcFind">Find PC on Wi-Fi</button> <button class="act" id="resetMemory">Reset memory</button></div>
+    <p style="font-size:12px;color:var(--mute)">Same Wi-Fi as your PC? Turn on Jarvis on the PC and tap Find PC on Wi-Fi. The app finds the PC by itself and connects. You can also leave the PC address empty and it finds the PC on its own.</p>
     <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is for sending your work to your PC, PC projects and PC tasks. Far away from your PC? Install the free Tailscale app on your PC and phone, sign in on both, then paste your PC link with the PC's Tailscale address (100.x.x.x) here. You can then talk to Jarvis and control your PC from anywhere, even when your PC has no internet, because your phone's internet carries the chat and the phone's online brain can answer.</p>
   </div>
   <div class="panel" id="p-github">
@@ -318,6 +323,10 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
   <div class="panel" id="p-pc">
     <div class="clickerHead"><img src="clicker-icon.png" alt="Clicker icon"><div><b>Clicker</b><small>Jarvis voice colors - red, purple and blue</small></div></div>
     <div id="pcStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">No PC connected.</div>
+    <div id="pcPanelNums" style="font-size:13px;color:var(--text);font-weight:600;margin-bottom:10px"></div>
+    <div class="rrow" style="margin-top:0">
+      <button class="qb" id="pcFind2">Find PC on Wi-Fi</button>
+    </div>
     <h4>PC clicker - control your PC from this phone</h4>
     <div id="remoteStatus" style="font-size:13px;color:var(--mute);margin-bottom:6px">Tap Show screen to see your PC here.</div>
     <div id="remoteStage"><img id="remoteShot" alt=""><div id="remoteHint">Tap Show screen to see your PC. Then tap a spot on the picture to click there.</div></div>
@@ -396,7 +405,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v3.9 (build 12)";
+let APP_VERSION = "Jarvis Mobile v4.0 (build 13)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -1677,8 +1686,50 @@ document.querySelectorAll("#p-stream [data-prompt]").forEach(b => b.onclick = ()
 // ---------------------------------------------------------------- PC panel
 let drivePoll = null;
 function updatePcStatus() {
-  $("pcStatus").textContent = pcBase() ? "PC link saved: " + pcBase() + (token ? " (token ready)" : " (token missing - paste the full link with ?token=)") : "No PC connected. Add the PC link in Settings.";
+  $("pcStatus").textContent = pcBase() ? "PC link saved: " + pcBase() + (token ? " (token ready)" : " (token missing - paste the full link with ?token=)") : "No PC connected. Turn on Jarvis on your PC on the same Wi-Fi and it finds it by itself, or add the PC link in Settings.";
 }
+// Jarvis numbers: one for this phone, one for Jarvis on the PC. Shown to you by themselves.
+function getMobileNumber() {
+  let n = lsGet("jarvisNumber");
+  if (!n) { n = "+1 (555) 010-" + String(1000 + Math.floor(Math.random() * 9000)); lsSet("jarvisNumber", n); }
+  return n;
+}
+function updateLocalNumbers() {
+  const mob = getMobileNumber(), pcNum = lsGet("jarvisPcNumber") || "";
+  const m = $("numMobile"); if (m) m.textContent = mob;
+  const p = $("numPc"); if (p) p.textContent = pcNum || "Not found yet. Turn on Jarvis on your PC and use the same Wi-Fi.";
+  const pp = $("pcPanelNums"); if (pp) pp.textContent = "Jarvis Mobile: " + mob + "  |  Jarvis PC: " + (pcNum || "not found yet");
+}
+// Find Jarvis on the PC by itself on the same Wi-Fi (UDP broadcast on port 8766, then the PC link is saved).
+let pcFinding = false;
+async function findPc(auto) {
+  if (pcFinding) return false;
+  if (!P || !P.discoverPc) { if (!auto) add("jarvis", "Finding the PC on Wi-Fi works in the Jarvis Android app. Add the PC link in Settings if you need it.", "gentle"); return false; }
+  pcFinding = true;
+  try {
+    let raw = "";
+    try { raw = String(P.discoverPc(2500) || ""); } catch (e) { raw = ""; }
+    let info = null; try { info = JSON.parse(raw); } catch (e) { info = null; }
+    if (!info || !info.url) {
+      if (!auto) add("jarvis", "I did not find Jarvis on your PC on this Wi-Fi. Check that Jarvis is open on the PC, both use the same Wi-Fi, and the Wi-Fi allows device discovery (not a guest network).", "gentle");
+      return false;
+    }
+    if (info.pcNumber) lsSet("jarvisPcNumber", info.pcNumber);
+    const old = lsGet("jarvisPcUrl") || "";
+    if (old !== info.url) {
+      lsSet("jarvisPcUrl", info.url);
+      if (info.token) { token = info.token; lsSet("jarvisToken", token); }
+      updatePcStatus(); updateLocalNumbers();
+      add("jarvis", old ? "I found Jarvis on your PC on this Wi-Fi. The PC link is updated." : ("I found Jarvis on your PC on this Wi-Fi and connected to it by myself." + (info.pcNumber ? " Jarvis PC number: " + info.pcNumber + "." : "")), "joy");
+    } else {
+      updateLocalNumbers();
+      if (!auto) add("jarvis", "Jarvis on your PC is here on this Wi-Fi" + (info.pcNumber ? ". Jarvis PC number: " + info.pcNumber + "." : "."), "joy");
+    }
+    return true;
+  } finally { pcFinding = false; }
+}
+if ($("pcFind")) $("pcFind").onclick = () => findPc(false);
+if ($("pcFind2")) $("pcFind2").onclick = () => findPc(false);
 async function refreshTask() {
   updatePcStatus();
   if (!pcBase()) { $("taskLog").textContent = "No PC link set."; return; }
@@ -2030,7 +2081,8 @@ async function phonePoll() {
     info = JSON.stringify(merged);
   } catch (e) {}
   const base = pcBase();
-  const r = bridgeHttp("GET", base + "/api/phone/poll?info=" + encodeURIComponent(info), { "X-Jarvis-Token": token }, "");
+  let num = ""; try { num = getMobileNumber(); } catch (e) {}
+  const r = bridgeHttp("GET", base + "/api/phone/poll?number=" + encodeURIComponent(num) + "&info=" + encodeURIComponent(info), { "X-Jarvis-Token": token }, "");
   if (!r || r.status !== 200) return;
   try {
     const data = JSON.parse(r.body);
@@ -2095,7 +2147,11 @@ function incomingCall(text) {
   $("callText").textContent = text || "I have something to tell you.";
   callEl.style.display = "flex";
   ringTone();
-  if (P) { try { P.vibrate(800); } catch (e) {} }
+  if (P) {
+    try { if (P.ring) P.ring(); } catch (e) {}
+    try { if (P.notify) P.notify((core.profile.jarvisName || "Jarvis") + " is calling", text || "Incoming call"); } catch (e) {}
+    try { P.vibrate(800); } catch (e) {}
+  }
   try { if (navigator.vibrate) navigator.vibrate([400, 200, 400]); } catch (e) {}
   setTimeout(() => speak(text || "I have something to tell you.", "joy"), 1500);
   add("jarvis", "Call: " + (text || ""), "joy");
@@ -2105,6 +2161,15 @@ $("callEnd").onclick = () => { callEl.style.display = "none"; callOpen = false; 
 // ---------------------------------------------------------------- start
 applyTheme();
 updatePcStatus();
+updateLocalNumbers();
+if (P && !lsGet("jarvisNumbersShown")) {
+  lsSet("jarvisNumbersShown", "1");
+  add("jarvis", "Here are our Jarvis numbers. Jarvis Mobile: " + getMobileNumber() + ". For Jarvis on your PC, turn on Jarvis on the PC on the same Wi-Fi. I find it by myself and show that number too.", "joy");
+}
+if (P && P.discoverPc) {
+  setTimeout(() => { if (!pcBase()) findPc(true); }, 1200);
+  setInterval(() => { if (!pcBase()) findPc(true); }, 15000);
+}
 if (!lsGet("jarvisPcUrl") && params.get("token") && location.protocol.indexOf("http") === 0) {
   lsSet("jarvisPcUrl", location.origin + "/?token=" + params.get("token"));
   updatePcStatus();

@@ -106,6 +106,79 @@ public class PhoneBridge {
         return o.toString();
     }
 
+    /** Find Jarvis on the same Wi-Fi: send a small UDP broadcast and return the PC link as JSON, or "". */
+    @JavascriptInterface
+    public String discoverPc(int timeoutMs) {
+        java.net.DatagramSocket ds = null;
+        try {
+            byte[] msg = "JARVIS_DISCOVER".getBytes("UTF-8");
+            java.util.Set<java.net.InetAddress> targets = new java.util.HashSet<java.net.InetAddress>();
+            targets.add(java.net.InetAddress.getByName("255.255.255.255"));
+            java.util.Enumeration<java.net.NetworkInterface> nis = java.net.NetworkInterface.getNetworkInterfaces();
+            if (nis != null) {
+                while (nis.hasMoreElements()) {
+                    java.net.NetworkInterface ni = nis.nextElement();
+                    if (!ni.isUp() || ni.isLoopback()) continue;
+                    for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                        java.net.InetAddress b = ia.getBroadcast();
+                        if (b != null) targets.add(b);
+                    }
+                }
+            }
+            ds = new java.net.DatagramSocket();
+            ds.setBroadcast(true);
+            for (java.net.InetAddress target : targets) {
+                java.net.DatagramPacket out = new java.net.DatagramPacket(msg, msg.length, target, 8766);
+                ds.send(out);
+            }
+            long end = System.currentTimeMillis() + Math.max(400, Math.min(6000, timeoutMs));
+            while (System.currentTimeMillis() < end) {
+                byte[] buf = new byte[1024];
+                java.net.DatagramPacket in = new java.net.DatagramPacket(buf, buf.length);
+                ds.setSoTimeout(Math.max(100, (int) (end - System.currentTimeMillis())));
+                try {
+                    ds.receive(in);
+                } catch (java.net.SocketTimeoutException te) {
+                    break;
+                }
+                String text = new String(in.getData(), 0, in.getLength(), "UTF-8");
+                if (!text.contains("jarvis")) continue;
+                try {
+                    JSONObject info = new JSONObject(text);
+                    info.put("host", in.getAddress().getHostAddress());
+                    info.put("url", "http://" + in.getAddress().getHostAddress() + ":" + info.optInt("port", 8765) + "/?token=" + info.optString("token", ""));
+                    return info.toString();
+                } catch (Exception e) {
+                    return text;
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (ds != null) {
+                try { ds.close(); } catch (Exception ignored) {}
+            }
+        }
+        return "";
+    }
+
+    /** Play the phone's real ringtone for an incoming call from Jarvis (about 6 seconds). */
+    @JavascriptInterface
+    public void ring() {
+        try {
+            final android.media.Ringtone r = android.media.RingtoneManager.getRingtone(activity,
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE));
+            if (r == null) return;
+            r.play();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try { r.stop(); } catch (Exception ignored) {}
+                }
+            }, 6000);
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Wake the PC on the same Wi-Fi with a Wake-on-LAN magic packet sent to the given MAC address. */
     @JavascriptInterface
     public boolean wakePc(String mac) {

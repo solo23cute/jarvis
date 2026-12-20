@@ -18,6 +18,7 @@ _next_id = 1
 _last_poll = 0.0      # last time the phone asked for work
 _state = {}           # what the phone last told us (accessibility, can install, screen size...)
 _speech = {}          # command id -> text heard on the phone
+_number = ""          # the phone's Jarvis in-app number (kept in memory, sent with poll)
 
 
 def poll(info=""):
@@ -51,9 +52,19 @@ def online():
     return (time.time() - _last_poll) < 15
 
 
+def set_number(number):
+    """Remember the phone's Jarvis in-app number (in memory only, not saved to disk)."""
+    global _number
+    _number = str(number or "").strip()[:40]
+
+
+def number():
+    return _number
+
+
 def status_dict():
     with _lock:
-        return {"online": online(), "state": dict(_state)}
+        return {"online": online(), "state": dict(_state), "number": _number}
 
 
 def send(kind, wait=8.0, **params):

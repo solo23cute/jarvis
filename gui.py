@@ -48,8 +48,15 @@ class JarvisWindow:
             pc_call.subscribe(self._on_call_thread)
         except Exception:
             pass
+        pc_num = ""
+        try:
+            import jarvis_numbers
+            pc_num = jarvis_numbers.pc_number()
+        except Exception:
+            pass
         self._append("Jarvis", "Hi. I am Jarvis. This is my own window. Type here or tap Talk, and I will answer and act. "
-                               "I also started the phone link so your phone can connect to me.")
+                               "I also started the phone link so your phone can connect to me." +
+                               (" My Jarvis PC number is " + pc_num + "." if pc_num else ""))
 
     # ------------------------------------------------------------ layout
     def _button(self, parent, text, command, bg=PANEL, fg=TEXT):
@@ -359,8 +366,23 @@ class JarvisWindow:
             online = phone.online()
         except Exception:
             pass
+        pc_num, mob_num = "", ""
+        try:
+            import jarvis_numbers
+            pc_num = jarvis_numbers.pc_number()
+        except Exception:
+            pass
+        try:
+            import phone
+            mob_num = phone.number()
+        except Exception:
+            pass
+        num_text = "Jarvis PC number: " + (pc_num or "not ready") + "\nJarvis Mobile number: " + (mob_num or "connect your phone to see it")
+        tk.Label(form, text=num_text, bg=BG, fg=TEXT, font=("Segoe UI", 10), justify="left").pack(anchor="w", pady=(10, 2))
+        tk.Label(form, text="These in-app numbers are given to you by themselves. Real phone lines need a paid phone service.",
+                 bg=BG, fg=MUTE, font=("Segoe UI", 9), wraplength=380, justify="left").pack(anchor="w", pady=(0, 4))
         tk.Label(form, text="Phone: " + ("connected" if online else "not connected") + "  |  Uncensored mode: On (refuses only real harm)",
-                 bg=BG, fg=MUTE, font=("Segoe UI", 9), wraplength=380, justify="left").pack(anchor="w", pady=(10, 4))
+                 bg=BG, fg=MUTE, font=("Segoe UI", 9), wraplength=380, justify="left").pack(anchor="w", pady=(6, 4))
 
         def save():
             nm = name_entry.get().strip()

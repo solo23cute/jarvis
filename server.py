@@ -55,6 +55,57 @@ STATIC = {
 lock = threading.Lock()   # one request at a time: the tools share state
 history = []
 TOKEN = ""
+DISCOVERY_PORT = 8766
+DISCOVERY_MAGIC = b"JARVIS_DISCOVER"
+_discovery_web_port = WEB_PORT
+
+
+def discovery_reply():
+    """What Jarvis on the PC tells a phone on the same Wi-Fi that is looking for it."""
+    import jarvis_numbers
+    try:
+        host = socket.gethostname()
+    except Exception:
+        host = "PC"
+    return {"app": "jarvis", "name": host, "port": _discovery_web_port, "token": TOKEN,
+            "pcNumber": jarvis_numbers.pc_number()}
+
+
+def start_discovery(port=None):
+    """Answer phone broadcasts on the local Wi-Fi so the app finds this PC by itself."""
+    global _discovery_web_port
+    if port:
+        _discovery_web_port = int(port)
+
+    def loop():
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("0.0.0.0", DISCOVERY_PORT))
+            sock.settimeout(1.0)
+        except OSError:
+            return
+        while True:
+            try:
+                data, addr = sock.recvfrom(512)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            if data.strip() != DISCOVERY_MAGIC:
+                continue
+            try:
+                sock.sendto(json.dumps(discovery_reply()).encode("utf-8"), addr)
+            except Exception:
+                pass
+        try:
+            sock.close()
+        except Exception:
+            pass
+
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    return thread
 
 
 def load_token():
@@ -144,6 +195,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/remote/screen":
             return self._json(200, desktop_remote.screen(query.get("w", ["720"])[0], query.get("q", ["55"])[0]))
         if path == "/api/phone/poll":
+            number = query.get("number", [""])[0].strip()
+            if number:
+                phone.set_number(number)
             return self._json(200, phone.poll(query.get("info", [""])[0]))
         if path == "/api/phone/status":
             return self._json(200, phone.status_dict())
@@ -337,6 +391,7 @@ def main():
         httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
         scheme = "https"
 
+    start_discovery(args.port)
     shown_host = lan_address() if args.lan else "127.0.0.1"
     print("Jarvis web app is running.")
     print(f"Open on this PC or phone:  {scheme}://{shown_host}:{args.port}/?token={TOKEN}")
