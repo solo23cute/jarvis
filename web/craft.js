@@ -45,6 +45,24 @@
     return { title: "Quick Quiz", html: craftPage("Quick Quiz", body, js) };
   }
 
+  function craftDice() {
+    var body = '<h2>Dice & Coin</h2><div class="big" id="d">-</div><p id="c">Tap a button to roll.</p><div class="card" style="flex-direction:row;justify-content:center"><button id="r">Roll dice</button><button id="f">Flip coin</button></div>';
+    var js = 'var d=document.getElementById("d"),c=document.getElementById("c");document.getElementById("r").onclick=function(){d.textContent=String(1+Math.floor(Math.random()*6));c.textContent="Dice roll"};document.getElementById("f").onclick=function(){d.textContent=Math.random()<0.5?"Heads":"Tails";c.textContent="Coin flip"};';
+    return { title: "Dice & Coin", html: craftPage("Dice & Coin", body, js) };
+  }
+
+  function craftConverter() {
+    var body = '<h2>Unit Converter</h2><div class="card"><select id="k"><option value="len">Length (m to ft)</option><option value="kg">Weight (kg to lb)</option><option value="temp">Temperature (C to F)</option></select><input id="v" type="number" inputmode="decimal" placeholder="Type a number"><button id="g">Convert</button><div class="big" id="o">-</div></div>';
+    var js = 'var k=document.getElementById("k"),v=document.getElementById("v"),o=document.getElementById("o");document.getElementById("g").onclick=function(){var n=parseFloat(v.value);if(isNaN(n)){o.textContent="Type a number";return}var t=k.value;o.textContent=t==="len"?(n*3.28084).toFixed(2)+" ft":t==="kg"?(n*2.20462).toFixed(2)+" lb":(n*9/5+32).toFixed(2)+" F"};';
+    return { title: "Unit Converter", html: craftPage("Unit Converter", body, js) };
+  }
+
+  function craftFlashcards() {
+    var body = '<h2>Flashcards</h2><div class="card"><div class="row"><span id="q">Tap Show to see the answer.</span></div><div style="display:flex;gap:8px;justify-content:center"><button id="s">Show answer</button><button id="n">Next card</button></div><input id="t" placeholder="Add a card: question | answer"><button id="a">Add card</button></div>';
+    var js = 'var K="jarvis_craft_cards",cards=[{q:"What is the capital of France?",a:"Paris"},{q:"How many sides does a hexagon have?",a:"Six"},{q:"What does CPU stand for?",a:"Central Processing Unit"}],i=0,showA=false;try{var s=JSON.parse(localStorage.getItem(K)||"null");if(s&&s.length)cards=s}catch(e){}var q=document.getElementById("q");function draw(){q.textContent=showA?cards[i].a:cards[i].q}document.getElementById("s").onclick=function(){showA=!showA;draw()};document.getElementById("n").onclick=function(){i=(i+1)%cards.length;showA=false;draw()};document.getElementById("a").onclick=function(){var v=document.getElementById("t").value.split("|");if(v.length<2||!v[0].trim()||!v[1].trim())return;cards.push({q:v[0].trim(),a:v[1].trim()});try{localStorage.setItem(K,JSON.stringify(cards))}catch(e){}document.getElementById("t").value="";i=cards.length-1;showA=false;draw()};draw();';
+    return { title: "Flashcards", html: craftPage("Flashcards", body, js) };
+  }
+
   function craftLanding(orig) {
     var m = String(orig || "").match(/\b(?:for|about|called|named)\s+([A-Za-z0-9 &'.-]{2,40})/i);
     var topic = m && m[1] ? m[1].trim().replace(/\b(app|website|web page|site|page)\b/gi, "").trim() || "My Page" : "My Page";
@@ -62,6 +80,9 @@
     if (/to-?do|task list|shopping list|checklist/.test(low)) return craftTodo();
     if (/timer|stopwatch|stop watch/.test(low)) return craftTimer();
     if (/quiz|trivia|test me/.test(low)) return craftQuiz();
+    if (/dice|coin|flip|random number/.test(low)) return craftDice();
+    if (/convert|converter|unit|temperature|celsius|fahrenheit|kg|pounds/.test(low)) return craftConverter();
+    if (/flash ?card|study|spelling|vocab/.test(low)) return craftFlashcards();
     if (/landing|website|web ?page|portfolio|business page|home ?page/.test(low)) return craftLanding(orig);
     return null;
   }

@@ -263,18 +263,18 @@
     };
   }
 
-  // ---------------------------------------------------------------- GitHub: work on any of your repos (free PC git tools, no key)
+  // ---------------------------------------------------------------- GitHub: work on any of your repos on the phone (no PC needed; public reads need no key)
   function ghLib(env) {
     return (env && env.github) || (typeof window !== "undefined" && window.JarvisGithub) || null;
   }
-  var GH_NO_PC = "Connect your PC link in Settings first. GitHub work uses the free git tools on your PC, so no key or token is needed.";
+  var GH_NO_PC = "GitHub works on this phone alone. Public repos need no key and no PC. To push, create a repo or publish, add a free GitHub token in Settings > GitHub (or connect a PC link if you like).";
   function cleanRepo(s) {
     return String(s || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/[.,!?;:]+$/, "");
   }
   async function github(orig, low, env) {
     var gh = ghLib(env);
     if (!gh) return null;
-    var steps = ["Use the free git tools on your linked PC", "Read the repo or files you asked for", "Do the work and save it"];
+    var steps = ["Use GitHub on this phone (no PC needed)", "Read the repo or files you asked for", "Do the work and save it"];
     try {
       // List all repositories
       if ((/\b(list|show|what|all|see)\b.*\b(github )?(repos|repositories|projects)\b|^\s*(my )?(github )?(repos|repositories)\b|^\s*(?:work on|code on)\s+(?:all\s+)?(?:my\s+)?(?:github\s+)?(?:repos|repositories|projects)\b/.test(low)) && !/\b(file|readme)\b/.test(low)) {
@@ -354,7 +354,7 @@
       };
     } catch (e) {
       var ghErr = e && e.message ? e.message : String(e);
-      if (!/PC|PC link|git tools/i.test(ghErr) && /Could not reach your PC/i.test(ghErr)) ghErr = GH_NO_PC;
+      if (/Could not reach your PC/i.test(ghErr)) ghErr = GH_NO_PC;
       return { handled: true, plan: steps, kind: "github", text: "GitHub said: " + ghErr, emotion: "gentle" };
     }
   }

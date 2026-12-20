@@ -205,16 +205,18 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.8 - phones and tablets. It has its own brain and works without a PC link.</p>
-    <h4>GitHub (free)</h4>
-    <p style="font-size:12px;color:var(--mute)">Jarvis works on your GitHub repos with the free git and GitHub CLI tools on your linked PC. No key, token or paid API is used in this app. Connect your PC link below and sign in once on your PC with 'gh auth login'.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.9 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <h4>GitHub (no PC needed)</h4>
+    <p style="font-size:12px;color:var(--mute)">GitHub now works on the phone alone. Public repos open with no key. To push code, make repos or publish games without a PC, paste a free GitHub token from github.com > Settings > Developer settings > Personal access tokens. The token is saved on this phone only and is never sent to a PC.</p>
+    <div class="field"><label for="sGhUser">GitHub username</label><input id="sGhUser" placeholder="Your GitHub username (for public repos)" autocomplete="off"></div>
+    <div class="field"><label for="sGhToken">GitHub token (optional)</label><input id="sGhToken" type="password" placeholder="For push, new repo and publish without a PC" autocomplete="off"></div>
     <h4>PC link (optional)</h4>
     <div class="field"><label for="sPc">PC address</label><input id="sPc" placeholder="http://192.168.1.20:8765/?token=..."></div>
     <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="resetMemory">Reset memory</button></div>
     <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is for sending your work to your PC, PC projects and PC tasks. Far away from your PC? Install the free Tailscale app on your PC and phone, sign in on both, then paste your PC link with the PC's Tailscale address (100.x.x.x) here. You can then talk to Jarvis and control your PC from anywhere, even when your PC has no internet, because your phone's internet carries the chat and the phone's online brain can answer.</p>
   </div>
   <div class="panel" id="p-github">
-    <div id="ghStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Connect your PC link in Settings, then list your repos. No key or token is used.</div>
+    <div id="ghStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">GitHub works on this phone alone. Type owner/repo and tap Show files for any public repo (no key). Add your GitHub username or a free token in Settings to list your own repos, push, create repos and publish.</div>
     <div class="rrow">
       <button class="qb" id="ghList">List my repos</button>
       <button class="qb" id="ghNew">New repo</button>
@@ -225,7 +227,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     </div>
     <div id="ghRepoList"></div>
     <div id="ghFilesList"></div>
-    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. You can also ask: 'fix main.py in owner/repo: add a save button'. Uses the free git and GitHub CLI tools on your linked PC. No key or token is used in the app.</p>
+    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. Public repos need no PC and no key. Pushing, new repos and publish need your own free GitHub token saved on this phone in Settings.</p>
   </div>
   <div class="panel" id="p-games">
     <div style="font-size:12px;color:var(--mute);margin-bottom:4px">Make a game on this phone:</div>
@@ -394,7 +396,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v3.8 (build 11)";
+let APP_VERSION = "Jarvis Mobile v3.9 (build 12)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
@@ -962,8 +964,7 @@ async function publishGame(name) {
   const g = core.loadLocalGames().find(x => x.name === name);
   if (!g) return;
   if (!window.JarvisGithub) { add("jarvis", "GitHub publish is not ready in this app."); return; }
-  if (!pcBase()) { add("jarvis", "Connect your PC link in Settings first. GitHub publish uses the free git tools on your PC, so no key or token is needed."); return; }
-  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + g.name + " and upload \"" + g.title + "\"."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
+  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + g.name + " and upload \"" + g.title + "\". You need a free GitHub token in Settings > GitHub."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
   add("jarvis", "Publishing '" + g.title + "' to GitHub...", "thinking");
   try {
     const url = await window.JarvisGithub.publish(g);
@@ -1122,8 +1123,7 @@ $("codePublish").onclick = async () => {
   stashCode();
   const proj = codeProject(), h = htmlOfProject(proj);
   if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first.", "gentle"); return; }
-  if (!pcBase()) { add("jarvis", "Connect your PC link in Settings first. GitHub publish uses the free git tools on your PC, so no key or token is needed.", "gentle"); return; }
-  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + proj.name + " and upload \"" + proj.title + "\"."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
+  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create the repo jarvis-" + proj.name + " and upload \"" + proj.title + "\". You need a free GitHub token in Settings > GitHub."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
   add("jarvis", "Publishing '" + proj.title + "' to GitHub...", "thinking");
   try {
     const url = await window.JarvisGithub.publish({ name: proj.name, title: proj.title, html: h.code });
@@ -1187,7 +1187,6 @@ function openInCodeStudio(code) {
 // ---------------------------------------------------------------- GitHub on the phone (repos, files, push)
 function ghNeed() {
   if (!window.JarvisGithub) { add("jarvis", "GitHub is not ready in this app.", "gentle"); return false; }
-  if (!pcBase()) { add("jarvis", "Connect your PC link in Settings first. GitHub work uses the free git tools on your PC, so no key or token is needed.", "gentle"); if (openPanel !== "settings") togglePanel("settings"); return false; }
   return true;
 }
 function openRepoFile(full, path, code) {
@@ -1205,12 +1204,17 @@ function openRepoFile(full, path, code) {
 function renderGithub() {
   const st = $("ghStatus");
   if (!st) return;
-  st.textContent = pcBase() ? "PC link is on. Tap List my repos, or type owner/repo and tap Show files. No key or token is used." : "Connect your PC link in Settings first. GitHub work uses the free git tools on your PC, so no key is needed.";
+  st.textContent = "GitHub works on this phone alone. Type owner/repo and tap Show files for any public repo (no key). Add your GitHub username or a free token in Settings to list your own repos, push, create repos and publish.";
   const box = $("ghRepoList"); if (box && !box.childNodes.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No repos loaded yet."; box.appendChild(e); }
   const fb = $("ghFilesList"); if (fb && !fb.childNodes.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No files loaded yet."; fb.appendChild(e); }
 }
 async function ghListRepos() {
   if (!ghNeed()) return;
+  if (!lsGet("jarvisGhToken") && !lsGet("jarvisGhUser")) {
+    const uname = prompt("Your GitHub username (to list your public repos without a key):", "");
+    if (uname && uname.trim()) lsSet("jarvisGhUser", uname.trim());
+    else { $("ghStatus").textContent = "Add your GitHub username in Settings > GitHub, or type owner/repo above and tap Show files."; return; }
+  }
   $("ghStatus").textContent = "Loading your repos...";
   try {
     const repos = await window.JarvisGithub.listRepos();
@@ -1601,6 +1605,8 @@ function fillSettings() {
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
   $("sHandsFree").value = handsFree ? "1" : "0";
   $("sPc").value = lsGet("jarvisPcUrl") || "";
+  if ($("sGhUser")) $("sGhUser").value = lsGet("jarvisGhUser") || "";
+  if ($("sGhToken")) $("sGhToken").value = lsGet("jarvisGhToken") || "";
 }
 $("saveSettings").onclick = () => {
   const pr = core.profile;
@@ -1608,6 +1614,8 @@ $("saveSettings").onclick = () => {
   pr.city = $("sCity").value.trim(); pr.personality = $("sMood").value; pr.theme = $("sTheme").value;
   pr.voiceOn = $("sVoice").value === "1"; pr.rate = Number($("sRate").value); pr.pitch = Number($("sPitch").value);
   if ($("sDirect")) pr.uncensored = $("sDirect").value === "1";
+  if ($("sGhUser")) lsSet("jarvisGhUser", $("sGhUser").value.trim());
+  if ($("sGhToken")) lsSet("jarvisGhToken", $("sGhToken").value.trim());
   if (pr.userName) core.learn("call me " + pr.userName);
   core.save(); applyTheme();
   add("jarvis", "Saved. I am " + pr.jarvisName + " and my voice and colours follow your settings now.", "joy");

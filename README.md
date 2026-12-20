@@ -256,6 +256,9 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   allow it through the firewall, which lets your phone connect. For the old terminal mode use `Jarvis.exe --console`
   (or `python launcher.py --text`). To rebuild it on a Windows PC, run `build_windows.bat`; to try it without
   building, run `python launcher.py`.
+- **GitHub without a PC:** the phone talks to GitHub directly. Type `owner/repo` and tap Show files to read any public repo with no key. Add your GitHub username in Settings to list your public repos. To push code, create repos or publish games, paste a free GitHub token in Settings > GitHub (the token stays on the phone and is never sent to a PC). The old PC link still works too.
+- **PC window (Jarvis.exe):** opens its own window with the animated voice orb, chat, Talk, always listen and Voice controls. The **Settings** button opens a window to set your name, city, voice and always listen. The **Call phone** button rings your phone with your message, using memory only (no call data is saved to the PC disk). Run PC jobs from the chat as before.
+- **More offline apps on the phone:** calculator, notes, to-do, stopwatch, quiz, dice and coin, unit converter, flashcards and simple web pages work with no internet.
 - **Roomier phone layout:** the Jarvis Mobile screen uses spaced rows, bigger buttons and clear gaps so the
   header buttons, chat bubbles, panels and input bar do not feel squished.
 - **Uncensored mode (on by default):** in Settings, set **Uncensored mode** to On to get direct answers with

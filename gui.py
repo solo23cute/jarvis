@@ -66,7 +66,8 @@ class JarvisWindow:
         self.voice_btn = self._button(header, "Voice: On", self.toggle_voice)
         self.voice_btn.pack(side="right", padx=3)
         self._button(header, "Full app", self.open_app).pack(side="right", padx=3)
-        self._button(header, "Settings", self.open_app).pack(side="right", padx=3)
+        self._button(header, "Settings", self.open_settings).pack(side="right", padx=3)
+        self._button(header, "Call phone", self.call_phone_dialog).pack(side="right", padx=3)
         self.call_var = tk.StringVar(value="")
         self.call_banner = tk.Label(self.root, textvariable=self.call_var, bg="#5b1220", fg="#fecdd3",
                                     font=("Segoe UI", 10, "bold"), pady=4, wraplength=760)
@@ -316,6 +317,108 @@ class JarvisWindow:
         except Exception:
             pass
         self.root.after(2000, self._poll_link)
+
+    def open_settings(self):
+        """Settings window inside Jarvis: your name, city, voice, always listen and a Call phone button."""
+        tk = self.tk
+        win = tk.Toplevel(self.root)
+        win.title("Jarvis Settings")
+        win.configure(bg=BG)
+        win.geometry("420x470")
+        tk.Label(win, text="Jarvis Settings", bg=BG, fg=TEXT, font=("Segoe UI", 16, "bold")).pack(pady=(14, 8))
+        form = tk.Frame(win, bg=BG)
+        form.pack(fill="x", padx=18, pady=(0, 6))
+        old_name, old_city = "", ""
+        try:
+            import assistant
+            for line in assistant.recall("").splitlines():
+                low = line.lower()
+                if "the user's name is " in low:
+                    old_name = line.split(" is ", 1)[1].strip()
+                elif "the user lives in " in low:
+                    old_city = line.split(" lives in ", 1)[1].strip()
+        except Exception:
+            pass
+        tk.Label(form, text="Your name", bg=BG, fg=MUTE, font=("Segoe UI", 10)).pack(anchor="w")
+        name_entry = tk.Entry(form, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 11))
+        name_entry.insert(0, old_name)
+        name_entry.pack(fill="x", ipady=6, pady=(2, 10))
+        tk.Label(form, text="Your city", bg=BG, fg=MUTE, font=("Segoe UI", 10)).pack(anchor="w")
+        city_entry = tk.Entry(form, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 11))
+        city_entry.insert(0, old_city)
+        city_entry.pack(fill="x", ipady=6, pady=(2, 10))
+        voice_var = tk.BooleanVar(value=self.voice_on)
+        tk.Checkbutton(form, text="Speak replies out loud", variable=voice_var, bg=BG, fg=TEXT, selectcolor=PANEL,
+                       activebackground=BG, activeforeground=TEXT, anchor="w").pack(fill="x", anchor="w")
+        hf_var = tk.BooleanVar(value=bool(self.hf_var.get()))
+        tk.Checkbutton(form, text="Always listen (say 'Jarvis' then your request)", variable=hf_var, bg=BG, fg=TEXT,
+                       selectcolor=PANEL, activebackground=BG, activeforeground=TEXT, anchor="w").pack(fill="x", anchor="w")
+        online = False
+        try:
+            import phone
+            online = phone.online()
+        except Exception:
+            pass
+        tk.Label(form, text="Phone: " + ("connected" if online else "not connected") + "  |  Uncensored mode: On (refuses only real harm)",
+                 bg=BG, fg=MUTE, font=("Segoe UI", 9), wraplength=380, justify="left").pack(anchor="w", pady=(10, 4))
+
+        def save():
+            nm = name_entry.get().strip()
+            ct = city_entry.get().strip()
+            try:
+                import assistant
+                if nm:
+                    assistant.remember("The user's name is " + nm)
+                if ct:
+                    assistant.remember("The user lives in " + ct)
+            except Exception:
+                pass
+            if bool(voice_var.get()) != self.voice_on:
+                self.toggle_voice()
+            if bool(hf_var.get()) != bool(self.hf_var.get()):
+                self.hf_var.set(bool(hf_var.get()))
+                self.toggle_hands_free()
+            win.destroy()
+            self.status_var.set("Settings saved")
+            self._append("Jarvis", "Settings saved.")
+
+        row = tk.Frame(win, bg=BG)
+        row.pack(fill="x", padx=18, pady=12)
+        self._button(row, "Save", save, bg=PURPLE, fg="#ffffff").pack(side="left")
+        self._button(row, "Call my phone", lambda: self.call_phone_dialog(win)).pack(side="left", padx=8)
+        self._button(row, "Close", win.destroy).pack(side="right")
+
+    def call_phone_dialog(self, parent=None):
+        from tkinter import simpledialog
+        msg = simpledialog.askstring("Call my phone", "What should Jarvis say on your phone?",
+                                     initialvalue="Jarvis is calling you.", parent=parent or self.root)
+        if msg is None:
+            return
+        self.call_phone(msg)
+
+    def call_phone(self, message):
+        """Call the phone (in memory only, nothing saved to disk) and speak the message there."""
+        message = str(message or "").strip() or "Jarvis is calling you."
+        self.status_var.set("Calling your phone...")
+        self._append("Jarvis", "Calling your phone: " + message)
+
+        def work():
+            result = {}
+            try:
+                import phone
+                result = phone.phone_call(message)
+            except Exception as exc:
+                result = {"error": str(exc)}
+            ok = isinstance(result, dict) and not result.get("error")
+            err = result.get("error") if isinstance(result, dict) else ""
+            text = "Call sent. Your phone is ringing." if ok else ("Call failed: " + str(err or "the phone did not answer."))
+            self.root.after(0, self._call_done, text)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _call_done(self, text):
+        self.status_var.set("Ready")
+        self._append("Jarvis", text)
 
     def open_app(self):
         url = self.link_url
