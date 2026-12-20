@@ -1,5 +1,5 @@
 name: Build Windows exe and update release
-# MIT-licensed free build: replaces the release assets from the current code (per-game packages). Jarvis v3.4 (Android versionCode 7, versionName 3.4, app name Jarvis Mobile for phones and tablets). Jarvis.exe runs from any folder or drive, and the brain uses the free online AI when Ollama and the local model are missing or the disk is full.
+# MIT-licensed free build: replaces the release assets from the current code (per-game packages). Jarvis v3.5 (Android versionCode 8, versionName 3.5, app name Jarvis Mobile for phones and tablets). Jarvis.exe runs from any folder or drive; the PC brain tries Ollama, the local model, the free online AI and then a small built-in offline brain (simple tasks, reminders, lists, calendar, memory, crafts) when there is no internet and no model.
 # Phone app build: phone clicker (SkyDrive-style on the phone), step-by-step phone agent with consent prompts, offline craft builder (calculator, notes, to-do, stopwatch, quiz, page), reverse-engineer-to-mobile original app, GitHub repo work through the PC's free git tools (no key, no token, no GitHub API in the app), calendar sync, scheduled calls, texts read/reply, auto-answer, screen read and tap by name, power menu, apps list, awards advice, PC clicker drag and chat commands, voice orb look (red, purple, blue) and voice icon.
 # Triggered by a change to this file; builds and replaces the release assets.
 # Builds Jarvis.exe on Windows from the current code and replaces both release assets.
@@ -35,10 +35,11 @@ jobs:
           --collect-all pynput --hidden-import pyaudio
           --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
           --hidden-import PIL --hidden-import desktop_agent --hidden-import jarvis_vision
+          --hidden-import free_brain --hidden-import offline_brain
           --hidden-import tkinter launcher.py
 
       - name: Upload Jarvis.exe and Jarvis.apk to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v3.4 dist/Jarvis.exe dist/Jarvis.apk --clobber
+        run: gh release upload v3.5 dist/Jarvis.exe dist/Jarvis.apk --clobber

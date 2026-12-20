@@ -138,7 +138,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.4 - phones and tablets. It has its own brain and works without a PC link.</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.5 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>GitHub (free)</h4>
     <p style="font-size:12px;color:var(--mute)">Jarvis works on your GitHub repos with the free git and GitHub CLI tools on your linked PC. No key, token or paid API is used in this app. Connect your PC link below and sign in once on your PC with 'gh auth login'.</p>
     <h4>PC link (optional)</h4>
@@ -315,7 +315,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v3.4 (build 7)";
+let APP_VERSION = "Jarvis Mobile v3.5 (build 8)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);

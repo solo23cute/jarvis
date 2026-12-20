@@ -363,6 +363,10 @@ Jarvis's chat brain works without Ollama and without the big model file. In orde
   key, no account and no disk space needed. It keeps answers and rate limits in memory only. If the model
   file is missing, the disk is full, or the model cannot start, Jarvis uses this online brain by itself.
   When the local model is skipped, `Jarvis.exe` starts without asking for the 4.7 GB download.
+- **the small offline brain** (`offline_brain.py`): when there is also no internet, Jarvis still handles simple
+  jobs with no model and no disk space: time and date, reminders, to-do list, shopping list, calendar, memory,
+  weather (when internet is on), and small apps it builds offline (calculator, notes, to-do list, stopwatch,
+  quiz or a simple web page via `craft_app`). For other requests it says what offline mode can do.
 - `JARVIS_LLM=auto` (default) tries Ollama, then the model file, then the free online brain.
   `JARVIS_LLM=llamacpp` skips Ollama. `JARVIS_LLM=ollama` uses Ollama then the free online brain.
 - **Phone and tablet:** the app already uses its built-in offline brain first and the free online brain for

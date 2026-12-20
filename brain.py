@@ -184,4 +184,12 @@ def chat(messages):
         return _chat_online(messages)
     except BrainOffline as exc:
         problems.append(str(exc))
+    # Built-in offline fallback: simple jobs with no internet, no model file and no disk space.
+    try:
+        import offline_brain
+        offline = offline_brain.reply(messages)
+        if offline:
+            return offline
+    except Exception as exc:
+        problems.append(str(exc))
     raise BrainOffline(" | ".join(problems) or "The brain is not reachable.")

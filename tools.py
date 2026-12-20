@@ -932,6 +932,141 @@ def open_in_editor(project):
     return f"Opened {base.name} in VS Code."
 
 
+# ---------------------------------------------------------------- offline craft apps
+def _craft_page(kind, title):
+    """One small, complete HTML app page for the PC offline craft builder."""
+    css = ("*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,Arial,sans-serif;"
+           "background:#0b0f19;color:#e8eef9;display:flex;flex-direction:column;align-items:center;"
+           "justify-content:center;padding:18px}main{width:100%;max-width:420px;background:#121a2b;"
+           "border:1px solid #24304a;border-radius:18px;padding:18px}h1{font-size:20px;margin:0 0 12px}"
+           "button{cursor:pointer;border:0;border-radius:10px;padding:10px 12px;font-size:15px;"
+           "background:#6366f1;color:#fff;font-weight:600}input{width:100%;padding:10px;border-radius:10px;"
+           "border:1px solid #2d3a55;background:#0b0f19;color:#e8eef9;font-size:15px}.row{display:flex;"
+           "gap:8px;margin:8px 0}.row input{flex:1}.list div{display:flex;justify-content:space-between;"
+           "align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #24304a}.list button{background:#334155;"
+           "padding:6px 9px;font-size:13px}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}"
+           ".keys button{background:#1e293b;font-size:18px;padding:14px 0}.keys .op{background:#6366f1}"
+           ".keys .eq{background:#22c55e}#disp{text-align:right;font-size:28px;padding:12px;background:#0b0f19;"
+           "border-radius:10px;margin-bottom:10px;overflow:hidden}#big{font-size:46px;text-align:center;"
+           "font-variant-numeric:tabular-nums;margin:8px 0}p{line-height:1.5;color:#cbd5e1}")
+    store = ('<script>var K="jarvis_craft_list";function load(){try{return JSON.parse(localStorage.getItem(K)||"[]")}'
+             'catch(e){return[]}}function save(x){try{localStorage.setItem(K,JSON.stringify(x))}catch(e){}}</script>')
+    if kind == "calculator":
+        keys = [("C", "C", "op"), ("(", "("), (")", ")"), ("÷", "/", "op"),
+                ("7", "7"), ("8", "8"), ("9", "9"), ("×", "*", "op"),
+                ("4", "4"), ("5", "5"), ("6", "6"), ("−", "-", "op"),
+                ("1", "1"), ("2", "2"), ("3", "3"), ("+", "+", "op"),
+                ("0", "0"), (".", "."), ("⌫", "del", "op"), ("=", "=", "eq")]
+        buttons = "".join('<button class="%s" data-v="%s">%s</button>' % (k[2] if len(k) > 2 else "", k[1], k[0]) for k in keys)
+        body = ('<h1>' + title + '</h1><div id="disp">0</div><div class="keys">' + buttons + '</div>'
+                '<script>var d=document.getElementById("disp"),e="";function show(){d.textContent=e||"0"}'
+                'function press(v){if(v==="C"){e=""}else if(v==="del"){e=e.slice(0,-1)}'
+                'else if(v==="="){try{if(!/^[0-9+\\-*/(). ]+$/.test(e))throw 0;'
+                'var r=Function("return ("+e+")")();if(r===undefined||!isFinite(r))throw 0;'
+                'e=String(Math.round(r*1e10)/1e10)}catch(x){e="Error"}}'
+                'else{if(e==="Error")e="";e+=v}show()}'
+                'document.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){press(b.dataset.v)}});'
+                'show();</script>')
+    elif kind == "notes":
+        body = ('<h1>' + title + '</h1><div class="row"><input id="n" placeholder="Write a note...">'
+                '<button id="s">Add</button></div><div id="list" class="list"></div>' + store +
+                '<script>var n=document.getElementById("n"),l=document.getElementById("list");'
+                'function draw(){l.innerHTML="";load().forEach(function(t,i){var r=document.createElement("div");'
+                'var s=document.createElement("span");s.textContent=t;var b=document.createElement("button");'
+                'b.textContent="X";b.onclick=function(){var a=load();a.splice(i,1);save(a);draw()};'
+                'r.appendChild(s);r.appendChild(b);l.appendChild(r)})}'
+                'document.getElementById("s").onclick=function(){var v=n.value.trim();if(!v)return;'
+                'var a=load();a.unshift(v);save(a.slice(0,100));n.value="";draw()};draw();</script>')
+    elif kind == "todo":
+        body = ('<h1>' + title + '</h1><div class="row"><input id="t" placeholder="Add a task...">'
+                '<button id="a">Add</button></div><div id="list" class="list"></div>' + store +
+                '<script>var l=document.getElementById("list");function draw(){l.innerHTML="";'
+                'load().forEach(function(it,i){var r=document.createElement("div");var b=document.createElement("button");'
+                'b.textContent=it.done?"Done":"Open";b.onclick=function(){var x=load();x[i].done=!x[i].done;save(x);draw()};'
+                'var s=document.createElement("span");s.textContent=it.t;'
+                's.style.textDecoration=it.done?"line-through":"none";'
+                'var d=document.createElement("button");d.textContent="X";'
+                'd.onclick=function(){var x=load();x.splice(i,1);save(x);draw()};'
+                'r.appendChild(b);r.appendChild(s);r.appendChild(d);l.appendChild(r)})}'
+                'document.getElementById("a").onclick=function(){var v=document.getElementById("t").value.trim();'
+                'if(!v)return;var x=load();x.push({t:v,done:false});save(x);'
+                'document.getElementById("t").value="";draw()};draw();</script>')
+    elif kind == "stopwatch":
+        body = ('<h1>' + title + '</h1><div id="big">00:00.0</div><div class="row">'
+                '<button id="go">Start</button><button id="rs" class="op">Reset</button></div>'
+                '<script>var t0=0,acc=0,timer=null,el=document.getElementById("big");'
+                'function fmt(ms){var m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60,d=Math.floor(ms/100)%10;'
+                'return (m<10?"0":"")+m+":"+(s<10?"0":"")+s+"."+d}'
+                'function draw(){el.textContent=fmt(acc+(timer?Date.now()-t0:0))}'
+                'document.getElementById("go").onclick=function(){if(timer){acc+=Date.now()-t0;clearInterval(timer);timer=null;'
+                'this.textContent="Start"}else{t0=Date.now();timer=setInterval(draw,100);this.textContent="Stop"}draw()};'
+                'document.getElementById("rs").onclick=function(){clearInterval(timer);timer=null;acc=0;'
+                'document.getElementById("go").textContent="Start";draw()};draw();</script>')
+    elif kind == "quiz":
+        body = ('<h1>' + title + '</h1><p id="q">Question</p><div class="row"><input id="ans" inputmode="numeric" '
+                'placeholder="Your answer"><button id="go">Check</button></div><p id="msg"></p>'
+                '<script>var a,b,score=0,left=5;function next(){a=1+Math.floor(Math.random()*9);'
+                'b=1+Math.floor(Math.random()*9);document.getElementById("q").textContent='
+                '"What is "+a+" x "+b+" ? ("+left+" left)";document.getElementById("ans").value=""}'
+                'document.getElementById("go").onclick=function(){var v=Number(document.getElementById("ans").value);'
+                'var m=document.getElementById("msg");if(v===a*b){score++;m.textContent="Correct. Score: "+score}'
+                'else m.textContent="Not quite. The answer is "+(a*b)+". Score: "+score;left--;'
+                'if(left>0){next()}else{document.getElementById("q").textContent="Quiz done. Final score: "+score+" of 5";'
+                'this.disabled=true}};next();</script>')
+    else:
+        body = ('<h1>' + title + '</h1><p>Welcome to ' + title + '. This simple page was built by Jarvis on your PC '
+                'with no internet.</p><p>You can edit this page in the project folder: play/index.html.</p>'
+                '<div class="row"><button onclick="alert(\'Thanks for visiting ' + title.replace("'", "") + '!\')">Contact us</button></div>')
+    page = ('<!DOCTYPE html>\n<html><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>' + title + '</title><style>' + css + '</style></head><body><main>' + body + '</main></body></html>\n')
+    return page
+
+
+def craft_app(idea, name=""):
+    """Build a small offline HTML app on this PC: calculator, notes, to-do list, stopwatch, quiz or a simple web page. Example: craft_app('calculator')."""
+    import html as html_lib
+    idea = str(idea or "").strip()
+    low = idea.lower()
+    if "calculator" in low or re.search(r"\bcalc\b", low):
+        kind, label = "calculator", "Calculator"
+    elif "stopwatch" in low or "timer" in low:
+        kind, label = "stopwatch", "Stopwatch"
+    elif "quiz" in low:
+        kind, label = "quiz", "Quiz"
+    elif "to-do" in low or "todo" in low or "task list" in low:
+        kind, label = "todo", "To-Do List"
+    elif "note" in low:
+        kind, label = "notes", "Notes"
+    elif re.search(r"\b(website|web page|webpage|landing page|site|page)\b", low):
+        kind, label = "page", "Web Page"
+        match = re.search(r"\bfor\s+(.+)$", idea, re.I)
+        if match:
+            label = match.group(1).strip(" .!?").title()[:40] or label
+    else:
+        return ("I can build these small apps offline on the PC: calculator, notes, to-do list, stopwatch, quiz "
+                "or a simple web page. Ask for one of those, or connect the internet for bigger apps.")
+    title = str(name).strip() or label
+    slug = _slug(title)
+    base = WORKSPACE / slug
+    counter = 1
+    while base.exists() and not (base / "project.json").exists():
+        counter += 1
+        base = WORKSPACE / (slug + "-" + str(counter))
+    if not base.exists():
+        base.mkdir(parents=True)
+        meta = {"name": base.name, "kind": "app", "description": "Small offline app built from: " + idea,
+                "created": datetime.now().isoformat(timespec="seconds")}
+        (base / "project.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        (base / "README.md").write_text("# " + title + "\n\nSmall offline app built by Jarvis on the PC with no internet.\n",
+                                         encoding="utf-8")
+    page = _craft_page(kind, html_lib.escape(title))
+    (base / "play").mkdir(exist_ok=True)
+    (base / "play" / "index.html").write_text(page, encoding="utf-8")
+    return ("Built " + title + " in project '" + base.name + "': play/index.html. Open it in your browser "
+            "or from My games in the Jarvis phone app.")
+
+
 # ---------------------------------------------------------------- registry
 
 TOOLS = {
@@ -964,6 +1099,7 @@ TOOLS = {
     "read_knowledge": read_knowledge,
     "design_level": design_level,
     "make_web_game": make_web_game,
+    "craft_app": craft_app,
     "export_build": export_build,
     "open_in_editor": open_in_editor,
 }
