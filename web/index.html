@@ -95,10 +95,13 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
     <div class="field"><label for="sVoice">Speak replies</label><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></div>
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
+    <h4>GitHub (free)</h4>
+    <div class="field"><label for="sGhToken">GitHub token</label><input id="sGhToken" type="password" placeholder="Free token from github.com/settings/tokens (repo scope)"></div>
+    <p style="font-size:12px;color:var(--mute)">Publish your games to GitHub from the phone. Make a free classic token with the repo scope on github.com and paste it here.</p>
     <h4>PC link (optional)</h4>
     <div class="field"><label for="sPc">PC address</label><input id="sPc" placeholder="http://192.168.1.20:8765/?token=..."></div>
     <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="resetMemory">Reset memory</button></div>
-    <p style="font-size:12px;color:var(--mute)">The phone works alone with its own built-in brain. Add your PC link to unlock coding, GitHub work, full AI chat and game APK builds.</p>
+    <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is only for sending your work to your PC, PC projects and PC tasks.</p>
   </div>
   <div class="panel" id="p-games">
     <div style="font-size:12px;color:var(--mute);margin-bottom:4px">Make a game on this phone:</div>
@@ -124,7 +127,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
     <p style="font-size:12px;color:var(--mute)">Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask.</p>
   </div>
   <div class="panel" id="p-stream">
-    <p style="font-size:13px;color:var(--mute);margin-top:0">Ask Jarvis to get your stream ready. Twitch, YouTube, TikTok setup and free multistream plans work with the PC link on; on the phone alone, Jarvis can still make scripts, titles and checklists.</p>
+    <p style="font-size:13px;color:var(--mute);margin-top:0">Ask Jarvis to get your stream ready. Twitch, YouTube and TikTok setup, overlays, titles and free multistream plans all work on the phone.</p>
     <div>
       <button class="qbtn" data-prompt="Make me a stream overlay and tell me how to use it">Make overlay</button>
       <button class="qbtn" data-prompt="Write my stream title, description and tags">Title and tags</button>
@@ -154,6 +157,10 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
 <div id="player"><button id="playerClose">Close</button><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
 <div id="call"><div class="ring">&#128222;</div><h2 id="callWho">Jarvis is calling</h2><p id="callText"></p><button id="callEnd">Hang up</button></div>
 <script src="gametemplates.js"></script>
+<script src="knowledge.js"></script>
+<script src="arcade-data.js"></script>
+<script src="apk.js"></script>
+<script src="github.js"></script>
 <script src="core.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
@@ -289,7 +296,63 @@ function runAction(action) {
     else if (action.type === "screenshot") { if (P && P.driveScreenshot) { shotWaiter = () => {}; P.driveScreenshot(); } }
     else if (action.type === "call") incomingCall(action.text || "I have something to tell you.");
     else if (action.type === "stop_speaking") stopSpeaking();
+    else if (action.type === "install_apk") installGameApk(action.name);
+    else if (action.type === "publish_game") publishGame(action.name);
   } catch (e) { /* ignore */ }
+}
+
+// ---------------------------------------------------------------- free online AI brain (no key needed)
+// The built-in brain runs offline. For code, writing and general questions it asks a free
+// public AI service, and falls back to the built-in brain when there is no internet.
+const AI_URL = "https://text.pollinations.ai/openai";
+let aiHistory = [];
+async function httpPostText(url, body) {
+  if (P && P.httpRequest) {
+    const r = bridgeHttp("POST", url, { "Content-Type": "application/json" }, body);
+    return r && r.status >= 200 && r.status < 300 ? r.body : null;
+  }
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    return res.ok ? await res.text() : null;
+  } catch (e) { return null; }
+}
+async function askAi(text) {
+  const pr = core.profile;
+  const facts = pr.facts.slice(-12).map(f => f.text).join(". ");
+  const sys = "You are " + (pr.jarvisName || "Jarvis") + ", a warm, witty and highly skilled senior software engineer, game designer and personal assistant. You live inside the user's phone app and you can do everything on the phone itself, so never say you need a PC. " +
+    "The user is " + (pr.userName || "friend") + (pr.city ? " and lives in " + pr.city : "") + ". " +
+    (facts ? "Things you remember about them: " + facts + ". " : "") +
+    "Today is " + new Date().toLocaleString() + ". " +
+    "Reply in plain text, no markdown headings. Keep spoken answers short (1-3 sentences) unless the user asks for detail. " +
+    "When you give code, put it in one complete, working code block with no placeholders. " +
+    "For any game, prefer one single HTML file with touch and keyboard controls. Never write malware.";
+  const messages = [{ role: "system", content: sys }].concat(aiHistory.slice(-8), [{ role: "user", content: text }]);
+  const raw = await httpPostText(AI_URL, JSON.stringify({ messages }));
+  if (!raw) return null;
+  try {
+    const j = JSON.parse(raw);
+    const out = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!out || !String(out).trim()) return null;
+    const clean = String(out).trim();
+    aiHistory.push({ role: "user", content: text }, { role: "assistant", content: clean });
+    if (aiHistory.length > 16) aiHistory = aiHistory.slice(-16);
+    return clean;
+  } catch (e) { return null; }
+}
+function saveReplyCode(text) {
+  const m = String(text).match(/```[a-zA-Z0-9+#-]*\n([\s\S]*?)```/);
+  if (!m) return;
+  const html = /<!DOCTYPE html|<html|<canvas|<body/i.test(m[1]);
+  const name = (html ? "jarvis-page.html" : "jarvis-code.txt");
+  const blob = new Blob([m[1]], { type: html ? "text/html" : "text/plain" });
+  (async () => {
+    if (P && P.saveFile) {
+      const ok = P.saveFile(name, await blobToBase64(blob), html ? "text/html" : "text/plain");
+      add("jarvis", ok ? "Saved " + name + " to Download/Jarvis on your phone." : "Could not save the file.");
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    }
+  })();
 }
 async function send(text) {
   text = String(text || "").trim();
@@ -309,11 +372,24 @@ async function send(text) {
     else { applyEmotion("calm", false); hfResume(); }
     return;
   }
-  // Phone-only brain
+  // Phone brain: built-in brain first, then the free online AI for code, writing and questions
   let rep;
   try { rep = await Promise.resolve(core.reply(text, getJson)); } catch (e) { rep = { text: "Something went wrong in my head. Try that again.", emotion: "gentle" }; }
+  let aiReply = false;
+  if (rep.ai) {
+    applyEmotion("thinking", false);
+    hfPause();
+    hfStatus("Thinking...");
+    const out = await askAi(text);
+    hfStatus("");
+    if (out) { rep = { text: out, emotion: core.classify(out) }; aiReply = true; }
+  }
   const emo = rep.emotion || core.classify(rep.text);
-  add("jarvis", rep.text, emo);
+  const bubble = add("jarvis", rep.text, emo);
+  if (aiReply && /```/.test(rep.text)) {
+    const btn = document.createElement("button"); btn.className = "qbtn"; btn.textContent = "Save code to phone";
+    btn.onclick = () => saveReplyCode(rep.text); bubble.appendChild(document.createElement("br")); bubble.appendChild(btn);
+  }
   speak(rep.text, emo);
   runAction(rep.action);
 }
@@ -355,16 +431,52 @@ async function saveLocalGame(name) {
   }
 }
 async function installGameApk(name) {
-  if (!P) { add("jarvis", "Installing APKs works in the Jarvis Android app with the PC link on."); return; }
+  const g = core.loadLocalGames().find(x => x.name === name);
+  if (!g) { add("jarvis", "I could not find that game on your phone."); return; }
+  // Build the APK right here on the phone: no PC needed.
+  if (P && window.JarvisApk && window.JarvisApk.available()) {
+    try {
+      add("jarvis", "Building '" + g.title + "' APK on your phone...", "thinking");
+      const bytes = window.JarvisApk.build(g.html, g.title, g.name);
+      const ok = P.installApk(g.name + ".apk", window.JarvisApk.bytesToB64(bytes));
+      if (ok) add("jarvis", "Built " + g.title + " (" + Math.round(bytes.length / 1024) + " KB) and opened the Android installer. Tap Install to finish. It installs as its own app, so your other games stay.", "excited");
+      else add("jarvis", "Allow installs for Jarvis, then tap Install APK again.");
+      return;
+    } catch (e) { add("jarvis", "Could not build the APK on the phone: " + e); return; }
+  }
+  // PC fallback (browser page or old app build)
+  if (!P) { add("jarvis", "Building and installing game APKs works in the Jarvis Android app."); return; }
   try {
     add("jarvis", "Getting " + name + " APK from your PC...");
     const base = pcBase();
-    if (!base) { add("jarvis", "Add your PC link in Settings first."); return; }
+    if (!base) { add("jarvis", "The phone APK builder is missing in this app. Update the Jarvis app, or add your PC link in Settings."); return; }
     const r = bridgeHttp("GET", base + "/apk/" + encodeURIComponent(name) + ".apk", { "X-Jarvis-Token": token }, "");
     if (!r || r.status !== 200 || !r.body) { add("jarvis", "No APK for " + name + " found on the PC."); return; }
     if (P.installApk(name + ".apk", b64EncodeUnicode(r.body))) add("jarvis", "Android installer opened. Tap Install to finish.");
     else add("jarvis", "Allow installs for Jarvis, then try again.");
   } catch (e) { add("jarvis", "Could not get the APK: " + e); }
+}
+async function sendGameToPc(name) {
+  const g = core.loadLocalGames().find(x => x.name === name);
+  if (!g) return;
+  if (!pcBase()) { add("jarvis", "Add your PC link in Settings to send work to your PC."); return; }
+  const data = b64EncodeUnicode(g.html);
+  const res = await pcRequest("POST", "/api/share", { name: g.name + ".html", kind: "game", data });
+  if (res && res.ok) add("jarvis", "Sent '" + g.title + "' to your PC. It is in the shared folder on your PC.", "joy");
+  else add("jarvis", "Could not reach your PC. Check that Jarvis is running on the PC and on the same Wi-Fi.");
+}
+async function publishGame(name) {
+  const g = core.loadLocalGames().find(x => x.name === name);
+  if (!g) return;
+  const ghToken = (localStorage.getItem("jarvisGithubToken") || "").trim();
+  if (!ghToken) { add("jarvis", "Add your free GitHub token in Settings first, then tap Publish again."); return; }
+  if (!window.JarvisGithub) { add("jarvis", "GitHub publish is not ready in this app."); return; }
+  add("jarvis", "Publishing '" + g.title + "' to GitHub...", "thinking");
+  try {
+    const url = await window.JarvisGithub.publish(g, ghToken);
+    const b = add("jarvis", "Published to GitHub: " + url, "joy");
+    try { P && P.setClipboard && P.setClipboard(url); } catch (e) {}
+  } catch (e) { add("jarvis", "GitHub publish failed: " + (e && e.message ? e.message : e)); }
 }
 function b64EncodeUnicode(str) {
   const bytes = new TextEncoder().encode(str);
@@ -383,7 +495,9 @@ function renderGames() {
     const nm = document.createElement("b"); nm.textContent = g.title + " (" + g.genre + ")"; row.appendChild(nm);
     const play = document.createElement("button"); play.textContent = "Play"; play.onclick = () => playLocalGame(g.name); row.appendChild(play);
     const save = document.createElement("button"); save.textContent = "Save"; save.onclick = () => saveLocalGame(g.name); row.appendChild(save);
-    const apk = document.createElement("button"); apk.textContent = "Install APK"; apk.onclick = () => send("Build my game '" + g.title + "' as an APK and install it on my phone"); row.appendChild(apk);
+    const apk = document.createElement("button"); apk.textContent = "Install APK"; apk.onclick = () => installGameApk(g.name); row.appendChild(apk);
+    const toPc = document.createElement("button"); toPc.textContent = "Send to PC"; toPc.onclick = () => sendGameToPc(g.name); row.appendChild(toPc);
+    const pub = document.createElement("button"); pub.textContent = "Publish"; pub.onclick = () => publishGame(g.name); row.appendChild(pub);
     listEl.appendChild(row);
   }
   const pcEl = $("pcGameList");
@@ -466,6 +580,7 @@ function fillSettings() {
   $("sMood").value = pr.personality || "warm"; $("sTheme").value = pr.theme || "neon"; $("sVoice").value = pr.voiceOn ? "1" : "0";
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
   $("sHandsFree").value = handsFree ? "1" : "0";
+  $("sGhToken").value = localStorage.getItem("jarvisGithubToken") || "";
   $("sPc").value = localStorage.getItem("jarvisPcUrl") || "";
 }
 $("saveSettings").onclick = () => {
@@ -474,6 +589,7 @@ $("saveSettings").onclick = () => {
   pr.city = $("sCity").value.trim(); pr.personality = $("sMood").value; pr.theme = $("sTheme").value;
   pr.voiceOn = $("sVoice").value === "1"; pr.rate = Number($("sRate").value); pr.pitch = Number($("sPitch").value);
   if (pr.userName) core.learn("call me " + pr.userName);
+  localStorage.setItem("jarvisGithubToken", $("sGhToken").value.trim());
   core.save(); applyTheme();
   add("jarvis", "Saved. I am " + pr.jarvisName + " and my voice and colours follow your settings now.", "joy");
   applyEmotion("joy", false);
@@ -488,7 +604,7 @@ $("savePc").onclick = () => {
   const v = $("sPc").value.trim();
   if (v) { localStorage.setItem("jarvisPcUrl", v); pcBase(); } else localStorage.removeItem("jarvisPcUrl");
   updatePcStatus();
-  add("jarvis", v ? "PC link saved. I will use your PC for full chat, coding and APK builds when it is on." : "PC link removed. I will run on the phone alone.", "calm");
+  add("jarvis", v ? "PC link saved. You can now send your work to your PC and use PC projects and tasks." : "PC link removed. I will run on the phone alone.", "calm");
 };
 $("resetMemory").onclick = () => {
   if (!confirm("Erase what Jarvis remembers about you?")) return;

@@ -339,10 +339,39 @@ def game_info(project_dir):
     return apk
 
 
+def phone_data(out_path=None):
+    """Write web/arcade-data.js: the game shell, key and certificate as text for the phone app.
+
+    The phone app uses this file to build game APKs by itself, with no PC and no Android SDK.
+    """
+    if not available():
+        raise FileNotFoundError("The game shell template is missing (android/arcade-template.apk).")
+    entries = []
+    with zipfile.ZipFile(TEMPLATE) as z:
+        for item in z.infolist():
+            entries.append({"name": item.filename, "b64": base64.b64encode(z.read(item.filename)).decode("ascii")})
+    n, _e, d = load_key()
+    data = {
+        "entries": entries,
+        "keyN": format(n, "x"),
+        "keyD": format(d, "x"),
+        "cert": base64.b64encode(CERT_FILE.read_bytes()).decode("ascii"),
+        "pubkey": base64.b64encode(load_public_key_der()).decode("ascii"),
+    }
+    target = Path(out_path) if out_path else Path(__file__).resolve().parent / "web" / "arcade-data.js"
+    target.write_text("/* Game shell, signing key and certificate for building game APKs on the phone. */\n"
+                      "window.JARVIS_APK_DATA = " + json.dumps(data) + ";\n")
+    return target
+
+
 if __name__ == "__main__":
     import sys
+    if len(sys.argv) == 2 and sys.argv[1] == "--phone-data":
+        print("Wrote " + str(phone_data()))
+        raise SystemExit(0)
     if len(sys.argv) < 3:
         print("Usage: python apk_builder.py <play/index.html> <out.apk> [title]")
+        print("       python apk_builder.py --phone-data")
         raise SystemExit(2)
     size = build_game_apk(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "",
                           sys.argv[4] if len(sys.argv) > 4 else "")

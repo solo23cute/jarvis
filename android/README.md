@@ -6,18 +6,17 @@ The microphone permission is asked once on first start. Jarvis pauses the mic wh
 
 Jarvis is 100% free and open source under the MIT License. No paid APIs, no API keys, no accounts.
 
-`dist/Jarvis.apk` is the Jarvis phone app. It opens the Jarvis web app that runs on your PC, full screen,
-and adds phone powers: talk and listen, notifications, save files, install game APKs, and phone control
-(tap, swipe, type, open apps, screenshots).
+`dist/Jarvis.apk` is the Jarvis phone and tablet app. It has its own brain and works without a PC: chat and
+voice, reminders, weather, games, building and installing game APKs, publishing to GitHub, and phone control
+(tap, swipe, type, open apps, screenshots). A PC link in Settings is optional; it lets you send your work to
+your PC and use PC projects and PC tasks.
 Download it from the [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk), or use the copy in `dist/`.
 
 ## Install
 
-1. Download `Jarvis.apk` from the release (or copy `dist/Jarvis.apk`) to your phone and open it. Allow installs from this source when Android asks.
-2. Start Jarvis on your PC (`Jarvis.exe`, or `python server.py --lan`). It prints a link like
-   `http://192.168.1.20:8765/?token=...`.
-3. Open the Jarvis app. Type that link and tap **Connect**. The app saves the link for next time.
-4. The phone and the PC must be on the same Wi-Fi. If the link does not load, check the PC firewall.
+1. Download `Jarvis.apk` from the release (or copy `dist/Jarvis.apk`) to your phone or tablet and open it. Allow installs from this source when Android asks.
+2. Open the Jarvis app. It starts on its own - no PC and no link are needed.
+3. Optional: to use a PC too, start Jarvis on your PC (`Jarvis.exe`, or `python server.py --lan`). It prints a link like `http://192.168.1.20:8765/?token=...`. In the app, open Settings, paste that link in **PC address**, and tap **Connect to PC**. Both devices must be on the same Wi-Fi. If the link does not load, check the PC firewall.
 
 ## The phone brain (no PC needed)
 
@@ -36,8 +35,20 @@ so you can talk to it with no PC, no Wi-Fi and no account:
   jacket and umbrella advice, time, phone control (tap, swipe, type, open apps and settings, screenshots),
   and simple games you can create on the phone: platformer, endless runner, space shooter, open world
   driving and 3D maze. Made games play in the app and can be saved to Download/Jarvis as one HTML file.
-- **Optional PC link:** add the PC address in Settings to also use the full AI chat, coding, GitHub work,
-  building game APKs (Install APK) and the PC tools. Without the link the app stays on the phone brain.
+- **Free online AI brain:** for code, writing and general questions the app asks a free public AI service
+  (Pollinations, no key, no account). It needs only an internet connection, not a PC. If there is no
+  internet it answers with the built-in phone brain.
+- **Build game APKs on the phone:** tap **Install APK** in My games. The app puts the game into the small
+  game shell bundled in `web/arcade-data.js`, gives it its own app name and package, signs it with the
+  Jarvis game key (`web/apk.js`), and opens the Android installer. No PC and no Android SDK are needed.
+- **Publish to GitHub from the phone:** make a free classic GitHub token with the `repo` scope on
+  github.com/settings/tokens and paste it in Settings > GitHub. Then tap **Publish** in My games, or say
+  "publish my game". The app creates the repo and uploads `index.html` and a README.
+- **Share your work to the PC:** with the optional PC link set, tap **Send to PC** in My games. The game
+  file is saved to the `shared` folder in the PC workspace (`~/jarvis_projects/shared` by default).
+- **Guides in the app:** streaming, graphic design, game design and level design guides are bundled in
+  `web/knowledge.js`, so the phone answers those questions without a PC.
+- **Optional PC link:** add the PC address in Settings to also use PC projects, PC tasks, and Send to PC.
 
 ## What the app can do on your phone
 
@@ -49,8 +60,8 @@ Open the **Phone** panel in the app to check the switches below.
   Settings > Accessibility): Jarvis can tap, swipe, press Back/Home/Recents, type text, open apps and take a
   screenshot. Ask in chat, for example "open YouTube on my phone" or "tap 540 1200". Phone control only acts
   when you ask. It uses an Android Accessibility Service, so Android shows a warning when you turn it on.
-- **Install game APKs** (tap **Allow installs** once, then allow "install unknown apps" for Jarvis):
-  in **My games**, tap **Install APK** to build and install the game on your phone. The first time, Android
+- **Install game APKs on the phone** (tap **Allow installs** once, then allow "install unknown apps" for Jarvis):
+  in **My games**, tap **Install APK** to build and install the game on your phone, with no PC. The first time, Android
   asks you to confirm the install. Each game installs as its own app with its own name and package, so several
   games stay installed side by side. Rebuilding the same project updates that game only.
 - **Save files:** tap **Save** in My games to put the project zip in `Download/Jarvis` on your phone.
@@ -60,8 +71,8 @@ Open the **Phone** panel in the app to check the switches below.
 - **Phone details:** ask Jarvis about your phone (model, Android version, battery, screen, permissions).
 - **Streaming:** the **Stream** panel gives one-tap asks for overlays, thumbnails, titles, a free multistream plan, and step-by-step setup for Twitch, YouTube and TikTok.
 
-The phone does **not** run the AI model itself. Chat, coding, building the game and the game APK all run on
-your PC; the phone app shows the result and runs phone actions. Your PC must be on and reachable.
+You do not need a PC. The brain, games, APK builds, GitHub publish and guides all work in the app on the
+phone or tablet. The optional PC link only adds Send to PC, PC projects and PC tasks.
 
 ## How the pieces fit
 
@@ -69,9 +80,14 @@ your PC; the phone app shows the result and runs phone actions. Your PC must be 
 - `PhoneBridge.java`: JavaScript bridge `window.JarvisPhone` (speech, notifications, files, install, drive).
 - `JarvisAccessibilityService.java`: phone control and screenshots.
 - `JarvisFilesProvider.java`: hands the APK file to the Android installer.
-- `android/arcade/`: the tiny game shell. `bash android/build_apk.sh` builds it into `android/arcade-template.apk`.
-  `apk_builder.py` on the PC puts a project's `play/index.html` into the shell, gives it its own package name and app name (it rewrites the binary manifest and resource table in pure Python, so no Android SDK is needed), and signs it (APK Signature Scheme v2),
-  so no Android SDK is needed to make game APKs. The signing key is `android/arcade-key.pem`.
+- `android/arcade/`: the tiny game shell. `bash android/build_apk.sh` builds it into `android/arcade-template.apk`,
+then runs `apk_builder.py --phone-data` to write `web/arcade-data.js` (the shell, key and certificate as text)
+and bundles the guides into `web/knowledge.js`.
+- `web/apk.js`: the phone APK builder. It does the same job on the phone: puts the game into the shell, gives it
+  its own package name and app name (rewrites the binary manifest and resource table in JavaScript) and signs it
+  (APK Signature Scheme v2). No PC and no Android SDK are needed.
+- `apk_builder.py`: the same builder on the PC. The signing key is `android/arcade-key.pem`.
+- `web/github.js`: publishes a game to GitHub from the phone with a free GitHub token.
 
 ## Notes
 

@@ -1,6 +1,6 @@
 name: Build Windows exe and update release
 # MIT-licensed free build: replaces the release assets from the current code (per-game packages).
-# Phone brain build: bundles the offline web app into the release.
+# Phone-only build: bundles the phone APK builder, guides and phone GitHub publish; starts with no PC.
 # Triggered by a change to this file; builds and replaces the release assets.
 # Builds Jarvis.exe on Windows from the current code and replaces both release assets.
 

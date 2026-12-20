@@ -8,9 +8,11 @@ Run:
 Every request needs your token (printed on start, saved in ~/.jarvis_token).
 """
 import argparse
+import base64
 import hmac
 import io
 import json
+import re
 import secrets
 import socket
 import ssl
@@ -35,6 +37,10 @@ STATIC = {
     "/sw.js": ("sw.js", "application/javascript"),
     "/core.js": ("core.js", "application/javascript"),
     "/gametemplates.js": ("gametemplates.js", "application/javascript"),
+    "/knowledge.js": ("knowledge.js", "application/javascript"),
+    "/arcade-data.js": ("arcade-data.js", "application/javascript"),
+    "/apk.js": ("apk.js", "application/javascript"),
+    "/github.js": ("github.js", "application/javascript"),
     "/icon.png": ("icon.png", "image/png"),
     "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
 }
@@ -170,13 +176,31 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, ValueError, TypeError):
                 return self._json(400, {"error": "bad request"})
             return self._json(200, {"ok": True})
-        if path not in ("/api/chat", "/api/task", "/api/task/stop"):
+        if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share"):
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
             return self._json(401, {"error": "bad token"})
         if path == "/api/task/stop":
             desktop_agent.stop_background()
             return self._json(200, {"stopping": True})
+        if path == "/api/share":
+            # The phone sends its work (a game page, notes, and so on) to the PC shared folder.
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 20000000:
+                return self._json(413, {"error": "file too big"})
+            try:
+                data = json.loads(self.rfile.read(length))
+                name = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("name", ""))).lstrip(".")
+                if not name:
+                    return self._json(400, {"error": "missing file name"})
+                payload = base64.b64decode(str(data.get("data", "")))
+                folder = WORKSPACE / "shared"
+                folder.mkdir(parents=True, exist_ok=True)
+                target = folder / name
+                target.write_bytes(payload)
+            except (json.JSONDecodeError, ValueError, TypeError, OSError):
+                return self._json(400, {"error": "bad request"})
+            return self._json(200, {"ok": True, "path": str(target), "size": len(payload)})
         length = int(self.headers.get("Content-Length", 0))
         if length > 10000:
             return self._json(413, {"error": "message too long"})

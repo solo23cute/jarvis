@@ -249,26 +249,26 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   `python launcher.py`.
 - **Android:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the
   [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
-  source when Android asks). On first run, type the address shown on the PC when Jarvis starts, for example
-  `http://192.168.1.20:8765/?token=...`. It opens the Jarvis web app full screen with chat, voice, My games,
-  a Phone panel, a Stream panel and Drive PC. Phone and PC must be on the same Wi-Fi.
-  On the phone the app adds:
+  source when Android asks). On first run the app starts by itself with its own brain - no PC, no address
+  and no Wi-Fi needed. It works on phones and tablets. A PC link in Settings is optional: add it only to
+  send your work to your PC and to use PC projects and PC tasks. On the phone the app has:
   - **Phone panel:** shows phone control and install status. Tap **Enable phone control** once, then turn on
     **Jarvis phone control** in Android Settings > Accessibility. Jarvis can then talk, listen, notify, open
     apps, tap, swipe, type, press Back/Home/Recents and take a screenshot when you ask (for example "open
     YouTube on my phone", "play my game", "take a phone screenshot"). Tap **Allow installs** once and allow
     unknown apps for Jarvis.
   - **My games:** tap **Play** to run the game in the app, **Install APK** to build the game as an Android
-    app and install it on the phone, or **Save** to put the project zip in `Download/Jarvis`. Game APKs are
-    built by the PC from `make_web_game` output (a phone game with touch controls), so no Android SDK is
-    needed. Each game installs as its own app with its own name (for example **Space Runner**) and its own package
+    app right on the phone and install it, **Save** to put the game HTML in `Download/Jarvis`, **Send to PC**
+    to copy the game to the shared folder on your linked PC, or **Publish** to put it on GitHub. The phone
+    builds the APK itself (`web/apk.js`), with no PC and no Android SDK. Each game installs as its own app
+    with its own name (for example **Space Runner**) and its own package
     (`com.freebuff.jarvis.arcade.space_runner_e3bdb6`), so you can keep several games on your phone. Rebuilding
     the same project updates that game only.
   - **Calls and settings:** ask Jarvis to "call me on my phone" to get a free in-app call that rings and speaks on the phone. It needs no phone number, no SIM credit and no account. Ask it to open a settings page (for example "open Bluetooth settings on my phone").
   - **Weather advice:** the weather tool now ends with an Advice line (jacket, coat, umbrella) from the temperature and rain chance.
   - **Games:** `make_web_game(project, title, genre)` builds a phone game at once: `topdown` (from levels), `platformer`, `runner` (endless runner), `shooter`, `openworld` (top-down city driving delivery) or `3d` (first-person maze). Every game has touch controls and works as an APK. For a custom idea Jarvis writes its own single-file HTML5 game into `play/index.html`. Remakes are original games in the same style only: no copied names, art or code.
-  - **GitHub from the phone:** ask Jarvis to list your GitHub repos, clone one into the workspace, read and fix it, then commit and push. `github_publish` publishes a project and creates the repo even from the phone. Needs the free GitHub CLI (`gh auth login`) on the PC. Changes run on the PC; the phone shows and steers them.
-  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`).
+  - **GitHub from the phone:** tap **Publish** in My games to create a GitHub repo for the game and upload it, or say "publish my game". Paste a free GitHub token (classic token with the `repo` scope from github.com/settings/tokens) in Settings first. With a PC link, Jarvis can also list, clone, fix and push your GitHub repos with the free GitHub CLI on the PC.
+  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`). Works on the phone alone.
   **Hands-free voice (phone):** the app listens all the time. Just talk - Jarvis hears you, answers out loud, then
   listens again. Typing is optional. Say "stop listening" to turn it off, "start listening" to turn it on, or
   use **Settings > Voice > Hands-free talk**. A small line under the orb shows "Listening..." and what it heard.
@@ -280,8 +280,13 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   theme, voice on/off, speed and pitch. Without a PC it handles reminders, to-do, calendar, weather with
   jacket advice, phone control and simple games you make on the phone (play in the app or save as one HTML
   file). It only learns from messages you send; the mic is on only while you tap it.
-  The large AI model (free-form chat, coding, GitHub, game APK builds) still runs on your PC: add the PC link in
-  Settings to turn it on. To rebuild the APK, run `bash android/build_apk.sh`; see `android/README.md`.
+  Everything works on the phone without a PC. The brain is in the app: the built-in brain (`web/core.js`)
+  answers offline, and for code, writing and general questions it asks a free public AI service
+  (Pollinations, no key, no account) and falls back to the built-in brain when there is no internet. The
+  phone also builds game APKs itself (`web/apk.js`), bundles the guides (`web/knowledge.js`), and publishes
+  games to GitHub (`web/github.js`). The optional PC link only adds: **Send to PC** (copies your game to
+  `shared` in the PC workspace), PC projects, and PC tasks.
+  To rebuild the APK, run `bash android/build_apk.sh`; see `android/README.md`.
   (The older Bubblewrap HTTPS method is still described there too.)
 
 ## 16. Working in VS Code

@@ -49,7 +49,23 @@ compile_app() {
   LINKED="$work/aligned.apk"
 }
 
-# 1. Jarvis phone app -> dist/Jarvis.apk
+# 1. Game shell template -> android/arcade-template.apk (signed later by apk_builder.py and by the phone app)
+ARCADE="$ROOT/android/arcade/src/main"
+make_icons "$ARCADE/res"
+compile_app "$ARCADE" "arcade" -A "$ARCADE/assets"
+cp "$LINKED" "$ROOT/android/arcade-template.apk"
+echo "Built $ROOT/android/arcade-template.apk"
+
+# 2. Bundle the guides and the game shell into web/*.js so the phone app can work with no PC
+"$PYTHON" - "$ROOT" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+guides = {p.stem: p.read_text() for p in sorted((root / "knowledge").glob("*.md"))}
+(root / "web" / "knowledge.js").write_text("/* Jarvis guides bundled for the phone brain. */\nwindow.JARVIS_KNOWLEDGE = " + json.dumps(guides) + ";\n")
+PY
+"$PYTHON" "$ROOT/apk_builder.py" --phone-data
+
+# 3. Jarvis phone app -> dist/Jarvis.apk
 APP="$ROOT/android/app/src/main"
 make_icons "$APP/res"
 compile_app "$APP" "jarvis" -A "$ROOT/web"
@@ -63,10 +79,3 @@ fi
   --out "$OUT/Jarvis.apk" "$LINKED"
 "$BT/apksigner" verify "$OUT/Jarvis.apk"
 echo "Built $OUT/Jarvis.apk"
-
-# 2. Game shell template -> android/arcade-template.apk (signed later by apk_builder.py for each game)
-ARCADE="$ROOT/android/arcade/src/main"
-make_icons "$ARCADE/res"
-compile_app "$ARCADE" "arcade" -A "$ARCADE/assets"
-cp "$LINKED" "$ROOT/android/arcade-template.apk"
-echo "Built $ROOT/android/arcade-template.apk"

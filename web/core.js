@@ -278,6 +278,35 @@
     saveLocalGames(list);
     return item;
   }
+  /** Find a phone game by name or title inside the text. Falls back to the newest game. */
+  function findLocalGame(text) {
+    var list = loadLocalGames();
+    if (!list.length) return null;
+    var low = String(text || "").toLowerCase(), found = null;
+    for (var i = 0; i < list.length; i++) {
+      var g = list[i];
+      if (low.indexOf(g.name.toLowerCase()) >= 0 || low.indexOf(String(g.title).toLowerCase()) >= 0) found = g;
+    }
+    return found || list[list.length - 1];
+  }
+  /** Find a short answer in the bundled guides (streaming, design, game design, level design). */
+  function knowledgeAnswer(low) {
+    var K = (typeof window !== "undefined" && window.JARVIS_KNOWLEDGE) || null;
+    if (!K) return null;
+    var topic = null;
+    if (/stream|twitch|tiktok live|youtube live|obs|overlay|multistream|restream|streamlabs|go live|bitrate|encoder/.test(low)) topic = "streaming";
+    else if (/thumbnail|logo|palette|font|typography|graphic|colour|color/.test(low)) topic = "design";
+    else if (/level design|level layout|design a level|make a level/.test(low)) topic = "level_design";
+    else if (/game design|core loop|game idea|game concept|design a game/.test(low)) topic = "game_design";
+    if (!topic || !K[topic]) return null;
+    var words = low.replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(function (w) { return w.length > 3 && ["make", "please", "help", "about", "with", "from", "game", "stream", "what", "give", "step"].indexOf(w) < 0; });
+    var lines = String(K[topic]).split("\n").filter(function (l) { return l.trim() && l.charAt(0) !== "#"; });
+    var scored = lines.map(function (l, i) { var t = l.toLowerCase(), s = 0; for (var k = 0; k < words.length; k++) if (t.indexOf(words[k]) >= 0) s++; return { l: l, s: s, i: i }; });
+    var pickLines = scored.filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5).sort(function (a, b) { return a.i - b.i; });
+    if (pickLines.length < 2) pickLines = lines.slice(0, 5).map(function (l, i) { return { l: l, i: i }; });
+    var text = pickLines.map(function (x) { return String(x.l).replace(/^[-\s]+/, "").replace(/\*\*/g, ""); }).join(" ");
+    return { text: text, emotion: "calm" };
+  }
 
   // ------------------------------------------------------------ local replies
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -465,7 +494,7 @@
       return weatherIn(cm ? cm[1].trim() : "", getJson);
     }
     // games
-    if (/\b(make|create|build|code|design)\b/.test(low) && /\bgame\b|platformer|runner|shooter|maze|3d/.test(low)) {
+    if (/\b(make|create|build|code|design)\b/.test(low) && /\bgame\b|platformer|runner|shooter|maze|3d/.test(low) && !/\b(apk|an app|android app|install)\b/.test(low)) {
       var genre = detectGenre(low);
       var tm = t.match(/\b(?:called|named)\s+([A-Za-z0-9 _-]{2,30})/i);
       var title = tm ? tm[1].trim() : "";
@@ -476,6 +505,12 @@
       }
       var g = makeGame(genre, title);
       return { text: "Made '" + g.title + "', a " + genre + " game, right here on your phone. I am opening it now. Tap Close to come back, or Save it to your phone from My games.", emotion: "excited", action: { type: "open_game", name: g.name } };
+    }
+    // build and install a game APK on the phone itself
+    if (/\b(apk|install (my|the|this)?\s*game|make (it|my game|this game) an app|as an app|android app)\b/.test(low)) {
+      var apkGame = findLocalGame(t);
+      if (apkGame) return { text: "Building '" + apkGame.title + "' into an Android app right here on your phone. The installer will open. Tap Install to finish.", emotion: "excited", action: { type: "install_apk", name: apkGame.name } };
+      return { text: "Make a game first, then I will build it into an Android app on your phone. Say 'make me a platformer game'.", emotion: "playful" };
     }
     if (/\b(my games|play my game|open my game|list games)\b/.test(low)) {
       var list = loadLocalGames();
@@ -530,14 +565,25 @@
     if (/thank/.test(low)) return { text: pick(["You are welcome" + (profile.userName ? ", " + profile.userName : "") + ".", "Anytime. That is what I am here for."]), emotion: "joy" };
     if (/joke|funny/.test(low)) return { text: pick(["Why did the developer go broke? They used up all their cache.", "I told my phone a joke. It did not laugh, so I gave it more memory.", "Why do programmers prefer dark mode? Because light attracts bugs."]), emotion: "playful" };
     if (/\b(help|what can you do|commands)\b/.test(low)) {
-      return { text: "On this phone by myself I can remember you, set reminders, keep lists and your calendar, tell the weather and give jacket advice, make and play games, open apps and settings, and tap or type for you. With a PC connected in Settings I can also write and fix code, work on GitHub and build game APKs.", emotion: "calm" };
+      return { text: "I do everything right here on your phone: I remember you, set reminders, keep lists and your calendar, tell the weather with jacket advice, write code and answer questions with my free brain, make and play games, build and install game APKs, publish your games to GitHub, send your work to your PC, and open apps and settings or tap and type for you.", emotion: "calm" };
     }
     if (/\b(i love you|you'?re the best|good job|best assistant)\b/.test(low)) {
       return { text: "That means a lot, " + (profile.userName || "friend") + ". I will keep getting better for you every day.", emotion: "caring" };
     }
-    // code / build / github hints need the PC
-    if (/\b(code|github|repo|apk|compile|python|program|install game|website|app for|fix my|debug)\b/.test(low)) {
-      return { text: "For coding, GitHub work and game APK builds I need your PC on. Tap Settings, type the PC link, and tap Connect. I can still make and play simple games right here on your phone: just ask.", emotion: "thinking" };
+    // GitHub from the phone (needs a free GitHub token in Settings)
+    if (/\b(github|repo|repository|publish|upload my work)\b/.test(low)) {
+      var ghGame = findLocalGame(t);
+      var ghToken = "";
+      try { ghToken = localStorage.getItem("jarvisGithubToken") || ""; } catch (e) {}
+      if (ghGame && ghToken) return { text: "Publishing '" + ghGame.title + "' to GitHub now.", emotion: "excited", action: { type: "publish_game", name: ghGame.name } };
+      return { text: "I can publish your work to GitHub right from this phone. Add your free GitHub token in Settings first, then say 'publish my game' or tap Publish in Games.", emotion: "thinking" };
+    }
+    // streaming, design and game design guides are built into the phone
+    var guide = /\b(make|create|design)\b.*\boverlay\b/.test(low) ? null : knowledgeAnswer(low);
+    if (guide && /\b(how|what|help|give|plan|make|write|design|tip|tips|advice|setup|need|should)\b/.test(low)) return guide;
+    // free online AI brain answers code, writing and general questions (needs internet only)
+    if (/\b(code|website|app for|fix my|debug|python|program|script|explain|write|why|how|translate|summar|essay|story|poem|math|calculate|recipe)\b/.test(low) || /\?/.test(low)) {
+      return { text: "Let me think about that.", emotion: "thinking", ai: true };
     }
     // smart fallback: use what I know about you
     var bits = [];
@@ -547,7 +593,7 @@
     if (likeTxt) warm += " You told me " + likeTxt.replace(/^You like /i, "you like ") + ".";
     if (learned.length) warm += " I will remember that.";
     else warm += pick([" Tell me more.", " What happened next?", " Do you want a reminder or a game?"]);
-    return { text: warm, emotion: classify(t) };
+    return { text: warm, emotion: classify(t), ai: true };
   }
 
   function scheduleLocalCheck(onDue) {
