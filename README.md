@@ -10,7 +10,7 @@ python get_model.py          # downloads the chat model once (about 4.7 GB)
 python main.py --check
 ```
 No GitHub clone? Use the green **Code > Download ZIP** button, unzip it, and run the same commands.
-The repository is private until you make it public: sign in to GitHub first.
+The repository is public and open source under the MIT License. You can read, change, share and sell it freely.
 
 **Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
 
@@ -20,9 +20,12 @@ The repository is private until you make it public: sign in to GitHub first.
 Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
 level layouts, keeps multiple projects, pushes them to GitHub, and can merge projects into one app.
 
-**Everything runs for free.** The brain is a local model through [Ollama](https://ollama.com),
-voice is offline (Vosk for listening, Piper or pyttsx3 for speaking), and GitHub uses the free `gh` CLI.
-No API keys and no paid services.
+**100% free and open source (MIT License).** No paid APIs, no API keys, no subscriptions and no accounts
+needed to use Jarvis. On the phone, the built-in brain runs inside the app with no server at all. On the PC,
+the brain is a free local model ([Ollama](https://ollama.com) or the built-in GGUF download), voice is offline
+(Vosk for listening, Piper or pyttsx3 for speaking), and GitHub uses the free `gh` CLI (optional).
+The only internet calls are to free keyless services (Open-Meteo weather, Wikipedia, Bing RSS news/search);
+Home Assistant is optional and runs on your own network. Nothing is sold, tracked or sent to a paid service.
 
 ## 1. Install (about 15 minutes, once)
 
@@ -177,13 +180,21 @@ Change the hotkey with `JARVIS_SCREEN_HOTKEY`, for example `<cmd>+<shift>+<space
 Limits: this version handles the main screen only. Pointing accuracy depends on the vision model, and small
 local models are less precise than the large cloud models, so expect the marker to land near the target.
 
-## 11. Cost and privacy
+## 11. Cost, privacy and open source
 
-Everything Jarvis needs is free, and nothing requires a paid account or API key. Two notes:
-- **Phone speech:** the phone web app uses the browser's built-in speech recognition. In Chrome and Safari,
-  that recognition may send audio to Google or Apple. Typing on the phone never leaves your network.
-- **Downloads:** Ollama models, Vosk models, and Piper voices are downloaded once and then run offline.
-  Tailscale (for HTTPS on your phone) is free for personal use.
+Jarvis is 100% free: no paid APIs, no API keys, no subscriptions, no trial credits and no required accounts.
+The whole project is open source under the MIT License (`LICENSE`): use it, change it, share it, sell it.
+- **Phone brain:** runs inside the app. No server, no key, no sign-up. Weather uses Open-Meteo (free, no key).
+- **PC brain:** a free local model through Ollama, or the built-in model file from Hugging Face (free download,
+  then offline). No cloud AI bill.
+- **Internet features:** Wikipedia, Bing RSS news/search and Open-Meteo weather are free and keyless.
+  GitHub tools use the free `gh` CLI with your free GitHub account, and only if you choose to use them.
+- **Optional extras:** Home Assistant is self-hosted on your own network; Tailscale (free for personal use) is
+  only for HTTPS on a phone browser. You do not need either one.
+- **Privacy:** memory, reminders, to-do, calendar and games stay on your device (phone storage or your PC).
+  Nothing is sold or sent to a paid service. The phone's speech recognition may use Google's or Apple's
+  built-in service; Jarvis itself needs no key for it.
+- **Downloads:** Ollama models, Vosk models and Piper voices are downloaded once, then run offline.
 
 ## 12. Desktop agent (talk to Jarvis and have it work on your computer)
 
@@ -251,7 +262,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     app and install it on the phone, or **Save** to put the project zip in `Download/Jarvis`. Game APKs are
     built by the PC from `make_web_game` output (a phone game with touch controls), so no Android SDK is
     needed; each new game replaces the old **Jarvis Game** app.
-  - **Calls and settings:** ask Jarvis to "call me on my phone" to get a free in-app call that rings and speaks on the phone. Ask it to open a settings page (for example "open Bluetooth settings on my phone"). To call a real phone number from Jarvis's own number, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` and `JARVIS_PHONE_NUMBER` on the PC (Twilio trial credit is limited, so this is not free forever).
+  - **Calls and settings:** ask Jarvis to "call me on my phone" to get a free in-app call that rings and speaks on the phone. It needs no phone number, no SIM credit and no account. Ask it to open a settings page (for example "open Bluetooth settings on my phone").
   - **Weather advice:** the weather tool now ends with an Advice line (jacket, coat, umbrella) from the temperature and rain chance.
   - **Games:** `make_web_game(project, title, genre)` builds a phone game at once: `topdown` (from levels), `platformer`, `runner` (endless runner), `shooter`, `openworld` (top-down city driving delivery) or `3d` (first-person maze). Every game has touch controls and works as an APK. For a custom idea Jarvis writes its own single-file HTML5 game into `play/index.html`. Remakes are original games in the same style only: no copied names, art or code.
   - **GitHub from the phone:** ask Jarvis to list your GitHub repos, clone one into the workspace, read and fix it, then commit and push. `github_publish` publishes a project and creates the repo even from the phone. Needs the free GitHub CLI (`gh auth login`) on the PC. Changes run on the PC; the phone shows and steers them.

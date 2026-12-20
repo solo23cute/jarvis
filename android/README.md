@@ -1,5 +1,7 @@
 # Jarvis Android app
 
+Jarvis is 100% free and open source under the MIT License. No paid APIs, no API keys, no accounts.
+
 `dist/Jarvis.apk` is the Jarvis phone app. It opens the Jarvis web app that runs on your PC, full screen,
 and adds phone powers: talk and listen, notifications, save files, install game APKs, and phone control
 (tap, swipe, type, open apps, screenshots).
@@ -47,7 +49,7 @@ Open the **Phone** panel in the app to check the switches below.
   in **My games**, tap **Install APK** to build and install the game on your phone. The first time, Android
   asks you to confirm the install. Each new game replaces the old **Jarvis Game** app.
 - **Save files:** tap **Save** in My games to put the project zip in `Download/Jarvis` on your phone.
-- **Calls from Jarvis:** ask Jarvis to "call me on my phone". The phone rings with a call screen and Jarvis speaks the message. This is free and works inside this app over Wi-Fi. For a real phone call to your phone number, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` and `JARVIS_PHONE_NUMBER` on the PC and ask Jarvis to call you. Twilio is a paid phone service with a trial credit, so that part is not free forever.
+- **Calls from Jarvis:** ask Jarvis to "call me on my phone". The phone rings with a call screen and Jarvis speaks the message. This is free and needs no phone number, SIM credit, account or key. It works inside this app over Wi-Fi (or with no PC at all when the phone brain starts the call).
 - **Open settings:** in the **Phone** panel tap **Bluetooth settings**, **Wi-Fi settings**, **Sound settings** or **Battery settings**, or ask Jarvis to open a settings page (bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility).
 - **Play games:** tap **Play** in My games to run the game inside the app. The games list has one-tap asks for a platformer, endless runner, shooter, open world driving game or 3D maze, and an **Install my game** ask. Jarvis can also drive the phone (tap, swipe) to play for you while phone control is on.
 - **Phone details:** ask Jarvis about your phone (model, Android version, battery, screen, permissions).

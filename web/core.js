@@ -27,7 +27,9 @@
   };
 
   var STOP = ["tired", "sad", "happy", "hungry", "bored", "fine", "good", "ok", "okay", "sorry", "here", "back",
-    "ready", "going", "busy", "home", "done", "here", "cool", "great", "not", "so", "just", "a", "an", "the"];
+    "ready", "going", "busy", "home", "done", "here", "cool", "great", "not", "so", "just", "a", "an", "the",
+    "on", "in", "at", "to", "for", "with", "up", "again", "later", "tomorrow", "tonight", "now", "please",
+    "when", "if", "about", "over", "out", "off", "down"];
 
   var SHELL = '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">\n' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">\n' +
@@ -137,7 +139,7 @@
     var t = String(text || "").trim();
     if (!t) return out;
     var m;
-    if ((m = t.match(/\b(?:my name is|call me)\s+([A-Za-z][\w'-]{1,20})/i)) || (m = t.match(/\bi(?:'m| am)\s+([A-Z][a-z]{1,20})\b/))) {
+    if ((m = t.match(/\b(?:my name is|call me)\s+([A-Za-z][\w'-]{0,19})\b(?=\s*$|\s*[.,!?]|\s+[A-Z])/i)) || (m = t.match(/\bi(?:'m| am)\s+([A-Z][a-z]{1,20})\b/))) {
       var n = cleanName(m[1]);
       if (n) { profile.userName = n; out.push(addFact("you", "Your name is " + n)); }
     }
@@ -513,6 +515,16 @@
     if (m) return { text: "Typing it.", emotion: "calm", action: { type: "type", text: t.slice(t.toLowerCase().indexOf("type") + 5).trim() } };
     if (/\b(screenshot|screen shot|capture (the )?screen)\b/.test(low)) return { text: "Taking a screenshot.", emotion: "calm", action: { type: "screenshot" } };
     if (/^(stop|quiet|be quiet|stop talking)$/.test(low)) return { text: "Okay.", emotion: "calm", action: { type: "stop_speaking" } };
+
+    // free in-app call: the phone rings and Jarvis speaks. No number, no keys, no account.
+    if (/\b(call me|phone call|give me a call|ring me)\b/.test(low)) {
+      var nm = profile.userName || "friend";
+      var msg = "Hi " + nm + ", it is " + who() + ". Just calling to check in on you. ";
+      if (profile.reminders.length) msg += "You have " + profile.reminders.length + " reminder" + (profile.reminders.length === 1 ? "" : "s") + " coming up. ";
+      else if (profile.todos.filter(function (x) { return !x.done; }).length) msg += "You have items on your list. ";
+      msg += "Have a good day. Tap Hang up when you are done.";
+      return { text: "Calling you now on your phone.", emotion: "excited", action: { type: "call", text: msg } };
+    }
 
     // small talk and fallback
     if (/thank/.test(low)) return { text: pick(["You are welcome" + (profile.userName ? ", " + profile.userName : "") + ".", "Anytime. That is what I am here for."]), emotion: "joy" };

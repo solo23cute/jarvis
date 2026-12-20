@@ -278,6 +278,7 @@ function runAction(action) {
     else if (action.type === "key") { if (P && P.driveAction) P.driveAction("key", action.key, "", ""); }
     else if (action.type === "type") { if (P && P.driveAction) { if (!P.driveAction("type", action.text, "", "")) add("jarvis", "Tap a text box first, then ask me to type."); } }
     else if (action.type === "screenshot") { if (P && P.driveScreenshot) { shotWaiter = () => {}; P.driveScreenshot(); } }
+    else if (action.type === "call") incomingCall(action.text || "I have something to tell you.");
     else if (action.type === "stop_speaking") stopSpeaking();
   } catch (e) { /* ignore */ }
 }
