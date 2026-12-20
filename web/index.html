@@ -65,6 +65,14 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
 #call h2{margin:0;font-size:22px}
 #call p{margin:0;font-size:17px;line-height:1.45;max-width:520px}
 #call button{font-size:17px;padding:12px 26px;border-radius:30px;border:0;background:#e11d48;color:#fff}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(620px 330px at 50% -70px,var(--e1),transparent 65%),radial-gradient(520px 320px at 100% 110%,var(--e2),transparent 60%);opacity:.17;transition:opacity .5s}
+body.speaking::before{opacity:.34}
+header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-index:1}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0 0;gap:0;flex:none}
+#face{width:128px;height:128px;display:block;filter:drop-shadow(0 0 16px var(--e1));transition:filter .4s}
+#faceLine{font-size:11px;color:var(--mute);min-height:14px;text-align:center;letter-spacing:.02em}
+#autoTag{display:none;position:absolute;top:10px;left:10px;z-index:2;background:rgba(59,130,246,.9);color:#fff;padding:7px 12px;border-radius:10px;font-size:13px}
+#codeText{line-height:1.45;tab-size:2}
 </style></head><body>
 <header>
   <div class="brand"><span id="orb"></span>
@@ -72,6 +80,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
   </div>
   <div class="tools">
     <button data-panel="memory">Memory</button>
+    <button data-panel="code">Code</button>
     <button data-panel="games">Games</button>
     <button data-panel="phone">Phone</button>
     <button data-panel="stream">Stream</button>
@@ -79,6 +88,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
     <button data-panel="settings">Settings</button>
   </div>
 </header>
+<div id="stage"><canvas id="face" width="264" height="264"></canvas><div id="faceLine">Jarvis is here.</div></div>
 <div id="visualizer"><div class="bars" id="bars"></div></div>
 <div id="listenState"></div>
 <div id="panels">
@@ -89,7 +99,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
     <div class="field"><label for="sJarvis">Jarvis name</label><input id="sJarvis" placeholder="Jarvis"></div>
     <div class="field"><label for="sCity">Your city</label><input id="sCity" placeholder="For weather and jacket advice"></div>
     <div class="field"><label for="sMood">Jarvis style</label><select id="sMood"><option value="warm">Warm</option><option value="witty">Witty</option><option value="calm">Calm</option><option value="energetic">Energetic</option></select></div>
-    <div class="field"><label for="sTheme">Colors</label><select id="sTheme"><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mono">Mono</option></select></div>
+    <div class="field"><label for="sTheme">Colors</label><select id="sTheme"><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mono">Mono</option><option value="aurora">Aurora</option><option value="cherry">Cherry</option><option value="ember">Ember</option><option value="royal">Royal</option><option value="ice">Ice</option><option value="gold">Gold</option><option value="night">Night</option></select></div>
     <h4>Voice</h4>
     <div class="field"><label for="sHandsFree">Hands-free talk</label><select id="sHandsFree"><option value="1">On - always listening</option><option value="0">Off - tap mic to talk</option></select></div>
     <div class="field"><label for="sVoice">Speak replies</label><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></div>
@@ -137,6 +147,30 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
       <button class="qbtn" data-prompt="Give me a free multistream plan to stream to YouTube, Twitch and TikTok from my phone">Multistream plan</button>
     </div>
   </div>
+  <div class="panel" id="p-code">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+      <select id="codeProject" style="flex:1;min-width:120px;font-size:13px;padding:7px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text)"></select>
+      <button class="qbtn" id="codeNew">New project</button>
+      <button class="qbtn" id="codeDelete">Delete</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+      <select id="codeFile" style="flex:1;min-width:120px;font-size:13px;padding:7px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text)"></select>
+      <button class="qbtn" id="codeAddFile">Add file</button>
+    </div>
+    <textarea id="codeText" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Write your code here..."></textarea>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+      <button class="qbtn" id="codeRun">Run</button>
+      <button class="qbtn" id="codeSave">Save</button>
+      <button class="qbtn" id="codeApk">Install APK</button>
+      <button class="qbtn" id="codePublish">Publish</button>
+      <button class="qbtn" id="codeToPc">Send to PC</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input id="codeAskIn" placeholder="Tell Jarvis what to code..." style="flex:1;min-width:0;font-size:14px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text)">
+      <button class="act" id="codeAsk">Jarvis writes</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute)">Write code on your phone. Run shows HTML pages in the app. Install APK turns an HTML app into its own Android app. Tap Jarvis writes and ask for any app or game; Jarvis puts the code in the editor.</p>
+  </div>
   <div class="panel" id="p-pc">
     <div id="pcStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">No PC connected.</div>
     <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -154,7 +188,7 @@ form button{font-size:17px;padding:0 14px;border-radius:12px;border:0;background
   <input id="t" autocomplete="off" placeholder="Just talk - or type here (optional)">
   <button>Send</button>
 </form>
-<div id="player"><button id="playerClose">Close</button><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
+<div id="player"><button id="playerClose">Close</button><div id="autoTag"></div><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
 <div id="call"><div class="ring">&#128222;</div><h2 id="callWho">Jarvis is calling</h2><p id="callText"></p><button id="callEnd">Hang up</button></div>
 <script src="gametemplates.js"></script>
 <script src="knowledge.js"></script>
@@ -174,6 +208,7 @@ let token = localStorage.getItem("jarvisToken") || "";
 // ---------------------------------------------------------------- theme and emotions
 const barsEl = $("bars");
 for (let i = 0; i < 28; i++) barsEl.appendChild(document.createElement("i"));
+let speakTimer = null, lastEmotion = "calm", faceEmotion = "calm", faceSpeaking = false, faceLineText = "";
 function applyTheme() {
   const t = core.THEMES[core.profile.theme] || core.THEMES.neon;
   document.documentElement.style.setProperty("--bg", t.bg);
@@ -182,16 +217,90 @@ function applyTheme() {
   document.documentElement.style.setProperty("--accent", t.accent);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.bg;
   $("brandName").textContent = core.profile.jarvisName || "Jarvis";
+  applyEmotion(lastEmotion, document.body.classList.contains("speaking"));
 }
-let speakTimer = null, lastEmotion = "calm";
 function applyEmotion(name, speaking) {
   const e = core.emotionObj(name || "calm");
   lastEmotion = name || "calm";
+  faceEmotion = lastEmotion;
+  faceSpeaking = !!speaking;
+  // The colours of the whole app follow Jarvis's mood: accent, glow and shades.
   document.documentElement.style.setProperty("--e1", e.c1);
   document.documentElement.style.setProperty("--e2", e.c2);
-  $("emotionLabel").textContent = e.label + (speaking ? " - speaking" : "");
+  document.documentElement.style.setProperty("--accent", e.c1);
+  $("emotionLabel").textContent = e.label + (speaking ? " - talking" : "");
   document.body.classList.toggle("speaking", !!speaking);
 }
+function hexA(hex, a) {
+  let h = String(hex || "#38bdf8").replace("#", "");
+  if (h.length === 3) h = h.split("").map(c => c + c).join("");
+  const n = parseInt(h, 16) || 0;
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+// Jarvis's face: a living orb that looks at you, listens, thinks and talks with its mouth.
+const faceCv = $("face"), fctx = faceCv.getContext("2d");
+function faceLoop(ts) {
+  const t = ts / 1000;
+  const e = core.emotionObj(faceEmotion);
+  const W = faceCv.width, cx = W / 2, cy = W / 2;
+  const micEl = $("mic");
+  const listening = !!(micEl && micEl.classList.contains("on"));
+  const thinking = faceEmotion === "thinking" && !faceSpeaking;
+  fctx.clearRect(0, 0, W, W);
+  // soft rings around Jarvis
+  for (let r = 0; r < 3; r++) {
+    const ph = (t * (listening ? 1.25 : 0.5) + r / 3) % 1;
+    fctx.beginPath(); fctx.arc(cx, cy, (0.33 + ph * 0.30) * W, 0, Math.PI * 2);
+    fctx.strokeStyle = hexA(r % 2 ? e.c2 : e.c1, (1 - ph) * (listening ? 0.55 : 0.25));
+    fctx.lineWidth = 3; fctx.stroke();
+  }
+  // ring like the Jarvis icon
+  fctx.save(); fctx.translate(cx, cy); fctx.rotate(-0.35);
+  fctx.beginPath(); fctx.ellipse(0, 0, W * 0.43, W * 0.15, 0, 0, Math.PI * 2);
+  fctx.strokeStyle = hexA(e.c2, 0.75); fctx.lineWidth = 7; fctx.stroke();
+  fctx.restore();
+  const pulse = 1 + Math.sin(t * 2.1) * 0.025 + (faceSpeaking ? Math.sin(t * 15) * 0.03 : 0);
+  const R = W * 0.27 * pulse;
+  const g = fctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.08, cx, cy, R * 1.15);
+  g.addColorStop(0, e.c2); g.addColorStop(0.55, e.c1); g.addColorStop(1, hexA(e.c1, 0.35));
+  fctx.beginPath(); fctx.arc(cx, cy, R, 0, Math.PI * 2); fctx.fillStyle = g; fctx.fill();
+  fctx.lineWidth = 3; fctx.strokeStyle = "rgba(255,255,255,.32)"; fctx.stroke();
+  // eyes
+  const ex = R * 0.36, ey = -R * 0.12, er = R * 0.155;
+  const blink = Math.sin(t * 0.9) > 0.985 ? 0.15 : (thinking ? 0.65 : 1);
+  for (const s of [-1, 1]) {
+    fctx.beginPath(); fctx.ellipse(cx + s * ex, cy + ey, er, er * blink, 0, 0, Math.PI * 2); fctx.fillStyle = "#f8fbff"; fctx.fill();
+    fctx.beginPath(); fctx.arc(cx + s * ex + Math.sin(t * 1.7) * R * 0.03, cy + ey + (thinking ? Math.sin(t * 5) * R * 0.03 : 0) + (faceSpeaking ? Math.sin(t * 9) * R * 0.015 : 0), er * 0.52, 0, Math.PI * 2); fctx.fillStyle = "#0b1020"; fctx.fill();
+    fctx.beginPath(); fctx.arc(cx + s * ex - er * 0.16, cy + ey - er * 0.2, er * 0.17, 0, Math.PI * 2); fctx.fillStyle = "rgba(255,255,255,.9)"; fctx.fill();
+  }
+  // mouth: smiles, opens and moves while Jarvis talks
+  const my = R * 0.31;
+  fctx.lineCap = "round";
+  if (faceSpeaking) {
+    const open = Math.abs(Math.sin(t * 11)) * R * 0.16 + R * 0.025;
+    fctx.beginPath(); fctx.ellipse(cx, my, R * 0.25, open, 0, 0, Math.PI * 2); fctx.fillStyle = "#0b1020"; fctx.fill();
+  } else if (thinking) {
+    fctx.beginPath(); fctx.arc(cx, my, R * 0.07 + Math.sin(t * 6) * R * 0.015, 0, Math.PI * 2); fctx.fillStyle = "#0b1020"; fctx.fill();
+  } else if (listening) {
+    fctx.beginPath(); fctx.ellipse(cx, my, R * 0.10, R * 0.06 + Math.abs(Math.sin(t * 4)) * R * 0.04, 0, 0, Math.PI * 2); fctx.fillStyle = "#0b1020"; fctx.fill();
+  } else {
+    fctx.beginPath(); fctx.arc(cx, my - R * 0.10, R * 0.30, 0.18 * Math.PI, 0.82 * Math.PI); fctx.strokeStyle = "#0b1020"; fctx.lineWidth = R * 0.075; fctx.stroke();
+  }
+  if (thinking) {
+    for (let i = 0; i < 3; i++) {
+      const a = t * 3 + i * 2.1;
+      fctx.beginPath(); fctx.arc(cx + Math.cos(a) * W * 0.41, cy + Math.sin(a) * W * 0.41, 5, 0, Math.PI * 2);
+      fctx.fillStyle = e.c2; fctx.fill();
+    }
+  }
+  if (listening) {
+    fctx.beginPath(); fctx.arc(cx, cy + W * 0.43, 5 + Math.sin(t * 8) * 1.5, 0, Math.PI * 2); fctx.fillStyle = "#e11d48"; fctx.fill();
+  }
+  const line = (core.profile.jarvisName || "Jarvis") + (faceSpeaking ? " is talking..." : listening ? " is listening..." : thinking ? " is thinking..." : " is here with you.");
+  if (line !== faceLineText) { faceLineText = line; const el = $("faceLine"); if (el) el.textContent = line; }
+  requestAnimationFrame(faceLoop);
+}
+requestAnimationFrame(faceLoop);
 applyEmotion("calm", false);
 
 // ---------------------------------------------------------------- log and speech
@@ -299,6 +408,7 @@ function runAction(action) {
     else if (action.type === "stop_speaking") stopSpeaking();
     else if (action.type === "install_apk") installGameApk(action.name);
     else if (action.type === "publish_game") publishGame(action.name);
+    else if (action.type === "play_for_me") playLocalGame(action.name, true);
   } catch (e) { /* ignore */ }
 }
 
@@ -319,12 +429,16 @@ function aiMessages(text) {
     "For any game, prefer one single HTML file with touch and keyboard controls. Never write malware.";
   return [{ role: "system", content: sys }].concat(aiHistory.slice(-8), [{ role: "user", content: text }]);
 }
-function saveReplyCode(text) {
+function extractCode(text) {
   const m = String(text).match(/```[a-zA-Z0-9+#-]*\n([\s\S]*?)```/);
-  if (!m) return;
-  const html = /<!DOCTYPE html|<html|<canvas|<body/i.test(m[1]);
+  return m ? m[1] : "";
+}
+function saveReplyCode(text) {
+  const code = extractCode(text);
+  if (!code) return;
+  const html = /<!DOCTYPE html|<html|<canvas|<body/i.test(code);
   const name = (html ? "jarvis-page.html" : "jarvis-code.txt");
-  const blob = new Blob([m[1]], { type: html ? "text/html" : "text/plain" });
+  const blob = new Blob([code], { type: html ? "text/html" : "text/plain" });
   (async () => {
     if (P && P.saveFile) {
       const ok = P.saveFile(name, await blobToBase64(blob), html ? "text/html" : "text/plain");
@@ -375,6 +489,8 @@ async function send(text) {
   if (/```/.test(rep.text)) {
     const btn = document.createElement("button"); btn.className = "qbtn"; btn.textContent = "Save code to phone";
     btn.onclick = () => saveReplyCode(rep.text); bubble.appendChild(document.createElement("br")); bubble.appendChild(btn);
+    const openBtn = document.createElement("button"); openBtn.className = "qbtn"; openBtn.textContent = "Open in Code";
+    openBtn.style.marginLeft = "6px"; openBtn.onclick = () => openInCodeStudio(extractCode(rep.text)); bubble.appendChild(openBtn);
   }
   speak(rep.text, emo);
   runAction(rep.action);
@@ -390,12 +506,50 @@ $("f").onsubmit = e => {
 
 // ---------------------------------------------------------------- games
 const player = $("player"), frame = $("frame");
-$("playerClose").onclick = () => { player.style.display = "none"; frame.removeAttribute("srcdoc"); };
-function playLocalGame(name) {
+let autoTimer = null, autoHeld = [];
+function gameWin() { try { return frame.contentWindow; } catch (e) { return null; } }
+function sendGameKey(key, type) {
+  const w = gameWin(); if (!w) return;
+  try { w.dispatchEvent(new KeyboardEvent(type, { key: key, bubbles: true })); } catch (e) {}
+}
+function holdGameKeys(keys) {
+  for (const k of autoHeld) if (keys.indexOf(k) < 0) sendGameKey(k, "keyup");
+  for (const k of keys) if (autoHeld.indexOf(k) < 0) sendGameKey(k, "keydown");
+  autoHeld = keys.slice();
+}
+function stopAutoPlay() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  for (const k of autoHeld) sendGameKey(k, "keyup");
+  autoHeld = [];
+  const tag = $("autoTag"); if (tag) tag.style.display = "none";
+}
+// Jarvis plays a phone game for you: it moves and jumps with the same keys a player uses.
+function startAutoPlay() {
+  stopAutoPlay();
+  const tag = $("autoTag");
+  if (tag) { tag.textContent = (core.profile.jarvisName || "Jarvis") + " is playing for you - tap Close to stop"; tag.style.display = "block"; }
+  let n = 0;
+  autoTimer = setInterval(() => {
+    n++;
+    const goRight = Math.floor(n / 26) % 2 === 0;
+    holdGameKeys(goRight ? ["ArrowRight", "d"] : ["ArrowLeft", "a"]);
+    if (n % 3 === 0) {
+      const jumps = [" ", "ArrowUp", "w", " "];
+      const k = jumps[Math.floor(n / 3) % jumps.length];
+      sendGameKey(k, "keydown");
+      setTimeout(() => sendGameKey(k, "keyup"), 150);
+    }
+  }, 300);
+}
+$("playerClose").onclick = () => { stopAutoPlay(); frame.removeAttribute("src"); frame.removeAttribute("srcdoc"); player.style.display = "none"; };
+function playLocalGame(name, forMe) {
   const g = core.loadLocalGames().find(x => x.name === name);
   if (!g) { add("jarvis", "I could not find that game."); return; }
+  stopAutoPlay();
+  frame.removeAttribute("src");
   frame.srcdoc = g.html;
   player.style.display = "block";
+  if (forMe) setTimeout(() => { if (player.style.display === "block") startAutoPlay(); }, 800);
 }
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -480,6 +634,7 @@ function renderGames() {
     const row = document.createElement("div"); row.className = "row";
     const nm = document.createElement("b"); nm.textContent = g.title + " (" + g.genre + ")"; row.appendChild(nm);
     const play = document.createElement("button"); play.textContent = "Play"; play.onclick = () => playLocalGame(g.name); row.appendChild(play);
+    const auto = document.createElement("button"); auto.textContent = "Jarvis plays"; auto.onclick = () => playLocalGame(g.name, true); row.appendChild(auto);
     const save = document.createElement("button"); save.textContent = "Save"; save.onclick = () => saveLocalGame(g.name); row.appendChild(save);
     const apk = document.createElement("button"); apk.textContent = "Install APK"; apk.onclick = () => installGameApk(g.name); row.appendChild(apk);
     const toPc = document.createElement("button"); toPc.textContent = "Send to PC"; toPc.onclick = () => sendGameToPc(g.name); row.appendChild(toPc);
@@ -515,8 +670,166 @@ $("p-games").querySelectorAll("[data-make]").forEach(b => b.onclick = async () =
   applyEmotion("excited", false); playLocalGame(g.name);
 });
 
+// ---------------------------------------------------------------- code studio (write, run and build apps on the phone)
+const CODE_KEY = "jarvis_code_v1";
+let codeSel = { project: "", file: "" }, codeSaveTimer = null;
+function loadCodeProjects() { try { const v = JSON.parse(localStorage.getItem(CODE_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function saveCodeProjects(list) { try { localStorage.setItem(CODE_KEY, JSON.stringify(list.slice(-20))); } catch (e) {} }
+function newCodeProject(title) {
+  const list = loadCodeProjects();
+  const base = String(title || "my-app").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "my-app";
+  let name = base, n = 2; while (list.some(p => p.name === name)) name = base + "-" + (n++);
+  const safe = String(title || "My App").replace(/[<>&]/g, "");
+  const item = { name: name, title: title || "My App", created: Date.now(), files: [{ path: "index.html", code: '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + safe + '</title>\n<style>\nbody{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f19;color:#e8eef9;font-family:system-ui,sans-serif;text-align:center}\n</style>\n</head>\n<body>\n<h1>Hello from ' + safe + '</h1>\n</body>\n</html>\n' }] };
+  list.push(item); saveCodeProjects(list); return item;
+}
+function codeProject() { const list = loadCodeProjects(); return list.find(p => p.name === codeSel.project) || list[list.length - 1] || null; }
+function codeFile(proj) { proj = proj || codeProject(); if (!proj) return null; return proj.files.find(f => f.path === codeSel.file) || proj.files[0] || null; }
+function stashCode() {
+  const proj = codeProject(); if (!proj) return;
+  const file = codeFile(proj); if (!file) return;
+  file.code = $("codeText").value;
+  saveCodeProjects(loadCodeProjects().map(p => (p.name === proj.name ? proj : p)));
+}
+function htmlOfProject(proj) {
+  proj = proj || codeProject(); if (!proj) return null;
+  const f = proj.files.find(x => /\.html?$/i.test(x.path)) || proj.files.find(x => /<html|<body|<canvas/i.test(x.code || ""));
+  return f ? { path: f.path, code: f.code || "" } : null;
+}
+function renderCode() {
+  let list = loadCodeProjects();
+  if (!list.length) { const p = newCodeProject("My App"); list = loadCodeProjects(); codeSel.project = p.name; codeSel.file = "index.html"; }
+  const proj = list.find(p => p.name === codeSel.project) || list[list.length - 1];
+  codeSel.project = proj.name;
+  if (!proj.files.some(f => f.path === codeSel.file)) codeSel.file = (proj.files[0] || {}).path || "";
+  const ps = $("codeProject"); ps.textContent = "";
+  for (const p of list) { const o = document.createElement("option"); o.value = p.name; o.textContent = p.title + " (" + p.name + ")"; ps.appendChild(o); }
+  ps.value = proj.name;
+  const fs = $("codeFile"); fs.textContent = "";
+  for (const f of proj.files) { const o = document.createElement("option"); o.value = f.path; o.textContent = f.path; fs.appendChild(o); }
+  fs.value = codeSel.file;
+  const f = codeFile(proj);
+  $("codeText").value = f ? (f.code || "") : "";
+}
+$("codeProject").onchange = () => { stashCode(); codeSel.project = $("codeProject").value; codeSel.file = ""; renderCode(); };
+$("codeFile").onchange = () => { stashCode(); codeSel.file = $("codeFile").value; renderCode(); };
+$("codeText").oninput = () => { clearTimeout(codeSaveTimer); codeSaveTimer = setTimeout(stashCode, 400); };
+$("codeNew").onclick = () => {
+  stashCode();
+  const name = prompt("Name for the new app:", "My App");
+  if (name === null) return;
+  const p = newCodeProject(name.trim() || "My App");
+  codeSel.project = p.name; codeSel.file = "index.html"; renderCode();
+  add("jarvis", "New app '" + p.title + "' is ready in Code. Write it, or tap Jarvis writes.", "joy");
+};
+$("codeDelete").onclick = () => {
+  stashCode();
+  const proj = codeProject();
+  if (!proj || !confirm("Delete " + proj.title + "?")) return;
+  saveCodeProjects(loadCodeProjects().filter(p => p.name !== proj.name));
+  codeSel = { project: "", file: "" };
+  renderCode();
+};
+$("codeAddFile").onclick = () => {
+  stashCode();
+  const proj = codeProject(); if (!proj) return;
+  const path = prompt("File name (for example style.css or app.js):", "style.css");
+  if (!path) return;
+  const clean = path.trim().replace(/[^A-Za-z0-9._-]/g, "_");
+  if (!clean) return;
+  if (!proj.files.some(f => f.path === clean)) proj.files.push({ path: clean, code: "" });
+  saveCodeProjects(loadCodeProjects().map(p => (p.name === proj.name ? proj : p)));
+  codeSel.file = clean; renderCode();
+};
+$("codeSave").onclick = () => { stashCode(); add("jarvis", "Saved your code on the phone.", "joy"); applyEmotion("joy", false); };
+$("codeRun").onclick = () => {
+  stashCode();
+  const h = htmlOfProject();
+  if (!h) { add("jarvis", "Run works for HTML files. Add a file that ends in .html (like index.html).", "gentle"); return; }
+  stopAutoPlay();
+  frame.removeAttribute("src");
+  frame.srcdoc = h.code;
+  player.style.display = "block";
+};
+$("codeApk").onclick = () => {
+  stashCode();
+  const proj = codeProject(), h = htmlOfProject(proj);
+  if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first. Then I can build it into an Android app.", "gentle"); return; }
+  if (!(P && window.JarvisApk && window.JarvisApk.available())) { add("jarvis", "Install APK works in the Jarvis Android app. Here you can Save or Run.", "gentle"); return; }
+  try {
+    const bytes = window.JarvisApk.build(h.code, proj.title, proj.name);
+    if (P.installApk(proj.name + ".apk", window.JarvisApk.bytesToB64(bytes))) add("jarvis", "Built '" + proj.title + "' (" + Math.round(bytes.length / 1024) + " KB) and opened the Android installer. Tap Install to finish.", "excited");
+    else add("jarvis", "Allow installs for Jarvis, then tap Install APK again.");
+  } catch (e) { add("jarvis", "Could not build the APK: " + e, "gentle"); }
+};
+$("codePublish").onclick = async () => {
+  stashCode();
+  const proj = codeProject(), h = htmlOfProject(proj);
+  if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first.", "gentle"); return; }
+  const ghToken = (localStorage.getItem("jarvisGithubToken") || "").trim();
+  if (!ghToken) { add("jarvis", "Add your free GitHub token in Settings first.", "gentle"); return; }
+  add("jarvis", "Publishing '" + proj.title + "' to GitHub...", "thinking");
+  try {
+    const url = await window.JarvisGithub.publish({ name: proj.name, title: proj.title, html: h.code }, ghToken);
+    add("jarvis", "Published to GitHub: " + url, "joy");
+  } catch (e) { add("jarvis", "GitHub publish failed: " + (e && e.message ? e.message : e), "gentle"); }
+};
+$("codeToPc").onclick = async () => {
+  stashCode();
+  const proj = codeProject(), h = htmlOfProject(proj);
+  if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first.", "gentle"); return; }
+  if (!pcBase()) { add("jarvis", "Add your PC link in Settings to send work to your PC.", "gentle"); return; }
+  const res = await pcRequest("POST", "/api/share", { name: proj.name + ".html", kind: "code", data: b64EncodeUnicode(h.code) });
+  if (res && res.ok) add("jarvis", "Sent '" + proj.name + ".html' to your PC shared folder.", "joy");
+  else add("jarvis", "Could not reach your PC.", "gentle");
+};
+$("codeAsk").onclick = async () => {
+  const q = $("codeAskIn").value.trim();
+  if (!q) return;
+  stashCode();
+  $("codeAskIn").value = "";
+  add("you", q);
+  add("jarvis", "Writing the code...", "thinking");
+  applyEmotion("thinking", false);
+  let res = null;
+  if (window.JarvisAI) {
+    res = await window.JarvisAI.ask([
+      { role: "system", content: "You are Jarvis, a warm senior software engineer inside the user's phone app. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. No placeholders. Reply with only the code in one ```html code block." },
+      { role: "user", content: q }
+    ]);
+  }
+  if (res && res.text) {
+    const code = extractCode(res.text) || res.text;
+    const proj = codeProject();
+    if (proj) {
+      let f = proj.files.find(x => x.path === "index.html") || proj.files[0];
+      if (!f) { f = { path: "index.html", code: "" }; proj.files.push(f); }
+      f.code = code; codeSel.file = f.path;
+      saveCodeProjects(loadCodeProjects().map(p => (p.name === proj.name ? proj : p)));
+      renderCode();
+      add("jarvis", "I wrote '" + proj.title + "' into the editor. Tap Run to see it, or Install APK to put it on your phone.", "joy");
+      applyEmotion("joy", false);
+    }
+  } else {
+    const fb = core.aiFallback(q, res || {});
+    add("jarvis", fb.text, fb.emotion);
+    applyEmotion(fb.emotion || "gentle", false);
+  }
+};
+function openInCodeStudio(code) {
+  const list = loadCodeProjects();
+  let n = 1, name = "jarvis-app";
+  while (list.some(p => p.name === name)) name = "jarvis-app-" + (++n);
+  const html = /<!DOCTYPE html|<html|<body/i.test(code) ? code : "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Jarvis app</title></head><body><pre>" + code.replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c])) + "</pre></body></html>";
+  list.push({ name: name, title: "Jarvis App", created: Date.now(), files: [{ path: "index.html", code: html }] });
+  saveCodeProjects(list);
+  codeSel = { project: name, file: "index.html" };
+  if (openPanel !== "code") togglePanel("code"); else renderCode();
+  add("jarvis", "Opened the code in my Code studio. Tap Run to see it, or Install APK to put it on your phone.", "joy");
+}
+
 // ---------------------------------------------------------------- panels
-const PANELS = ["memory", "settings", "games", "phone", "stream", "pc"];
+const PANELS = ["memory", "settings", "code", "games", "phone", "stream", "pc"];
 let openPanel = "";
 function togglePanel(name) {
   const el = $("p-" + name);
@@ -528,6 +841,7 @@ function togglePanel(name) {
   el.style.display = "block";
   const btn = document.querySelector('.tools button[data-panel="' + name + '"]'); if (btn) btn.classList.add("on");
   if (name === "memory") renderMemory();
+  else if (name === "code") renderCode();
   else if (name === "games") renderGames();
   else if (name === "settings") fillSettings();
   else if (name === "phone") updatePhonePanel();

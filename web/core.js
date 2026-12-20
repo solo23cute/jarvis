@@ -23,7 +23,14 @@
     sunset: { bg: "#170f17", panel: "#2a1a26", line: "#472a3c", accent: "#fb7185" },
     ocean:  { bg: "#07131c", panel: "#0f2733", line: "#1b4050", accent: "#22d3ee" },
     forest: { bg: "#0a1410", panel: "#14261d", line: "#224332", accent: "#34d399" },
-    mono:   { bg: "#101010", panel: "#1c1c1c", line: "#333333", accent: "#e5e5e5" }
+    mono:   { bg: "#101010", panel: "#1c1c1c", line: "#333333", accent: "#e5e5e5" },
+    aurora: { bg: "#08131a", panel: "#10222e", line: "#1d3a4a", accent: "#2dd4bf" },
+    cherry: { bg: "#170b12", panel: "#2a1420", line: "#4a2338", accent: "#f472b6" },
+    ember:  { bg: "#150d08", panel: "#2a1a10", line: "#4a2c1a", accent: "#fb923c" },
+    royal:  { bg: "#0f0b1e", panel: "#1d1638", line: "#332a5c", accent: "#a78bfa" },
+    ice:    { bg: "#08101a", panel: "#0f2030", line: "#1c3a54", accent: "#7dd3fc" },
+    gold:   { bg: "#12100a", panel: "#221d12", line: "#3d3520", accent: "#fbbf24" },
+    night:  { bg: "#05070d", panel: "#0d1220", line: "#1a2338", accent: "#6366f1" }
   };
 
   var STOP = ["tired", "sad", "happy", "hungry", "bored", "fine", "good", "ok", "okay", "sorry", "here", "back",
@@ -493,6 +500,12 @@
       var cm = t.match(/\bin\s+([A-Za-z .'-]{2,30})$/i);
       return weatherIn(cm ? cm[1].trim() : "", getJson);
     }
+    // Jarvis plays a phone game for you
+    if (/\bplay\b/.test(low) && /\bfor me\b|\byourself\b|\bby yourself\b/.test(low)) {
+      var autoGame = findLocalGame(t.replace(/for me|by yourself|yourself/gi, " "));
+      if (autoGame) return { text: "Okay, I will play '" + autoGame.title + "' for you. Watch me. Tap Close when you want it back.", emotion: "excited", action: { type: "play_for_me", name: autoGame.name } };
+      return { text: "Make a game first, then I can play it for you. Say 'make me a platformer game'.", emotion: "playful" };
+    }
     // games
     if (/\b(make|create|build|code|design)\b/.test(low) && /\bgame\b|platformer|runner|shooter|maze|3d/.test(low) && !/\b(apk|an app|android app|install)\b/.test(low)) {
       var genre = detectGenre(low);
@@ -526,6 +539,21 @@
       }
       if (found) return { text: "Opening " + found.title + ".", emotion: "excited", action: { type: "open_game", name: found.name } };
       return { text: "I did not find a game called '" + want + "' on this phone. Say 'my games' to hear what you have.", emotion: "thinking" };
+    }
+    // show the user how to use their phone: open the page and say the steps
+    if (/\bshow me how\b|\bteach me\b|\bguide me\b|\bwalk me through\b/.test(low)) {
+      var sk = /bluetooth/.test(low) ? "bluetooth" : /wi-?fi/.test(low) ? "wifi" : /sound|volume/.test(low) ? "sound" : /battery/.test(low) ? "battery" : /location|gps/.test(low) ? "location" : /display|brightness/.test(low) ? "display" : /airplane|flight mode/.test(low) ? "airplane" : "settings";
+      var steps = {
+        bluetooth: "Bluetooth settings are open. Tap the switch at the top to turn Bluetooth on or off. Then tap a device in the list to pair it.",
+        wifi: "Wi-Fi settings are open. Tap the switch at the top to turn Wi-Fi on. Tap a network name, type the password, then tap Connect.",
+        sound: "Sound settings are open. Move the sliders for ring, media and alarm volume. Tap a sound name to change the ringtone.",
+        battery: "Battery settings are open. Turn on Battery Saver to make the battery last longer. Check which apps use the most battery.",
+        location: "Location settings are open. Tap the switch to turn location on or off, and tap an app to change its location permission.",
+        display: "Display settings are open. Move the Brightness slider, or turn on Adaptive brightness and Dark theme.",
+        airplane: "Airplane mode settings are open. Tap the switch to turn all wireless connections off or on.",
+        settings: "Settings are open. Swipe up to see more. Tap the search icon at the top and type a word to find any setting."
+      }[sk];
+      return { text: steps, emotion: "caring", action: { type: "open_settings", setting: sk } };
     }
     // settings shortcuts
     if (/\b(bluetooth|wifi|wi-fi|sound|volume|brightness|display|battery|location|gps|airplane|storage)\b/.test(low) && /\b(open|settings|turn|show|go to)\b/.test(low)) {
@@ -565,7 +593,7 @@
     if (/thank/.test(low)) return { text: pick(["You are welcome" + (profile.userName ? ", " + profile.userName : "") + ".", "Anytime. That is what I am here for."]), emotion: "joy" };
     if (/joke|funny/.test(low)) return { text: pick(["Why did the developer go broke? They used up all their cache.", "I told my phone a joke. It did not laugh, so I gave it more memory.", "Why do programmers prefer dark mode? Because light attracts bugs."]), emotion: "playful" };
     if (/\b(help|what can you do|commands)\b/.test(low)) {
-      return { text: "I do everything right here on your phone: I remember you, set reminders, keep lists and your calendar, tell the weather with jacket advice, write code and answer questions with my free brain, make and play games, build and install game APKs, publish your games to GitHub, send your work to your PC, and open apps and settings or tap and type for you.", emotion: "calm" };
+      return { text: "I do everything right here on your phone: I remember you, set reminders, keep lists and your calendar, tell the weather with jacket advice, write code and answer questions with my free brain, write apps with you in my Code studio, make games and play them for you, build and install APKs, publish to GitHub and send work to your PC, open apps and settings, show you how to use pages, and tap or type for you.", emotion: "calm" };
     }
     if (/\b(i love you|you'?re the best|good job|best assistant)\b/.test(low)) {
       return { text: "That means a lot, " + (profile.userName || "friend") + ". I will keep getting better for you every day.", emotion: "caring" };

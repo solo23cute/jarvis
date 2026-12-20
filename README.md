@@ -257,6 +257,14 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     apps, tap, swipe, type, press Back/Home/Recents and take a screenshot when you ask (for example "open
     YouTube on my phone", "play my game", "take a phone screenshot"). Tap **Allow installs** once and allow
     unknown apps for Jarvis.
+  - **Jarvis look and moods:** the app shows Jarvis's face (an orb with eyes and a mouth like the app icon).
+    It listens, thinks and moves its mouth while Jarvis talks. Colours follow Jarvis's mood, and Settings >
+    Colors has 12 themes (Neon, Sunset, Ocean, Forest, Mono, Aurora, Cherry, Ember, Royal, Ice, Gold, Night).
+  - **Code studio:** the **Code** panel writes, runs and saves HTML apps on the phone, and can build them into
+    their own Android APK, publish to GitHub and send to the PC. **Jarvis writes** asks the free online brain
+    for an app or game and puts the code in the editor.
+  - **Jarvis plays games:** tap **Jarvis plays** or say "play my game for me". Say "show me how to connect
+    to Wi-Fi" and Jarvis opens the page and tells you the steps.
   - **My games:** tap **Play** to run the game in the app, **Install APK** to build the game as an Android
     app right on the phone and install it, **Save** to put the game HTML in `Download/Jarvis`, **Send to PC**
     to copy the game to the shared folder on your linked PC, or **Publish** to put it on GitHub. The phone

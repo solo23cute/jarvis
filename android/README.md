@@ -55,6 +55,19 @@ so you can talk to it with no PC, no Wi-Fi and no account:
 
 ## What the app can do on your phone
 
+- **Jarvis looks and talks like Jarvis:** a living face (an orb with eyes and a mouth, in the style of the
+  app icon) sits at the top of the screen. It listens, thinks and moves its mouth while Jarvis talks. The
+  whole app changes colour with Jarvis's mood, and Settings > Colors has 12 themes: Neon, Sunset, Ocean,
+  Forest, Mono, Aurora, Cherry, Ember, Royal, Ice, Gold and Night. The app icon is Jarvis's face.
+- **Code studio:** open the **Code** panel to write code on the phone, with several projects and files,
+  a code editor, **Run** (shows HTML pages in the app), **Save**, **Install APK** (turns the HTML app
+  into its own Android app), **Publish** and **Send to PC**. Tap **Jarvis writes**, ask for any app or
+  game, and Jarvis writes the code into the editor. Code replies from chat have an **Open in Code** button.
+- **Jarvis plays games for you:** tap **Jarvis plays** in My games, or say "play my game for me". Jarvis
+  opens the game and plays it with the game's own controls. Tap **Close** to take back control.
+- **Show me how:** say "show me how to connect to Wi-Fi" or "show me how to save battery". Jarvis opens
+  the right settings page and tells you the steps.
+
 Open the **Phone** panel in the app to check the switches below.
 
 - **Talk and listen:** Jarvis speaks with the phone's text-to-speech voice, and the mic button uses Android speech recognition. Works without HTTPS.
