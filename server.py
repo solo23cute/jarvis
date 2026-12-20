@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlparse
 
 import apk_builder
 import assistant
+import desktop_remote
 import phone
 import tools
 import desktop_agent
@@ -119,6 +120,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, target.read_bytes(), ctype)
         if not self._authorised(query):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
+        if path == "/api/remote/info":
+            return self._json(200, desktop_remote.info())
+        if path == "/api/remote/screen":
+            return self._json(200, desktop_remote.screen(query.get("w", ["720"])[0], query.get("q", ["55"])[0]))
         if path == "/api/phone/poll":
             return self._json(200, phone.poll(query.get("info", [""])[0]))
         if path == "/api/phone/status":
@@ -177,10 +182,33 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, ValueError, TypeError):
                 return self._json(400, {"error": "bad request"})
             return self._json(200, {"ok": True})
-        if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share"):
+        remote_actions = ("/api/remote/click", "/api/remote/move", "/api/remote/scroll", "/api/remote/type", "/api/remote/key")
+        if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
             return self._json(401, {"error": "bad token"})
+        if path in remote_actions:
+            # PC clicker: the phone sends taps, keys and text to this computer.
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 30000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            if path == "/api/remote/click":
+                result = desktop_remote.click(data.get("x", 0), data.get("y", 0), data.get("button", "left"), data.get("clicks", 1))
+            elif path == "/api/remote/move":
+                result = desktop_remote.move(data.get("x", 0), data.get("y", 0))
+            elif path == "/api/remote/scroll":
+                result = desktop_remote.scroll(data.get("dy", 0))
+            elif path == "/api/remote/type":
+                result = desktop_remote.type_text(data.get("text", ""))
+            else:
+                result = desktop_remote.key(data.get("key", ""))
+            return self._json(200, result)
         if path == "/api/task/stop":
             desktop_agent.stop_background()
             return self._json(200, {"stopping": True})

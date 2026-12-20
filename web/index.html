@@ -73,6 +73,16 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 #faceLine{font-size:11px;color:var(--mute);min-height:14px;text-align:center;letter-spacing:.02em}
 #autoTag{display:none;position:absolute;top:10px;left:10px;z-index:2;background:rgba(59,130,246,.9);color:#fff;padding:7px 12px;border-radius:10px;font-size:13px}
 #codeText{line-height:1.45;tab-size:2}
+#remoteStage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#070b12;min-height:120px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 0 0 1px rgba(90,200,255,.12);touch-action:none;user-select:none;-webkit-user-select:none}
+#remoteShot{display:block;width:100%;height:auto;cursor:crosshair;-webkit-user-drag:none;user-select:none}
+#remoteHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:13px;color:var(--mute);pointer-events:none}
+.rrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.rrow input{flex:1;min-width:0;font-size:14px;padding:9px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.qb{color:var(--text);padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:13px;transition:border-color .15s,background .15s}
+.qb:hover{border-color:var(--accent)}
+.qb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#remoteTapDot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid #5ac8ff;pointer-events:none;animation:rdot .5s ease-out forwards}
+@keyframes rdot{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.8)}}
 </style></head><body>
 <header>
   <div class="brand"><span id="orb"></span>
@@ -173,6 +183,39 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
   </div>
   <div class="panel" id="p-pc">
     <div id="pcStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">No PC connected.</div>
+    <h4>PC clicker - control your PC from this phone</h4>
+    <div id="remoteStatus" style="font-size:13px;color:var(--mute);margin-bottom:6px">Tap Show screen to see your PC here.</div>
+    <div id="remoteStage"><img id="remoteShot" alt=""><div id="remoteHint">Tap Show screen to see your PC. Then tap a spot on the picture to click there.</div></div>
+    <div class="rrow">
+      <button class="qb" id="rOn">Show screen</button>
+      <button class="qb" id="rOff">Pause</button>
+      <button class="qb" id="rRefresh">Refresh</button>
+      <select id="rQuality" style="font-size:13px;padding:7px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text)"><option value="480">Small</option><option value="720" selected>Normal</option><option value="1080">Sharp</option></select>
+    </div>
+    <div class="rrow">
+      <button class="qb" id="rRight">Right click</button>
+      <button class="qb" id="rDouble">Double click</button>
+      <button class="qb" id="rUp">Scroll up</button>
+      <button class="qb" id="rDown">Scroll down</button>
+    </div>
+    <div class="rrow">
+      <input id="rTypeIn" placeholder="Type on your PC..." autocomplete="off">
+      <button class="act" id="rTypeGo">Type</button>
+    </div>
+    <div class="rrow">
+      <button class="qb" data-rkey="enter">Enter</button>
+      <button class="qb" data-rkey="esc">Esc</button>
+      <button class="qb" data-rkey="backspace">Backspace</button>
+      <button class="qb" data-rkey="tab">Tab</button>
+      <button class="qb" data-rkey="ctrl+a">Select all</button>
+      <button class="qb" data-rkey="ctrl+c">Copy</button>
+      <button class="qb" data-rkey="ctrl+v">Paste</button>
+      <button class="qb" data-rkey="ctrl+z">Undo</button>
+      <button class="qb" data-rkey="alt+tab">Switch app</button>
+      <button class="qb" data-rkey="win">Start</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute)">Tap the picture to click. Pick Right click or Double click, then tap once. The screen stays on your own Wi-Fi and needs the PC link in Settings.</p>
+    <h4>PC tasks - ask Jarvis to work on your PC</h4>
     <div style="display:flex;gap:8px;margin-bottom:8px">
       <input id="taskIn" placeholder="What should Jarvis do on your PC?" style="flex:1;min-width:0;font-size:15px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit">
       <button class="act" id="taskGo">Start</button>
@@ -457,6 +500,15 @@ async function send(text) {
   core.learn(text);
   applyEmotion("thinking", false);
   // PC brain first, when a PC link is set and reachable
+  // PC clicker shortcut: open the PC panel and show the PC screen here
+  if (/\b(pc clicker|pc remote|remote control|control my pc|click on my pc|show (me )?(my |the )?pc screen|see my pc)\b/i.test(text)) {
+    if (!pcBase()) { add("jarvis", "Add your PC link in Settings > PC link first. Then I can show your PC screen here and click for you.", "gentle"); applyEmotion("calm", false); hfResume(); return; }
+    if (openPanel !== "pc") togglePanel("pc");
+    remoteView();
+    add("jarvis", "Here is your PC screen. Tap a spot to click there. Use the buttons for right click, double click, typing and keys.", "joy");
+    applyEmotion("calm", false); hfResume();
+    return;
+  }
   const pc = await pcRequest("POST", "/api/chat", { text });
   if (pc && pc.ok && pc.data && Array.isArray(pc.data.events)) {
     let said = "";
@@ -839,7 +891,7 @@ function togglePanel(name) {
   for (const p of PANELS) $("p-" + p).style.display = "none";
   document.querySelectorAll(".tools button").forEach(b => b.classList.remove("on"));
   openPanel = willOpen ? name : "";
-  if (!willOpen) return;
+  if (!willOpen) { clearInterval(drivePoll); remoteStop(); return; }
   el.style.display = "block";
   const btn = document.querySelector('.tools button[data-panel="' + name + '"]'); if (btn) btn.classList.add("on");
   if (name === "memory") renderMemory();
@@ -847,9 +899,9 @@ function togglePanel(name) {
   else if (name === "games") renderGames();
   else if (name === "settings") fillSettings();
   else if (name === "phone") updatePhonePanel();
-  else if (name === "pc") refreshTask();
+  else if (name === "pc") { refreshTask(); remoteView(); }
   if (name === "pc") clearInterval(drivePoll), drivePoll = setInterval(refreshTask, 2000);
-  else clearInterval(drivePoll);
+  else { clearInterval(drivePoll); remoteStop(); }
 }
 document.querySelectorAll(".tools button").forEach(b => b.onclick = () => togglePanel(b.dataset.panel));
 
@@ -958,6 +1010,84 @@ $("taskGo").onclick = async () => {
   refreshTask();
 };
 $("taskStop").onclick = async () => { await pcRequest("POST", "/api/task/stop", {}); refreshTask(); };
+
+// ---------------------------------------------------------------- PC clicker (see the PC screen, tap to click, type and send keys)
+let remoteTimer = null, remoteTapMode = "left", remoteBusy = false;
+function remoteSetStatus(t) { const el = $("remoteStatus"); if (el) el.textContent = t; }
+function remoteMarkMode() {
+  const r = $("rRight"), d = $("rDouble");
+  if (r) r.classList.toggle("on", remoteTapMode === "right");
+  if (d) d.classList.toggle("on", remoteTapMode === "double");
+}
+async function remoteShot() {
+  if (!pcBase()) { remoteSetStatus("Add your PC link in Settings > PC link first."); return false; }
+  if (remoteBusy) return false;
+  remoteBusy = true;
+  try {
+    const qsel = $("rQuality"), q = qsel && qsel.value ? qsel.value : "720";
+    const res = await pcRequest("GET", "/api/remote/screen?w=" + encodeURIComponent(q));
+    if (!res || !res.ok || !res.data || !res.data.ok) {
+      remoteSetStatus("PC screen not ready: " + ((res && res.data && res.data.error) || "PC offline, or the PC link is missing."));
+      return false;
+    }
+    const img = $("remoteShot"); if (img) img.src = res.data.img || "";
+    const hint = $("remoteHint"); if (hint && res.data.img) hint.style.display = "none";
+    remoteSetStatus("Live from your PC - tap a spot on the screen to click there.");
+    return true;
+  } catch (e) { remoteSetStatus("Could not get the PC screen. Check that the phone and PC are on the same Wi-Fi and the PC link is set."); return false; }
+  finally { remoteBusy = false; }
+}
+function remoteView() {
+  remoteShot();
+  clearInterval(remoteTimer);
+  remoteTimer = setInterval(() => { if (openPanel === "pc") remoteShot(); }, 1600);
+}
+function remoteStop() {
+  clearInterval(remoteTimer); remoteTimer = null;
+  if ($("remoteStatus")) remoteSetStatus("Paused. Tap Show screen to start again.");
+}
+async function remoteAct(path, body) {
+  if (!pcBase()) { remoteSetStatus("Add your PC link in Settings > PC link first."); return null; }
+  const res = await pcRequest("POST", path, body);
+  if (!res || !res.ok || !res.data || res.data.ok === false) {
+    remoteSetStatus("PC said: " + ((res && res.data && res.data.error) || "not reachable."));
+    return null;
+  }
+  return res.data;
+}
+function remoteTapDot(x, y) {
+  const stage = $("remoteStage"); if (!stage || !stage.getBoundingClientRect) return;
+  const r = stage.getBoundingClientRect();
+  const dot = document.createElement("div");
+  dot.id = "remoteTapDot"; dot.style.left = (x - r.left) + "px"; dot.style.top = (y - r.top) + "px";
+  stage.appendChild(dot); setTimeout(() => { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 600);
+}
+async function remoteClickAt(clientX, clientY) {
+  const img = $("remoteShot");
+  if (!img || !img.getBoundingClientRect) return;
+  const r = img.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+  const y = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+  const mode = remoteTapMode; remoteTapMode = "left"; remoteMarkMode();
+  const d = await remoteAct("/api/remote/click", { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000, button: mode === "right" ? "right" : "left", clicks: mode === "double" ? 2 : 1 });
+  if (d) remoteTapDot(clientX, clientY);
+}
+$("remoteStage").onpointerdown = e => { if (e && e.preventDefault) e.preventDefault(); if (e) remoteClickAt(e.clientX, e.clientY); };
+$("rOn").onclick = () => remoteView();
+$("rOff").onclick = () => remoteStop();
+$("rRefresh").onclick = () => remoteShot();
+$("rRight").onclick = () => { remoteTapMode = remoteTapMode === "right" ? "left" : "right"; remoteMarkMode(); };
+$("rDouble").onclick = () => { remoteTapMode = remoteTapMode === "double" ? "left" : "double"; remoteMarkMode(); };
+$("rUp").onclick = () => remoteAct("/api/remote/scroll", { dy: 4 });
+$("rDown").onclick = () => remoteAct("/api/remote/scroll", { dy: -4 });
+$("rTypeGo").onclick = async () => {
+  const input = $("rTypeIn"), text = input && input.value ? input.value : "";
+  if (!text) return;
+  const d = await remoteAct("/api/remote/type", { text });
+  if (d) { input.value = ""; remoteSetStatus("Typed on your PC."); }
+};
+document.querySelectorAll("#p-pc [data-rkey]").forEach(b => b.onclick = () => remoteAct("/api/remote/key", { key: b.dataset.rkey }));
 
 // ---------------------------------------------------------------- reminders (local) and PC notifications
 core.scheduleLocalCheck(due => {

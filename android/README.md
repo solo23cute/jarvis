@@ -51,6 +51,7 @@ so you can talk to it with no PC, no Wi-Fi and no account:
   file is saved to the `shared` folder in the PC workspace (`~/jarvis_projects/shared` by default).
 - **Guides in the app:** streaming, graphic design, game design and level design guides are bundled in
   `web/knowledge.js`, so the phone answers those questions without a PC.
+- **PC clicker (control your PC from the phone):** open the **PC** panel or say "show my PC screen". The app shows your PC screen and sends your taps and clicks back to the PC. Use the buttons for right click, double click, scroll up/down, typing text, and keys (Enter, Esc, Backspace, Tab, Select all, Copy, Paste, Undo, Switch app, Start). It needs the PC link in Settings and the Jarvis PC app running on the same Wi-Fi (`/api/remote/*` in `server.py`, `desktop_remote.py`). The PC needs free `pillow` for the screen and `pyautogui` for mouse and keys. The idea follows the open-source SkyDrive and Roami projects, built new with free tools.
 - **Optional PC link:** add the PC address in Settings to also use PC projects, PC tasks, and Send to PC.
 
 ## What the app can do on your phone
