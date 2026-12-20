@@ -71,6 +71,12 @@ README = """Jarvis for Mac
    it opens the Jarvis web app in your browser instead.
 5. The log file is at ~/Library/Logs/Jarvis.log.
 
+Certificate: open Contents/Resources/Certificates and read README.txt. Apple only
+removes the unidentified developer warning automatically for a paid Apple Developer
+ID certificate and notarization. A self-signed certificate cannot do that. Open the app
+with right-click > Open. You can run Trust-Jarvis-Certificate.command to trust our
+certificate in your keychain.
+
 This app is a launcher script, not a signed Apple binary. The Jarvis files are
 free and open source (MIT). Everything works without an account or paid API.
 """
@@ -121,13 +127,29 @@ def main():
         "Jarvis.app/Contents/Resources/Jarvis.icns",
         "Jarvis.app/Contents/Resources/Read me first - Mac.txt",
     ]
+    extra = []
+    cert_dir = ROOT / "certs"
+    for name, mode in (("Jarvis-CodeSigning.crt", 0o644), ("Jarvis-CodeSigning.cer", 0o644),
+                       ("Trust-Jarvis-Certificate.command", 0o755), ("README.txt", 0o644)):
+        src = cert_dir / name
+        if src.exists():
+            rel = "Jarvis.app/Contents/Resources/Certificates/" + name
+            dst = APP / "Contents" / "Resources" / "Certificates" / name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src.read_bytes())
+            try:
+                dst.chmod(mode)
+            except OSError:
+                pass
+            extra.append((rel, mode))
     with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as archive:
-        for rel in entries:
+        for rel in entries + [name for name, _ in extra]:
             source = APP / rel[len("Jarvis.app/"):]
             data = source.read_bytes()
+            mode = 0o755 if rel.endswith("MacOS/Jarvis") else dict(extra).get(rel, 0o644)
             info = zipfile.ZipInfo(rel, date_time=STAMP)
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = ((0o755 if rel.endswith("MacOS/Jarvis") else 0o644) | stat.S_IFREG) << 16
+            info.external_attr = (mode | stat.S_IFREG) << 16
             archive.writestr(info, data)
     print(f"Wrote {ZIP_PATH.relative_to(ROOT)} for Jarvis {ver} ({ZIP_PATH.stat().st_size} bytes)")
 

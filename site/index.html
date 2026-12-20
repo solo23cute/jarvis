@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis - free AI assistant by thatladybears</title>
+<meta name="description" content="Jarvis is a free AI assistant, coder, game maker and Discord bot for Windows, Android and Mac. Made by thatladybears (ThatLadyBears on Twitch).">
+<meta name="theme-color" content="#07090d">
+<meta property="og:title" content="Jarvis - free AI assistant by thatladybears">
+<meta property="og:description" content="Talk, code, build games, control your PC and phone, use GitHub and Discord. 100% free and open source.">
+<meta property="og:image" content="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#07090d;--panel:#0f1218;--panel2:#141a24;--line:#222b3a;--text:#e9edf4;--mute:#95a0b3;--accent:#6c8cff;--accent2:#c084fc;--good:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#231a45 0,transparent 60%),radial-gradient(900px 600px at 0% 20%,#10294a 0,transparent 55%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+a{color:#a8bcff}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:rgba(7,9,13,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:19px;color:var(--text);text-decoration:none}
+.brand img{width:42px;height:42px;border-radius:12px}
+.nav nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.nav nav a{color:var(--mute);text-decoration:none}
+.nav nav a:hover{color:var(--text)}
+.hero{padding:70px 0 40px;display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.08;margin:0 0 16px;letter-spacing:-1px}
+.hero h1 span{background:linear-gradient(90deg,#7aa2ff,#c084fc,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:19px;color:#c3cddd;max-width:640px}
+.creator{display:inline-flex;align-items:center;gap:8px;background:#1a2235;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;color:#d7deea;margin-bottom:18px}
+.creator b{color:#f0abfc}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid var(--line);color:var(--text);background:var(--panel2);font-size:15px}
+.btn.primary{background:linear-gradient(90deg,#4f7cff,#8b5cf6);border-color:transparent;box-shadow:0 10px 30px rgba(100,100,255,.25)}
+.btn:hover{transform:translateY(-1px)}
+.heroCard{background:linear-gradient(160deg,#151b2a,#0e1320);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.heroCard img.orb{width:190px;height:190px;border-radius:44px;box-shadow:0 0 60px rgba(124,108,255,.35)}
+.heroCard .qr{background:#fff;padding:8px;border-radius:12px;width:150px;height:150px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.badge{font-size:12px;color:#cbd5e1;background:#111827;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+section{padding:46px 0}
+h2{font-size:clamp(25px,3.2vw,36px);margin:0 0 8px;letter-spacing:-.5px}
+.sub{color:var(--mute);max-width:760px;margin:0 0 24px}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h3{margin:0 0 8px;font-size:18px}
+.card p,.card li{color:#b8c3d4;font-size:14.5px}
+.card ul{margin:8px 0 0;padding-left:20px}
+.card .ico{font-size:24px;margin-bottom:8px;display:block}
+.dl .btn{width:100%;margin-top:12px}
+.dl small{color:var(--mute);display:block;margin-top:8px;font-size:12.5px}
+.cert{border-color:#3b335f;background:linear-gradient(170deg,#181430,#0f1218)}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;word-break:break-all;background:#0a0d14;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#cfe0ff;display:block;margin:8px 0}
+.warn{color:#fde68a;background:#2a2110;border:1px solid #5c4a1d;border-radius:12px;padding:12px 14px;font-size:14px;margin:14px 0}
+.ok{color:#a7f3d0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:#cbd5e1;width:150px}
+footer{border-top:1px solid var(--line);padding:28px 0 44px;color:var(--mute);font-size:14px}
+footer b{color:var(--text)}
+.pill{display:inline-block;font-size:11.5px;border-radius:999px;padding:2px 9px;background:#112a22;color:#86efac;border:1px solid #1f513f;margin-left:6px;vertical-align:middle}
+.pill.amber{background:#2a2110;color:#fde68a;border-color:#5c4a1d}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:38px}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="icon.png" alt="Jarvis icon">Jarvis</a>
+    <nav>
+      <a href="#download">Download</a>
+      <a href="#features">What it does</a>
+      <a href="#certificate">Certificate</a>
+      <a href="#start">Get started</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/solo23cute/jarvis" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap hero">
+  <div>
+    <div class="creator">Made by <b>thatladybears</b> &middot; Twitch streamer ThatLadyBears</div>
+    <h1>Jarvis. Your free <span>AI assistant</span>, coder and game maker.</h1>
+    <p class="lead">Talk to Jarvis on your PC, Android phone, Mac or iPhone browser. He remembers you, writes code, builds games, uses GitHub, runs a Discord bot, and controls your PC. Free and open source, with no paid API and no account needed.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe">Download for Windows</a>
+      <a class="btn" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk">Download for Android</a>
+      <a class="btn" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis-Mac.zip">Download for Mac</a>
+      <a class="btn" href="#iphone">iPhone steps</a>
+    </div>
+    <div class="badges">
+      <span class="badge">100% free</span><span class="badge">MIT open source</span><span class="badge">No API keys</span><span class="badge">No subscription</span><span class="badge">Works offline</span><span class="badge">v5.0 official release</span>
+    </div>
+  </div>
+  <div class="heroCard">
+    <img class="orb" src="icon.png" alt="Jarvis logo">
+    <b>Jarvis Mobile &amp; Jarvis Desktop</b>
+    <span style="color:var(--mute);font-size:13px">Scan to open the release page with every download.</span>
+    <img class="qr" src="Jarvis-Mobile-QR.png" alt="QR code for the Jarvis release page">
+  </div>
+</div>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download Jarvis</h2>
+    <p class="sub">All downloads are on the official GitHub Release page: <a href="https://github.com/solo23cute/jarvis/releases/latest" target="_blank" rel="noopener">github.com/solo23cute/jarvis/releases/latest</a>. The QR code opens that page on your phone so you can pick your platform.</p>
+    <div class="grid g3">
+      <div class="card dl">
+        <span class="ico">🖥️</span>
+        <h3>Jarvis Desktop for Windows <span class="pill">EXE</span></h3>
+        <p>A real desktop program. It opens its own window with the voice orb, chat, Talk button, settings, and runs the phone web app in the background. It has the Jarvis icon and a Jarvis code signature.</p>
+        <a class="btn primary" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe">Download Jarvis.exe</a>
+        <small>Windows 10 or 11. Allow it through the firewall for your phone to connect. Install the Jarvis certificate to make the publisher trusted on your PC (see below).</small>
+      </div>
+      <div class="card dl">
+        <span class="ico">📱</span>
+        <h3>Jarvis Mobile for Android <span class="pill">APK</span></h3>
+        <p>The full phone app. It has its own brain without a PC, remembers you, plays local games, builds apps and game APKs, works with GitHub, calls the PC, and finds your PC by itself on the same Wi-Fi.</p>
+        <a class="btn primary" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk">Download Jarvis.apk</a>
+        <small>Android 7 or newer (build 20, v5.0). Signed with the Jarvis Android certificate. Allow installs from your browser when Android asks.</small>
+      </div>
+      <div class="card dl">
+        <span class="ico">🍎</span>
+        <h3>Jarvis for Mac <span class="pill amber">Launcher</span></h3>
+        <p>Unzip and open the Jarvis app with its own icon. It sets up Jarvis in your Library, then opens the Jarvis desktop window (or the browser if your Python has no window support).</p>
+        <a class="btn primary" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis-Mac.zip">Download Jarvis-Mac.zip</a>
+        <small>Needs Python 3 (free from python.org/downloads) and internet on the first run. This is a launcher app, not an Apple-signed program. Right-click &gt; Open if macOS warns. Apple only removes that warning automatically with a paid Apple Developer certificate.</small>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card" id="iphone">
+        <span class="ico">📲</span>
+        <h3>iPhone and iPad</h3>
+        <p>Apple does not allow APK files or unsigned apps from a browser. You can still run Jarvis on iPhone:</p>
+        <ul>
+          <li>Turn on Jarvis on your PC (or Mac) and connect the iPhone to the same Wi-Fi.</li>
+          <li>Open the Jarvis PC link in <b>Safari</b>.</li>
+          <li>Tap <b>Share &gt; Add to Home Screen</b>. Jarvis gets its icon and opens like an app.</li>
+        </ul>
+        <p>This runs the Jarvis brain, voice styles, memory, games, code, GitHub and Discord setup on the iPhone. A native iOS app needs a Mac with Xcode and an Apple developer account, so one is not built here.</p>
+      </div>
+      <div class="card">
+        <span class="ico">🔎</span>
+        <h3>Verify your download</h3>
+        <p>Every file is in the official release. You can also check the fingerprints on the <a href="#certificate">certificate section</a>.</p>
+        <ul>
+          <li><b>Windows:</b> right-click Jarvis.exe &gt; Properties &gt; Digital Signatures.</li>
+          <li><b>Android:</b> Jarvis.apk is signed with the Jarvis Android certificate. Android checks it on install and updates.</li>
+          <li><b>Mac:</b> right-click Jarvis &gt; Open if macOS shows the unidentified developer message.</li>
+          <li><b>Source:</b> everything is public at <a href="https://github.com/solo23cute/jarvis" target="_blank" rel="noopener">github.com/solo23cute/jarvis</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Everything Jarvis does</h2>
+    <p class="sub">One assistant across your PC, phone and Discord. Made to be useful every day, with no paid API and no account.</p>
+    <div class="grid g3">
+      <div class="card"><span class="ico">🗣️</span><h3>Talk and listen</h3><p>Hands-free talk, microphone input and spoken replies. Voice styles include Default, Terminator, Animated, Sweet girl, Shy kid, Hype announcer, Robot, Villain and Calm narrator. Tap "Hear this voice" to try one.</p></div>
+      <div class="card"><span class="ico">🧠</span><h3>A brain that works for free</h3><p>Jarvis uses Ollama or a local model when you have one, then a free online brain with no key, then a small offline brain when the internet is off. The phone has its own brain inside the app and works with no PC.</p></div>
+      <div class="card"><span class="ico">💻</span><h3>Coding and projects</h3><p>Writes complete HTML, JavaScript, Python and scripts. Keeps several projects, edits files, tests code, fixes bugs, and publishes to GitHub from the phone or PC.</p></div>
+      <div class="card"><span class="ico">🎮</span><h3>Games and apps</h3><p>Builds complete phone games (top-down, platformer, runner, shooter, open world, 3D maze) with touch controls and builds installable game APKs. Offline phone apps: calculator, notes, to-do, stopwatch, quiz, dice and coin, unit converter and flashcards.</p></div>
+      <div class="card"><span class="ico">📱</span><h3>Phone helper (Android)</h3><p>With your permission, Jarvis can open apps, tap and type on the screen, read the screen, open settings pages, take screenshots, send notifications and ring your phone. Jarvis cannot play arbitrary games for you by itself.</p></div>
+      <div class="card"><span class="ico">🖱️</span><h3>PC helper</h3><p>Opens apps and websites, controls volume and media, takes screenshots, shows system information, moves the mouse and types for you (with your permission), and runs longer tasks in the background.</p></div>
+      <div class="card"><span class="ico">🐙</span><h3>GitHub without a token to copy</h3><p>Reads public repos with no key. "Sign in with GitHub" shows a short code at github.com/login/device, then push, new repos and publish work with that sign-in stored on your phone. The app shows the exact one-time setup steps and a button to open the GitHub App page.</p></div>
+      <div class="card"><span class="ico">🤖</span><h3>Jarvis in your Discord</h3><p>A real Discord bot. It answers questions, gives server info, gives growth tips for your server size, organizes channels into simple categories, creates channels and roles, sets topics and posts announcements. Only admins can ask for server changes. Jarvis does not delete channels.</p></div>
+      <div class="card"><span class="ico">📞</span><h3>Calls and Jarvis numbers</h3><p>Two-way calls between the phone and the PC: the phone calls the PC window, the PC answers, speaks and calls back. Incoming calls play the real ringtone and show a notification. Jarvis numbers are in-app numbers; real phone lines need a paid phone service.</p></div>
+      <div class="card"><span class="ico">🔗</span><h3>Phone and PC find each other</h3><p>On the same Wi-Fi or Bluetooth tether, the PC calls out every 2 seconds and the phone listens, so they find each other even when the PC firewall blocks incoming probes. The phone repairs the link every 20 seconds. With Tailscale, the phone falls back to the saved Tailscale link by itself when you are away.</p></div>
+      <div class="card"><span class="ico">📅</span><h3>Personal assistant</h3><p>Remembers facts about you, sets reminders, keeps to-do and shopping lists, manages a calendar with clash warnings, gives weather and what to wear, searches the web and Wikipedia, reads news, logs meals, drafts messages, searches notes and gives a daily briefing.</p></div>
+      <div class="card"><span class="ico">🎥</span><h3>Streaming and Twitch</h3><p>Teaches streaming and multistreaming on Twitch, YouTube and TikTok, plans stream titles and tags, and makes stream overlays, thumbnails, logos and colour palettes. Jarvis was made by thatladybears, the Twitch streamer ThatLadyBears.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="certificate">
+  <div class="wrap">
+    <h2>Certificates and verification</h2>
+    <p class="sub">Jarvis has its own certificates, attached to the Windows and Android files. They are self-signed: free, not from a paid certificate company. Here is exactly what they do and what they do not do.</p>
+    <div class="grid g2">
+      <div class="card cert">
+        <h3>Jarvis Code Signing certificate (Windows)</h3>
+        <p>Jarvis.exe is signed with this certificate during the GitHub build. The public certificate is in the release and in the repo.</p>
+        <table>
+          <tr><th>Subject</th><td>CN=Jarvis by thatladybears, O=ThatLadyBears, C=US</td></tr>
+          <tr><th>Valid until</th><td>17 December 2036</td></tr>
+          <tr><th>SHA-256</th><td><span class="mono">CA:25:8A:DF:D7:EA:B9:DD:74:4B:93:74:53:C5:2E:B7:66:D3:29:3C:D8:09:D1:51:8D:5B:76:A5:63:23:17:E0</span></td></tr>
+        </table>
+        <div class="btns">
+          <a class="btn" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis-CodeSigning.cer">Jarvis-CodeSigning.cer</a>
+          <a class="btn" href="https://github.com/solo23cute/jarvis/releases/latest/download/Install-Jarvis-Certificate.bat">Install-Jarvis-Certificate.bat</a>
+        </div>
+        <div class="warn"><b>Truth about self-signed certificates:</b> Windows shows "Unknown publisher" for a self-signed file until you trust the certificate on that PC. To verify it: download the .cer and the .bat into the same folder, double-click the .bat, tap Yes, then right-click Jarvis.exe &gt; Properties &gt; Digital Signatures. It then shows <b>Jarvis by thatladybears</b>. A certificate from a paid public company costs money every year, so this free project uses its own.</div>
+      </div>
+      <div class="card cert">
+        <h3>Jarvis Android certificate</h3>
+        <p>Jarvis.apk is signed with the Jarvis Android key. Android uses this certificate to verify the app and to allow updates. It is already inside the APK.</p>
+        <table>
+          <tr><th>Owner</th><td>CN=Jarvis, OU=Personal, O=Jarvis, L=Local, C=US</td></tr>
+          <tr><th>Valid until</th><td>6 May 2054</td></tr>
+          <tr><th>SHA-256</th><td><span class="mono">6C:59:EB:80:72:5F:40:D8:65:0C:91:AE:B4:3D:E1:2D:99:01:18:30:02:30:9D:B1:2B:BE:B0:73:B9:12:FB:7E</span></td></tr>
+        </table>
+        <div class="btns">
+          <a class="btn" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis-Android.cer">Jarvis-Android.cer</a>
+          <a class="btn" href="https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis-Android.crt">Jarvis-Android.crt</a>
+        </div>
+        <p>Android still shows an "install unknown apps" prompt for APK files from a browser. That is normal for apps not on Google Play; Google Play needs a Play Console account and review.</p>
+        <h3 style="margin-top:18px">Mac and iPhone</h3>
+        <p>The Mac zip includes the Jarvis certificate and a trust script. Apple Gatekeeper only removes the "unidentified developer" warning automatically for a paid Apple Developer ID certificate with notarization, so a self-signed certificate cannot do that for downloaded files. To open Jarvis on Mac: right-click Jarvis &gt; Open. iPhone cannot use this certificate or APK files; use Safari &gt; Add to Home Screen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Windows PC</h3>
+        <ul>
+          <li>Download Jarvis.exe and double-click it. It opens its own desktop window.</li>
+          <li>Optional: install Jarvis-CodeSigning.cer with the .bat so the publisher is trusted.</li>
+          <li>Allow Jarvis through Windows Firewall on a Private network so your phone can connect.</li>
+          <li>Use the window to talk by voice or type. Settings sets your name, city, voice and more.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Android phone</h3>
+        <ul>
+          <li>Download Jarvis.apk and install it. Allow installs from your browser when Android asks.</li>
+          <li>Open Jarvis Mobile. It works alone with no PC and no account.</li>
+          <li>On the same Wi-Fi as your PC, it finds Jarvis on the PC by itself.</li>
+          <li>Settings &gt; GitHub: tap Open GitHub App page, follow the short steps once, then Sign in with GitHub.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Mac</h3>
+        <ul>
+          <li>Download Jarvis-Mac.zip and unzip it. Open Jarvis (right-click &gt; Open if macOS warns).</li>
+          <li>If Python 3 is missing, install it free from python.org/downloads, then open Jarvis again.</li>
+          <li>The first run downloads Jarvis and sets up a Python folder in your Library.</li>
+          <li>The Jarvis desktop window opens, or the web app opens in your browser if your Python has no window support.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Discord bot</h3>
+        <ul>
+          <li>Open the Discord panel in Jarvis Mobile and tap Open Discord Developer Portal.</li>
+          <li>Make a free app, copy the Application ID and Bot Token, and turn on Message Content Intent.</li>
+          <li>Tap Add Jarvis to my Discord and authorize with Administrator permission.</li>
+          <li>Turn on Jarvis on your PC and tap Start bot on my PC. In Discord: <b>@Jarvis help</b>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>Honest limits</h2>
+    <div class="card">
+      <ul>
+        <li><b>No paid services.</b> Jarvis uses free services and free public AI. When those are busy, Jarvis falls back to the built-in brain or says to try again later. Answers can be slower or simpler than paid services.</li>
+        <li><b>Self-signed certificates.</b> They do not remove Windows SmartScreen or macOS Gatekeeper warnings for everyone automatically. You install the Jarvis certificate to trust it on your own PC. A paid code signing certificate, Apple Developer ID and Google Play account are not used.</li>
+        <li><b>iPhone and iPad.</b> Apple blocks apps from opening or controlling other apps. Jarvis on iPhone runs as a Safari Home Screen web app and cannot play App Store games or use your other iPhone apps. A native iOS app is not built here.</li>
+        <li><b>Playing games on Android.</b> Jarvis can open apps and tap or type with accessibility permission, but he does not automatically know how to play arbitrary games.</li>
+        <li><b>Calls.</b> Jarvis numbers and calls work inside the Jarvis app and PC link. Real phone numbers and cellular calls need a paid phone service.</li>
+        <li><b>Discord.</b> Jarvis is a bot, not your user account. Discord does not allow a normal login to post as you (self-bots break Discord rules). The bot runs while Jarvis is open on your PC.</li>
+        <li><b>GitHub.</b> Sign in with GitHub needs a one-time free OAuth App Client ID made with the button and steps in the app.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Jarvis</b> was made by <b>thatladybears</b>, the Twitch streamer <b>ThatLadyBears</b>. Ask him who made him and he says: "thatladybears made me."</p>
+    <p>Free and open source under the MIT License. Source code: <a href="https://github.com/solo23cute/jarvis" target="_blank" rel="noopener">github.com/solo23cute/jarvis</a> &middot; Releases: <a href="https://github.com/solo23cute/jarvis/releases/latest" target="_blank" rel="noopener">latest release</a></p>
+  </div>
+</footer>
+</body>
+</html>

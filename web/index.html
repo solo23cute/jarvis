@@ -217,7 +217,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="field"><label for="sVoiceStyle">Voice style</label><select id="sVoiceStyle"><option value="default">Default - Jarvis</option><option value="terminator">Terminator - deep robot</option><option value="animated">Animated - bright cartoon</option><option value="sweet">Sweet girl - light and sweet</option><option value="shy">Shy kid - soft and slow</option><option value="announcer">Hype announcer - loud and fast</option><option value="robot">Robot - flat and deep</option><option value="villain">Villain - low and smooth</option><option value="narrator">Calm narrator - warm and steady</option></select></div>
     <div class="rrow"><button class="qb" id="sVoiceTry">Hear this voice</button></div>
     <h4>About Jarvis Mobile</h4>
-    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v4.6 - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v5.0 - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
     <h4>Jarvis numbers (in-app calls)</h4>
     <div class="row"><b>Jarvis Mobile</b><span id="numMobile"></span></div>
     <div class="row"><b>Jarvis PC</b><span id="numPc">Not found yet</span></div>
@@ -450,7 +450,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
-let APP_VERSION = "Jarvis Mobile v4.6 (build 19)";
+let APP_VERSION = "Jarvis Mobile v5.0 (build 20)";
 try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
