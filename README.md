@@ -254,7 +254,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   not enough space for the chat model: it skips the 4.7 GB download and uses Ollama or the built-in answers.
   To pick the folder yourself, set `JARVIS_DATA_DIR` (for example `set JARVIS_DATA_DIR=D:\Jarvis_Data`) before
   you start the exe. The Windows installer lets you choose any folder or drive too.
-- **Android:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the
+- **Android (Jarvis Mobile, for phones and tablets):** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the
   [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
   source when Android asks). On first run the app starts by itself with its own brain - no PC, no address
   and no Wi-Fi needed. It works on phones and tablets. A PC link in Settings is optional: add it only to

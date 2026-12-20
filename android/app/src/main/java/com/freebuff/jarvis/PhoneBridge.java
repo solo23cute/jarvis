@@ -106,6 +106,19 @@ public class PhoneBridge {
         return o.toString();
     }
 
+    /** App name, version and build number from this APK, for example "Jarvis Mobile v3.4 (build 7)". */
+    @JavascriptInterface
+    public String appVersion() {
+        try {
+            android.content.pm.PackageInfo pi = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
+            String label = String.valueOf(activity.getApplicationInfo().loadLabel(activity.getPackageManager()));
+            String name = pi.versionName == null ? "" : pi.versionName;
+            return label + " v" + name + " (build " + pi.versionCode + ")";
+        } catch (Exception e) {
+            return "Jarvis Mobile";
+        }
+    }
+
     // ------------------------------------------------------------ voice
 
     @JavascriptInterface

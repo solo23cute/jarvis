@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101420">
-<title>Jarvis</title>
+<title>Jarvis Mobile</title>
 <link rel="icon" type="image/png" href="icon.png">
 <style>
 :root{--bg:#07090d;--panel:#0f1218;--line:#1c222d;--accent:#4f8ff7;--e1:#3b82f6;--e2:#8b5cf6;--red:#ef4444;--purple:#8b5cf6;--blue:#3b82f6;--text:#e9edf4;--mute:#8a93a3}
@@ -107,7 +107,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 </style></head><body>
 <header>
   <div class="brand"><span id="orb"></span>
-    <div id="brandText"><b id="brandName">Jarvis</b><small id="emotionLabel">Calm</small></div>
+    <div id="brandText"><b id="brandName">Jarvis Mobile</b><small id="emotionLabel">Calm</small></div>
   </div>
   <div class="tools">
     <button data-panel="memory">Memory</button>
@@ -137,6 +137,8 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="field"><label for="sVoice">Speak replies</label><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></div>
     <div class="field"><label for="sRate">Voice speed</label><input id="sRate" type="range" min="0.6" max="1.5" step="0.05"></div>
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
+    <h4>About Jarvis Mobile</h4>
+    <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v3.4 - phones and tablets. It has its own brain and works without a PC link.</p>
     <h4>GitHub (free)</h4>
     <p style="font-size:12px;color:var(--mute)">Jarvis works on your GitHub repos with the free git and GitHub CLI tools on your linked PC. No key, token or paid API is used in this app. Connect your PC link below and sign in once on your PC with 'gh auth login'.</p>
     <h4>PC link (optional)</h4>
@@ -313,6 +315,8 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
+let APP_VERSION = "Jarvis Mobile v3.4 (build 7)";
+try { if (P && P.appVersion) APP_VERSION = P.appVersion(); } catch (e) {}
 const core = window.JarvisCore;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -335,7 +339,8 @@ function applyTheme() {
   document.documentElement.style.setProperty("--line", t.line);
   document.documentElement.style.setProperty("--accent", t.accent);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.bg;
-  $("brandName").textContent = core.profile.jarvisName || "Jarvis";
+  const jarvisNm = core.profile.jarvisName || "Jarvis";
+  $("brandName").textContent = (!jarvisNm || jarvisNm === "Jarvis") ? "Jarvis Mobile" : jarvisNm;
   applyEmotion(lastEmotion, document.body.classList.contains("speaking"));
 }
 function applyEmotion(name, speaking) {
@@ -1498,6 +1503,8 @@ function renderMemory() {
 
 function fillSettings() {
   const pr = core.profile;
+  const about = $("appAbout");
+  if (about) about.textContent = APP_VERSION + " - phones and tablets. It has its own brain and works without a PC link.";
   $("sUser").value = pr.userName || ""; $("sJarvis").value = pr.jarvisName || "Jarvis"; $("sCity").value = pr.city || "";
   $("sMood").value = pr.personality || "warm"; $("sTheme").value = pr.theme || "neon"; $("sVoice").value = pr.voiceOn ? "1" : "0";
   $("sRate").value = pr.rate || 1; $("sPitch").value = pr.pitch || 1;
@@ -1540,7 +1547,7 @@ function updatePhonePanel() {
     const info = P.info();
     let extra = "";
     if (P.deviceInfo) { try { const d = JSON.parse(P.deviceInfo()); extra = " - " + d.model + ", battery " + d.battery + "%"; } catch (e) {} }
-    el.textContent = "Phone bridge v" + info.version + " - phone control: " + (info.accessibility ? "on" : "off") +
+    el.textContent = APP_VERSION + " - Phone bridge v" + info.version + " - phone control: " + (info.accessibility ? "on" : "off") +
       " - install apps: " + (info.canInstall ? "allowed" : "not allowed") + extra;
     const ab = $("pAuto"); if (ab) ab.textContent = "Auto-answer calls: " + ((P.autoAnswerOn && P.autoAnswerOn()) ? "on" : "off");
   } catch (e) { el.textContent = "Phone bridge error: " + e; }

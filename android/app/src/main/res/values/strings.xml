@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Jarvis</string>
-    <string name="accessibility_label">Jarvis phone control</string>
+    <string name="app_name">Jarvis Mobile</string>
+    <string name="app_about">Jarvis Mobile: your free AI assistant for phones and tablets. It has its own brain and works without a PC link.</string>
+    <string name="accessibility_label">Jarvis Mobile phone control</string>
     <string name="accessibility_description">Lets Jarvis tap, swipe, type, open apps and take screenshots for you when you ask. It only acts on your commands in the Jarvis app.</string>
 </resources>
