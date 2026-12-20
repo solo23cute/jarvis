@@ -257,9 +257,10 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     apps, tap, swipe, type, press Back/Home/Recents and take a screenshot when you ask (for example "open
     YouTube on my phone", "play my game", "take a phone screenshot"). Tap **Allow installs** once and allow
     unknown apps for Jarvis.
-  - **Jarvis look and moods:** the app shows Jarvis's face (an orb with eyes and a mouth like the app icon).
-    It listens, thinks and moves its mouth while Jarvis talks. Colours follow Jarvis's mood, and Settings >
-    Colors has 12 themes (Neon, Sunset, Ocean, Forest, Mono, Aurora, Cherry, Ember, Royal, Ice, Gold, Night).
+  - **Jarvis look and moods:** the app shows Jarvis's face: the glowing ring with the white **J**, like the
+    Jarvis project icon. It pulses, listens, thinks and shows sound waves while Jarvis talks. Colours follow
+    Jarvis's mood, and Settings > Colors has 12 themes (Neon, Sunset, Ocean, Forest, Mono, Aurora, Cherry,
+    Ember, Royal, Ice, Gold, Night). The app icon is the same ring with the J.
   - **Code studio:** the **Code** panel writes, runs and saves HTML apps on the phone, and can build them into
     their own Android APK, publish to GitHub and send to the PC. **Jarvis writes** asks the free online brain
     for an app or game and puts the code in the editor.
@@ -276,15 +277,15 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   - **Weather advice:** the weather tool now ends with an Advice line (jacket, coat, umbrella) from the temperature and rain chance.
   - **Games:** `make_web_game(project, title, genre)` builds a phone game at once: `topdown` (from levels), `platformer`, `runner` (endless runner), `shooter`, `openworld` (top-down city driving delivery) or `3d` (first-person maze). Every game has touch controls and works as an APK. For a custom idea Jarvis writes its own single-file HTML5 game into `play/index.html`. Remakes are original games in the same style only: no copied names, art or code.
   - **GitHub from the phone:** tap **Publish** in My games to create a GitHub repo for the game and upload it, or say "publish my game". Paste a free GitHub token (classic token with the `repo` scope from github.com/settings/tokens) in Settings first. With a PC link, Jarvis can also list, clone, fix and push your GitHub repos with the free GitHub CLI on the PC.
-  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`). Works on the phone alone.
+  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, a free multistream plan, and step-by-step setup help for Twitch, YouTube and TikTok (also in `knowledge/streaming.md`). Setup asks give the exact steps for the platform you name. Creative asks (titles, description, tags, script) go to the free online brain, with a ready template when offline. Works on the phone alone.
   **Hands-free voice (phone):** the app listens all the time. Just talk - Jarvis hears you, answers out loud, then
   listens again. Typing is optional. Say "stop listening" to turn it off, "start listening" to turn it on, or
-  use **Settings > Voice > Hands-free talk**. A small line under the orb shows "Listening..." and what it heard.
+  use **Settings > Voice > Hands-free talk**. A small line under Jarvis's ring shows "Listening..." and what it heard.
   Jarvis pauses the mic while it speaks and during a call. On a PC browser, hands-free is off by default.
   The app now runs on the phone by itself with a built-in brain (`web/core.js`): it remembers your name, likes,
   city and moods from chat, shows "day N together" and a connection level in Memory, gives every reply an
-  emotion (Happy, Excited, Calm, Thinking, Caring, Gentle, Focused, Playful), and paints the orb and equalizer
-  bars in that emotion colour while it speaks. Settings hold your name, Jarvis's name, your city, style, colour
+  emotion (Happy, Excited, Calm, Thinking, Caring, Gentle, Focused, Playful), and paints Jarvis's ring and
+  equalizer bars in that emotion colour while it speaks. Settings hold your name, Jarvis's name, your city, style, colour
   theme, voice on/off, speed and pitch. Without a PC it handles reminders, to-do, calendar, weather with
   jacket advice, phone control and simple games you make on the phone (play in the app or save as one HTML
   file). It only learns from messages you send; the mic is on only while you tap it.

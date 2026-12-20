@@ -301,18 +301,37 @@
     var K = (typeof window !== "undefined" && window.JARVIS_KNOWLEDGE) || null;
     if (!K) return null;
     var topic = null;
-    if (/stream|twitch|tiktok live|youtube live|obs|overlay|multistream|restream|streamlabs|go live|bitrate|encoder/.test(low)) topic = "streaming";
+    if (/stream|twitch|tiktok live|youtube live|youtube|obs|overlay|multistream|restream|streamlabs|go live|bitrate|encoder/.test(low)) topic = "streaming";
     else if (/thumbnail|logo|palette|font|typography|graphic|colour|color/.test(low)) topic = "design";
     else if (/level design|level layout|design a level|make a level/.test(low)) topic = "level_design";
     else if (/game design|core loop|game idea|game concept|design a game/.test(low)) topic = "game_design";
     if (!topic || !K[topic]) return null;
+    var isCreative = /\b(write|give me|make me|create|plan|ideas?|title|description|tags|script|overlay|thumbnail|logo|palette)\b/.test(low);
+    var isHow = /\bhow\b|set ?up|setup|step|steps|teach|guide|checklist|what do i need|go live|tips?|advice|start (streaming|a stream|my stream)/.test(low);
+    // Creative work (titles, tags, scripts, overlays) goes to the free online brain, with an offline plan in aiFallback.
+    if (isCreative && !/\bhow\b/.test(low) && !/set ?up|setup|step/.test(low) && topic === "streaming") return null;
+    var text = String(K[topic]);
+    if (topic === "streaming" && isHow && !isCreative) {
+      // Give the step-by-step setup steps for the platform the user named.
+      var sections = text.split(/\n##\s+/);
+      var setup = sections.filter(function (s) { return /^platform setup/i.test(s); })[0] || text;
+      var body = setup.split("\n").filter(function (l) { return l.trim() && l.charAt(0) !== "#"; });
+      var wantsTwitch = /twitch/.test(low), wantsYouTube = /youtube/.test(low), wantsTikTok = /tiktok/.test(low);
+      var count = (wantsTwitch ? 1 : 0) + (wantsYouTube ? 1 : 0) + (wantsTikTok ? 1 : 0);
+      var plat = /multistream|many platforms|all platforms|restream|streamyard|one feed/.test(low) || count > 1 ? "many" : wantsTwitch ? "twitch" : wantsYouTube ? "youtube" : wantsTikTok ? "tiktok" : "";
+      var picked = [];
+      if (plat === "many") picked = body.filter(function (l) { return /one feed to many|streamlabs mobile/i.test(l); });
+      else if (plat) picked = body.filter(function (l) { return new RegExp("\\*\\*" + plat + "|" + plat + "\\b", "i").test(l); }).slice(0, 2);
+      else picked = body.filter(function (l) { return /twitch|youtube|tiktok|streamlabs mobile/i.test(l); }).slice(0, 4);
+      if (picked.length) return { text: picked.map(function (l) { return l.replace(/^[-\s]+/, "").replace(/\*\*/g, ""); }).join(" "), emotion: "caring" };
+    }
     var words = low.replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(function (w) { return w.length > 3 && ["make", "please", "help", "about", "with", "from", "game", "stream", "what", "give", "step"].indexOf(w) < 0; });
-    var lines = String(K[topic]).split("\n").filter(function (l) { return l.trim() && l.charAt(0) !== "#"; });
+    var lines = text.split("\n").filter(function (l) { return l.trim() && l.charAt(0) !== "#"; });
     var scored = lines.map(function (l, i) { var t = l.toLowerCase(), s = 0; for (var k = 0; k < words.length; k++) if (t.indexOf(words[k]) >= 0) s++; return { l: l, s: s, i: i }; });
     var pickLines = scored.filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5).sort(function (a, b) { return a.i - b.i; });
     if (pickLines.length < 2) pickLines = lines.slice(0, 5).map(function (l, i) { return { l: l, i: i }; });
-    var text = pickLines.map(function (x) { return String(x.l).replace(/^[-\s]+/, "").replace(/\*\*/g, ""); }).join(" ");
-    return { text: text, emotion: "calm" };
+    var answer = pickLines.map(function (x) { return String(x.l).replace(/^[-\s]+/, "").replace(/\*\*/g, ""); }).join(" ");
+    return { text: answer, emotion: "calm" };
   }
 
   // ------------------------------------------------------------ local replies
@@ -592,7 +611,7 @@
     // small talk and fallback
     if (/thank/.test(low)) return { text: pick(["You are welcome" + (profile.userName ? ", " + profile.userName : "") + ".", "Anytime. That is what I am here for."]), emotion: "joy" };
     if (/joke|funny/.test(low)) return { text: pick(["Why did the developer go broke? They used up all their cache.", "I told my phone a joke. It did not laugh, so I gave it more memory.", "Why do programmers prefer dark mode? Because light attracts bugs."]), emotion: "playful" };
-    if (/\b(help|what can you do|commands)\b/.test(low)) {
+    if (/^(help|commands|help me please)[.!?]*$/.test(low.trim()) || /\bwhat can you do\b/.test(low) || /\bwhat are your commands\b/.test(low)) {
       return { text: "I do everything right here on your phone: I remember you, set reminders, keep lists and your calendar, tell the weather with jacket advice, write code and answer questions with my free brain, write apps with you in my Code studio, make games and play them for you, build and install APKs, publish to GitHub and send work to your PC, open apps and settings, show you how to use pages, and tap or type for you.", emotion: "calm" };
     }
     if (/\b(i love you|you'?re the best|good job|best assistant)\b/.test(low)) {
@@ -647,6 +666,14 @@
       var m = String(text || "").match(/\b(?:called|named|titled|for)\s+([A-Za-z0-9 _'-]{2,30})/i);
       var title = m ? m[1].trim() : (profile.userName ? profile.userName + "'s stream" : "Live now");
       return { text: "Here is a stream overlay I made on your phone. Save it, then add it in OBS as a Browser Source (1920x1080). It has a LIVE badge, a timer and your title.\n```html\n" + overlayHtml(title) + "\n```", emotion: "joy" };
+    }
+    if (/\b(stream|youtube|twitch|tiktok|shorts|video|channel)\b/.test(low) && /\b(title|description|tags|script|ideas?|hook|intro)\b/.test(low)) {
+      var nm = profile.userName || "your";
+      var jn = profile.jarvisName || "Jarvis";
+      return { text: "Here is a ready set you can use or change.\nTitle: LIVE with " + jn + " - " + nm + "'s stream night\nDescription: Come hang out and chat with us. We are live now. Follow and turn on the bell so you do not miss the next stream.\nTags: live, stream, gaming, fun, chat, " + String(nm).toLowerCase() + "live\nHook: Start with one line about what viewers will see today. Keep the title short and clear.", emotion: "joy" };
+    }
+    if (/\b(multistream|multistreaming|one stream|many platforms)\b/.test(low) && /\bplan\b|youtube.*twitch|twitch.*tiktok/.test(low)) {
+      return { text: "Here is a free multistream plan from my guide. Option 1: make a free Restream or StreamYard account, add each destination by connecting the site account, then copy the single custom RTMP server and key into your phone or PC streaming app. Free tiers limit destinations, watermark and stream length, so check them before you go live. Option 2: on a PC, a free OBS plugin such as obs-multi-rtmp sends the stream to each platform yourself. Remember: each platform needs about the full bitrate of upload, so three platforms at 6000 kbps need about 18000 kbps.", emotion: "calm" };
     }
     if (info && info.error === "offline") {
       return { text: "I need internet for that answer, and I cannot reach the internet now. On the phone alone I can still make and play games, build APKs, set reminders, tell the weather, and open apps.", emotion: "gentle" };

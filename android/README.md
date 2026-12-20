@@ -27,8 +27,8 @@ so you can talk to it with no PC, no Wi-Fi and no account:
   to-do and calendar. It learns more each day you talk to it. It only learns from messages you send in the
   app; it does not listen in the background. The mic is on only while you tap it.
 - **Emotions and colours:** every reply has an emotion (Happy, Excited, Calm, Thinking, Caring, Gentle,
-  Focused, Playful). The orb and the equalizer bars at the top change colour like a radio or MP3 player
-  while Jarvis speaks, and the voice pitch and speed follow the emotion.
+  Focused, Playful). Jarvis's ring and the equalizer bars at the top change colour like a radio or MP3
+  player while Jarvis speaks, and the voice pitch and speed follow the emotion.
 - **Settings:** your name, Jarvis's name, your city, Jarvis style, colour theme, voice on/off, voice speed
   and pitch, and an optional PC link. Reset memory clears what it knows about you.
 - **Assistant on the phone:** reminders (with phone notifications), to-do list, calendar, weather with
@@ -55,10 +55,13 @@ so you can talk to it with no PC, no Wi-Fi and no account:
 
 ## What the app can do on your phone
 
-- **Jarvis looks and talks like Jarvis:** a living face (an orb with eyes and a mouth, in the style of the
-  app icon) sits at the top of the screen. It listens, thinks and moves its mouth while Jarvis talks. The
-  whole app changes colour with Jarvis's mood, and Settings > Colors has 12 themes: Neon, Sunset, Ocean,
-  Forest, Mono, Aurora, Cherry, Ember, Royal, Ice, Gold and Night. The app icon is Jarvis's face.
+- **Jarvis looks and talks like Jarvis:** a living face sits at the top of the screen: the glowing ring
+  with the white **J**, like the Jarvis project icon. It pulses, listens, thinks and shows sound waves
+  while Jarvis talks. The whole app changes colour with Jarvis's mood, and Settings > Colors has 12
+  themes: Neon, Sunset, Ocean, Forest, Mono, Aurora, Cherry, Ember, Royal, Ice, Gold and Night. The app
+  icon is the same ring with the J. The **Stream** panel gives step-by-step setup help for Twitch, YouTube
+  and TikTok, a free multistream plan, and (with the free online brain, or a ready template offline)
+  stream titles, descriptions, tags and scripts.
 - **Code studio:** open the **Code** panel to write code on the phone, with several projects and files,
   a code editor, **Run** (shows HTML pages in the app), **Save**, **Install APK** (turns the HTML app
   into its own Android app), **Publish** and **Send to PC**. Tap **Jarvis writes**, ask for any app or

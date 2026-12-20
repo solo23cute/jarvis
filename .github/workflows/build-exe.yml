@@ -1,6 +1,6 @@
 name: Build Windows exe and update release
 # MIT-licensed free build: replaces the release assets from the current code (per-game packages).
-# Phone app build: Jarvis face and moods, 12 colour themes, new Jarvis app icon, Code studio, Jarvis plays games.
+# Phone app build: Jarvis ring-with-J face and matching app icon, stream/YouTube setup help, 12 themes, Code studio.
 # Triggered by a change to this file; builds and replaces the release assets.
 # Builds Jarvis.exe on Windows from the current code and replaces both release assets.
 
