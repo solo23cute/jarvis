@@ -6,7 +6,7 @@
   "use strict";
 
   var SYS_WRITE = "You are Jarvis, a warm, clear and very capable assistant inside the user's phone app. Follow the output format exactly. Plain text only, no markdown fences, no extra talk.";
-  var SYS_CODE = "You are Jarvis, a warm senior software engineer inside the user's phone app. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. No placeholders. Reply with only the code in one ```html code block.";
+  var SYS_CODE = "You are Jarvis, a warm senior software engineer inside the user's phone app. You build any legal app, game, tool or script the user asks for. Do not refuse legal requests and do not add warnings or refusals. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. Make it original: new code, new names and new art. No placeholders. Reply with only the code in one ```html code block.";
 
   function coreOf(env) { return (env && env.core) || (typeof window !== "undefined" && window.JarvisCore) || null; }
   function who(core) {
@@ -105,6 +105,10 @@
     var parts = emailParts(draft);
     var url = "mailto:" + encodeURIComponent(addr) + "?subject=" + encodeURIComponent(parts.subject) + "&body=" + encodeURIComponent(parts.body);
     var send = /\bsend\b/.test(low);
+    if (send && typeof env.consent === "function") {
+      var okMail = await env.consent("email", "Open your email app?", "Jarvis will open your email app with a message to " + (addr || "your contact") + " ready. You still tap Send there.");
+      if (!okMail) return { handled: true, plan: steps, kind: "email", copy: "Subject: " + parts.subject + "\n\n" + parts.body, text: "Okay. I did not open your email app. Here is the draft:\n\nSubject: " + parts.subject + "\n\n" + parts.body, emotion: "calm" };
+    }
     return {
       handled: true, plan: steps, kind: "email",
       copy: "Subject: " + parts.subject + "\n\n" + parts.body,
@@ -133,6 +137,10 @@
     body = body.replace(/^["']|["']$/g, "").trim().slice(0, 400);
     var send = /\bsend\b/.test(low);
     var url = "sms:" + num + "?body=" + encodeURIComponent(body);
+    if (send && typeof env.consent === "function") {
+      var okMsg = await env.consent("sms", "Open your messages app?", "Jarvis will open your messaging app with a text to " + (toName || num || "your contact") + " ready. You still tap Send there.");
+      if (!okMsg) return { handled: true, plan: steps, kind: "sms", copy: body, text: "Okay. I did not open your messages app. Here is the text:\n\n" + body, emotion: "calm" };
+    }
     return {
       handled: true, plan: steps, kind: "sms",
       copy: body, url: send ? url : null,
@@ -190,15 +198,28 @@
     return { handled: true, plan: steps, kind: "plan", text: lines.join("\n"), emotion: "calm" };
   }
 
-  // ---------------------------------------------------------------- build an app or game and test it in the app
+  // ---------------------------------------------------------------- craft anything: build an app or game and test it in the app
+  function craftLib(env) {
+    return (env && env.craft) || (typeof window !== "undefined" && window.JarvisCraft) || null;
+  }
   async function buildApp(orig, env) {
     var steps = ["Decide what the app should do and how it should look", "Write one complete HTML file with the code", "Save it in Code studio on your phone", "Run it in the app so we can test it now"];
     var out = await askAI(env, SYS_CODE, orig + "\n\nMake it complete, touch friendly, and work offline in one file. Put a short name in the <title> tag.");
     var code = extractCode(out);
     if (!code) {
+      var craft = craftLib(env);
+      var off = null;
+      try { off = craft && craft.offlineCraft ? craft.offlineCraft(orig) : null; } catch (e) { off = null; }
+      if (off && off.html) {
+        return {
+          handled: true, plan: steps, kind: "build", code: off.html, title: off.title,
+          text: "I built \"" + off.title + "\" with my own offline builder, saved it in Code studio and opened it in the app so we can test it right now. Try it. Tell me what to change and I will fix it.",
+          emotion: "excited"
+        };
+      }
       return {
         handled: true, plan: steps, kind: "code",
-        text: "I need internet to write a new app, and I cannot reach the free brain now. You can still write the code in Code studio on your phone, or try again when you are online.",
+        text: "I need internet to write new code, and I cannot reach the free brain now. On my own I can still build a calculator, notes, to-do list, stopwatch, quiz or web page. You can also write the code in Code studio on your phone, or try again when you are online.",
         emotion: "gentle"
       };
     }
@@ -207,6 +228,27 @@
     return {
       handled: true, plan: steps, kind: "build", code: code, title: title,
       text: "I wrote \"" + title + "\", saved it in Code studio and opened it in the app so we can test it right now. Try it. Tell me what to change and I will fix it.",
+      emotion: "excited"
+    };
+  }
+
+  // Re-engineer an app idea for mobile: a new, original version with the same job (no copied brand or code).
+  async function remake(orig, env) {
+    var steps = ["Understand what the app or game does", "Design a new original version for your phone", "Write one complete HTML file with the code", "Open it in the app to test"];
+    var out = await askAI(env, SYS_CODE, "Build a new, original mobile app or game that does the same job as what the user describes. Do not copy any brand name, logo, art, text or code from an existing product. Use a new name. Request: " + orig + "\n\nMake it complete, touch friendly and work offline in one HTML file.");
+    var code = extractCode(out);
+    if (!code) {
+      var craft = craftLib(env);
+      var off = null;
+      try { off = craft && craft.offlineCraft ? craft.offlineCraft(orig) : null; } catch (e) { off = null; }
+      if (off && off.html) return { handled: true, plan: steps, kind: "build", code: off.html, title: off.title, text: "I built \"" + off.title + "\" as a new original mobile app with my offline builder and opened it in the app. Try it. Tell me what to change.", emotion: "excited" };
+      return { handled: true, plan: steps, kind: "code", text: "I need internet for the free writing brain to build that now. Tell me the main screens and buttons you want, and I can make a simple offline version. On my own I can build a calculator, notes, to-do list, stopwatch, quiz or web page now.", emotion: "gentle" };
+    }
+    var tm = code.match(/<title[^>]*>([^<]{1,60})<\/title>/i);
+    var title = tm && tm[1] ? tm[1].trim() : "New Mobile App";
+    return {
+      handled: true, plan: steps, kind: "build", code: code, title: title,
+      text: "I made \"" + title + "\", a new original mobile version for your phone, saved it in Code studio and opened it in the app so we can test it now. It uses new code, a new name and new art. Tell me what to change and I will fix it.",
       emotion: "excited"
     };
   }
@@ -249,6 +291,10 @@
       // Create a repo
       var cm = orig.match(/\bcreate\s+(?:a\s+)?(?:new\s+)?repo(?:sitory)?\s+(?:called|named)?\s*([A-Za-z0-9._-]{2,60})/i);
       if (cm) {
+        if (typeof env.consent === "function") {
+          var okRepo = await env.consent("github_create", "Create a GitHub repo?", "Name: " + cm[1] + (/\bprivate\b/.test(low) ? " (private)" : " (public)"));
+          if (!okRepo) return { handled: true, plan: steps, kind: "github", text: "Okay. I did not create that repo.", emotion: "calm" };
+        }
         var made = await gh.createRepo(cm[1], "Made with Jarvis", /\bprivate\b/.test(low));
         return { handled: true, plan: steps, kind: "github", text: "I made your repo " + made.full + ". Add a file with 'write <file> in " + made.full + ": <what it should do>'.", emotion: "excited" };
       }
@@ -266,6 +312,10 @@
           "Repository: " + repo + "\nFile: " + path + "\nUser request: " + instr + "\n\n" + (exists ? "Current content:\n" + cur.text : "The file does not exist yet. Create it."));
         if (!newText) return { handled: true, plan: steps, kind: "github", text: "I need internet for the free writing brain to edit " + path + " right now. Try again when you are online, or edit the file in Code studio and tap Push to GitHub.", emotion: "gentle" };
         newText = extractCode(newText) || newText;
+        if (typeof env.consent === "function") {
+          var okGh = await env.consent("github_write", "Save to GitHub?", "Repo: " + repo + "\nFile: " + path + "\nRequest: " + instr);
+          if (!okGh) return { handled: true, plan: steps, kind: "github", text: "Okay. I did not change " + path + " in " + repo + ".", emotion: "calm" };
+        }
         var saved = await gh.putFileTo(repo, path, newText, (exists ? "Update " : "Add ") + path + " with Jarvis");
         return {
           handled: true, plan: steps, kind: "github",
@@ -392,6 +442,10 @@
     }
     if (!msg) return { handled: true, kind: "sms", text: "Say 'reply to " + (toName || "<name>") + " that <your message>'. " + smsPermNote(err), emotion: "gentle" };
     if (!number) return { handled: true, kind: "sms", text: "I could not find a number for " + (toName || "that contact") + ". " + smsPermNote(err) + " Save them in your contacts, then ask again.", emotion: "gentle" };
+    if (typeof env.consent === "function") {
+      var okTxt = await env.consent("sms_send", "Send this text?", "To: " + (toName || number) + "\n\n" + msg);
+      if (!okTxt) return { handled: true, kind: "sms", text: "Okay. I did not send it. Here is the draft: " + msg, emotion: "calm" };
+    }
     var res = {};
     try { res = JSON.parse(P.sendSms(number, msg) || "{}"); } catch (e) { res = { ok: false, error: String(e) }; }
     if (!res.ok) return { handled: true, kind: "sms", text: "I could not send the text. " + (res.error || "Check the SMS permission for Jarvis."), emotion: "gentle" };
@@ -502,7 +556,13 @@
       return sms(orig, low, env);
     }
 
-    var isCodeWord = /\b(app|website|web app|web page|landing page|tool|calculator|timer|stopwatch|clock|todo|notes|tracker|converter|quiz|game)\b/.test(low) && /\b(make|create|build|code|write|program|design|rebuild)\b/.test(low);
+    if (/\b(reverse[- ]?engineer|re-?engineer|remake|recreate|clone|same as|just like|like the)\b/.test(low) && /\b(app|game|website|web page|tool|tracker|calculator|timer|notes|todo|quiz)\b/.test(low)) {
+      return remake(orig, env);
+    }
+    if (/\bcraft\b/.test(low) && !/\b(platformer|runner|shooter|open world|3d maze|play my game|play for me)\b/.test(low)) {
+      return buildApp(orig, env);
+    }
+    var isCodeWord = /\b(app|website|web app|web page|landing page|tool|calculator|timer|stopwatch|clock|todo|notes|tracker|converter|quiz|game|script|program)\b/.test(low) && /\b(make|create|build|code|write|program|design|rebuild|craft)\b/.test(low);
     var isKnownGame = /\b(platformer|runner|shooter|open world|3d maze|play my game|play for me)\b/.test(low);
     if (isCodeWord && !isKnownGame && (/\b(test|test it|run it|in the app|on my phone|and test|debug|fix it)\b/.test(low) || /\b(app|website|web app|web page|tool|calculator|timer|stopwatch|tracker|converter|quiz)\b/.test(low))) {
       return buildApp(orig, env);
@@ -511,7 +571,7 @@
     return null;
   }
 
-  var api = { run: run, splitTasks: splitTasks, planText: planText, podcastOffline: podcastOffline, build: { podcast: podcast, email: email, sms: sms, dayPlan: dayPlan, buildApp: buildApp, github: github, awardsAdvice: awardsAdvice, readTexts: readTexts, replyText: replyText } };
+  var api = { run: run, splitTasks: splitTasks, planText: planText, podcastOffline: podcastOffline, build: { podcast: podcast, email: email, sms: sms, dayPlan: dayPlan, buildApp: buildApp, remake: remake, github: github, awardsAdvice: awardsAdvice, readTexts: readTexts, replyText: replyText } };
   if (typeof window !== "undefined") window.JarvisAgent = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

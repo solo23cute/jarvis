@@ -262,6 +262,23 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
     for you ("answer calls for me"). The Phone panel has buttons for calendar sync, auto-answer, lock and power.
     Android does not let a normal app turn off or restart the phone by itself, so Jarvis opens the power menu
     where you tap Restart or Power off. Auto-answer and tap-by-name are best effort and depend on the phone maker.
+  - **Phone clicker (SkyDrive-style control on the phone itself, no PC link):** say "show my phone screen" or open
+    the **Phone** panel. Jarvis shows a live picture of your phone screen, refreshes it, and you tap the picture to
+    tap your phone at that spot. Buttons give Back, Home, Recent apps, typing and a row of word buttons that tap
+    any visible word. This works on all your apps, on the phone alone.
+  - **Phone agent:** say "take over my phone and open WhatsApp and message Mom that I am late" or
+    "phone agent <task>". Jarvis reads the screen words, plans one small step at a time with the free brain
+    (built-in offline steps for simple jobs like open an app or go back), and **asks you before every step** in a
+    consent box (Allow once, Always allow, Cancel). You can tap **Stop** any time. It never buys, pays, deletes,
+    or changes passwords by itself.
+  - **Craft anything with the built-in brain:** say "craft a calculator", "make a notes app", "build a to-do list",
+    "make a stopwatch", "make a quiz" or "make a website for my bakery". Without internet, Jarvis builds a working
+    app from its own offline builder and opens it in the app. With internet, the free brain builds any legal app,
+    game, tool or script you ask for. "Reverse engineer <idea> for mobile" or "remake <idea> for mobile" makes a
+    new, original mobile version with new code, name and art (it does not copy brands, assets or code).
+  - **Consent prompts:** Jarvis asks first in a dialog before it sends a text, opens your messages or email app to
+    send, installs an APK, creates or pushes to a GitHub repo, or takes each phone-agent step. Pick **Allow once**,
+    **Always allow** (remembered for that kind of step) or **Cancel**.
   - **Jarvis look and moods:** Jarvis looks like a voice. The top of the screen shows a living voice orb made
     of red, purple and blue light, with a ring of sound waves. It breathes when calm, swirls when it thinks,
     turns red when it listens and sings when it talks. The header orb and the equalizer bars use the same

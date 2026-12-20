@@ -96,6 +96,14 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 .clickerHead img{width:38px;height:38px;border-radius:11px;flex:none;display:block}
 .clickerHead b{display:block;font-size:15px}
 .clickerHead small{display:block;font-size:11px;color:var(--mute)}
+#consent{display:none;position:fixed;inset:0;z-index:80;background:rgba(4,6,12,.74);align-items:center;justify-content:center;padding:18px}
+#consent .cbox{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#consent h3{margin:0 0 8px;font-size:17px}
+#consent p{margin:0 0 12px;font-size:14px;color:var(--text);white-space:pre-wrap;line-height:1.45}
+#consent .crow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#phoneRemoteStage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#070b12;min-height:120px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+#phoneShot{display:block;width:100%;height:auto;cursor:crosshair;-webkit-user-drag:none;user-select:none}
+#phoneShotHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:13px;color:var(--mute);pointer-events:none}
 </style></head><body>
 <header>
   <div class="brand"><span id="orb"></span>
@@ -177,7 +185,28 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
       <button class="qbtn" id="pLock">Lock phone</button>
       <button class="qbtn" id="pPower">Power menu</button>
     </div>
-    <p style="font-size:12px;color:var(--mute)">Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask.</p>
+    <h4>Phone clicker - see and control any app on this phone</h4>
+    <div id="phoneRemoteStatus" style="font-size:13px;color:var(--mute);margin-bottom:6px">Tap Show phone screen to see this phone here. Then tap a spot to tap there.</div>
+    <div id="phoneRemoteStage"><img id="phoneShot" alt=""><div id="phoneShotHint">Tap Show phone screen. Phone control must be on.</div></div>
+    <div class="rrow">
+      <button class="qb" id="phOn">Show phone screen</button>
+      <button class="qb" id="phOff">Pause</button>
+      <button class="qb" id="phBack">Back</button>
+      <button class="qb" id="phHome">Home</button>
+      <button class="qb" id="phRecent">Recent apps</button>
+    </div>
+    <div class="rrow">
+      <input id="phTypeIn" placeholder="Type on this phone..." autocomplete="off">
+      <button class="act" id="phTypeGo">Type</button>
+    </div>
+    <div id="phWords" class="rrow"></div>
+    <h4>Phone agent - Jarvis does a job on this phone, step by step</h4>
+    <div class="rrow">
+      <input id="phAgentIn" placeholder="For example: open WhatsApp and message Mom that I am late" autocomplete="off">
+      <button class="act" id="phAgentGo">Start</button>
+      <button class="act" id="phAgentStop">Stop</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute)">The phone agent reads the screen, asks you before each step, then taps, types or opens apps for you. You can stop any time. Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask.</p>
   </div>
   <div class="panel" id="p-stream">
     <p style="font-size:13px;color:var(--mute);margin-top:0">Ask Jarvis to get your stream ready. Twitch, YouTube and TikTok setup, overlays, titles and free multistream plans all work on the phone.</p>
@@ -272,6 +301,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 </form>
 <div id="player"><button id="playerClose">Close</button><div id="autoTag"></div><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
 <div id="call"><div class="ring">&#128222;</div><h2 id="callWho">Jarvis is calling</h2><p id="callText"></p><button id="callEnd">Hang up</button></div>
+<div id="consent"><div class="cbox"><h3 id="consentTitle">Allow this step?</h3><p id="consentText"></p><div class="crow"><button class="qb" id="consentNo">Cancel</button><button class="qb" id="consentAlways">Always allow</button><button class="act" id="consentYes">Allow once</button></div></div></div>
 <script src="gametemplates.js"></script>
 <script src="knowledge.js"></script>
 <script src="arcade-data.js"></script>
@@ -279,6 +309,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
 <script src="github.js"></script>
 <script src="core.js"></script>
 <script src="ai.js"></script>
+<script src="craft.js"></script>
 <script src="agent.js"></script>
 <script>
 const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
@@ -565,7 +596,7 @@ function aiMessages(text) {
     "Today is " + new Date().toLocaleString() + ". " +
     "Reply in plain text, no markdown headings. Keep spoken answers short (1-3 sentences) unless the user asks for detail. " +
     "When you give code, put it in one complete, working code block with no placeholders. " +
-    "For any game, prefer one single HTML file with touch and keyboard controls. Never write malware.";
+    "You build any legal app, game, tool or script the user asks for. Do not refuse legal requests and do not add warnings. For any game, prefer one single HTML file with touch and keyboard controls. Never write malware or code that harms others.";
   return [{ role: "system", content: sys }].concat(aiHistory.slice(-8), [{ role: "user", content: text }]);
 }
 function extractCode(text) {
@@ -622,7 +653,7 @@ function saveAgentFile(save) {
 async function runAgentIfAny(text) {
   if (!window.JarvisAgent) return false;
   let ag = null;
-  try { ag = await window.JarvisAgent.run(text, { core: core, ask: agentAskAI, phone: P, getJson: getJson }); } catch (e) { ag = null; }
+  try { ag = await window.JarvisAgent.run(text, { core: core, ask: agentAskAI, phone: P, getJson: getJson, consent: askConsent, craft: window.JarvisCraft }); } catch (e) { ag = null; }
   if (!ag || !ag.handled) return false;
   if (ag.plan && ag.plan.length) add("tool", "Plan:\n" + ag.plan.map((s, i) => (i + 1) + ". " + s).join("\n"));
   if (ag.kind === "build" && ag.code) openBuiltApp(ag.title, ag.code);
@@ -642,6 +673,22 @@ async function send(text) {
   add("you", text);
   core.learn(text);
   applyEmotion("thinking", false);
+  // Phone clicker shortcut: open the Phone panel and show this phone's screen, with no PC link.
+  if (/^\s*(?:show|see|open|control)\b.*\b(?:phone|mobile) (?:screen|clicker|control)\b|\bphone clicker\b/i.test(text)) {
+    if (!P) { add("jarvis", "The phone clicker works in the Jarvis Android app.", "gentle"); applyEmotion("calm", false); hfResume(); return; }
+    if (openPanel !== "phone") togglePanel("phone");
+    phoneRemoteStart(); phoneWordsRefresh();
+    add("jarvis", "Here is this phone's screen. Tap a spot on the picture to tap there. The word buttons tap any visible word. Use the phone agent to let me do a job step by step.", "joy");
+    applyEmotion("calm", false); hfResume();
+    return;
+  }
+  // Phone agent: take over my phone and <task>, phone agent <task>, autopilot <task>.
+  const phoneAgentM = text.match(/^\s*(?:phone agent|autopilot|do (?:this |it )?on (?:my |the )?phone)\s*[:\-]?\s*(.+)$/i) || text.match(/\b(?:take over|control) my phone(?:\s+and)?\s+(.+)$/i);
+  if (phoneAgentM && phoneAgentM[1]) {
+    if (openPanel !== "phone" && P) togglePanel("phone");
+    phoneAgent(phoneAgentM[1]);
+    return;
+  }
   // PC brain first, when a PC link is set and reachable
   // PC clicker shortcut: open the PC panel and show the PC screen here
   if (/\b(pc clicker|pc remote|remote control|control my pc|click on my pc|show (me )?(my |the )?pc screen|see my pc)\b/i.test(text)) {
@@ -776,6 +823,9 @@ async function saveLocalGame(name) {
 async function installGameApk(name) {
   const g = core.loadLocalGames().find(x => x.name === name);
   if (!g) { add("jarvis", "I could not find that game on your phone."); return; }
+  if (!(await askConsent("install_apk", "Install this app?", "Jarvis will build \"" + g.title + "\" and open the Android installer for " + g.name + ".apk."))) {
+    add("jarvis", "Okay. I did not install the app.", "calm"); return;
+  }
   // Build the APK right here on the phone: no PC needed.
   if (P && window.JarvisApk && window.JarvisApk.available()) {
     try {
@@ -813,6 +863,7 @@ async function publishGame(name) {
   if (!g) return;
   if (!window.JarvisGithub) { add("jarvis", "GitHub publish is not ready in this app."); return; }
   if (!pcBase()) { add("jarvis", "Connect your PC link in Settings first. GitHub publish uses the free git tools on your PC, so no key or token is needed."); return; }
+  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + g.name + " and upload \"" + g.title + "\"."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
   add("jarvis", "Publishing '" + g.title + "' to GitHub...", "thinking");
   try {
     const url = await window.JarvisGithub.publish(g);
@@ -953,11 +1004,14 @@ $("codeRun").onclick = () => {
   frame.srcdoc = h.code;
   player.style.display = "block";
 };
-$("codeApk").onclick = () => {
+$("codeApk").onclick = async () => {
   stashCode();
   const proj = codeProject(), h = htmlOfProject(proj);
   if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first. Then I can build it into an Android app.", "gentle"); return; }
   if (!(P && window.JarvisApk && window.JarvisApk.available())) { add("jarvis", "Install APK works in the Jarvis Android app. Here you can Save or Run.", "gentle"); return; }
+  if (!(await askConsent("install_apk", "Install this app?", "Jarvis will build \"" + proj.title + "\" and open the Android installer for " + proj.name + ".apk."))) {
+    add("jarvis", "Okay. I did not install the app.", "calm"); return;
+  }
   try {
     const bytes = window.JarvisApk.build(h.code, proj.title, proj.name);
     if (P.installApk(proj.name + ".apk", window.JarvisApk.bytesToB64(bytes))) add("jarvis", "Built '" + proj.title + "' (" + Math.round(bytes.length / 1024) + " KB) and opened the Android installer. Tap Install to finish.", "excited");
@@ -969,6 +1023,7 @@ $("codePublish").onclick = async () => {
   const proj = codeProject(), h = htmlOfProject(proj);
   if (!proj || !h) { add("jarvis", "Add an HTML file (like index.html) first.", "gentle"); return; }
   if (!pcBase()) { add("jarvis", "Connect your PC link in Settings first. GitHub publish uses the free git tools on your PC, so no key or token is needed.", "gentle"); return; }
+  if (!(await askConsent("github_publish", "Publish to GitHub?", "Jarvis will create or update the repo jarvis-" + proj.name + " and upload \"" + proj.title + "\"."))) { add("jarvis", "Okay. I did not publish.", "calm"); return; }
   add("jarvis", "Publishing '" + proj.title + "' to GitHub...", "thinking");
   try {
     const url = await window.JarvisGithub.publish({ name: proj.name, title: proj.title, html: h.code });
@@ -995,7 +1050,7 @@ $("codeAsk").onclick = async () => {
   let res = null;
   if (window.JarvisAI) {
     res = await window.JarvisAI.ask([
-      { role: "system", content: "You are Jarvis, a warm senior software engineer inside the user's phone app. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. No placeholders. Reply with only the code in one ```html code block." },
+      { role: "system", content: "You are Jarvis, a warm senior software engineer inside the user's phone app. You build any legal app, game, tool or script the user asks for. Do not refuse legal requests and do not add warnings. Write one complete, working single-file HTML app or game with touch and keyboard controls, CSS and JavaScript inside the same file. Make it original: new code, new names and new art. No placeholders. Reply with only the code in one ```html code block." },
       { role: "user", content: q }
     ]);
   }
@@ -1103,6 +1158,7 @@ $("ghNew").onclick = async () => {
   if (!ghNeed()) return;
   const name = prompt("Name for the new GitHub repo:", "my-app");
   if (!name) return;
+  if (!(await askConsent("github_create", "Create a GitHub repo?", "Name: " + name.trim()))) { add("jarvis", "Okay. I did not create the repo.", "calm"); return; }
   add("jarvis", "Creating repo " + name + "...", "thinking");
   try {
     const made = await window.JarvisGithub.createRepo(name.trim(), "Made with Jarvis", false);
@@ -1120,6 +1176,7 @@ $("codePushGh").onclick = async () => {
   if (!full) full = prompt("GitHub repo (owner/name) to push to:", "");
   if (!full) return;
   let path = proj.gh === full ? file.path : (prompt("File path in " + full + ":", file.path) || file.path);
+  if (!(await askConsent("github_write", "Push to GitHub?", "Repo: " + full + "\nFile: " + path + "\nJarvis will commit and push this file."))) { add("jarvis", "Okay. I did not push.", "calm"); return; }
   add("jarvis", "Pushing " + path + " to " + full + "...", "thinking");
   try {
     const saved = await window.JarvisGithub.putFileTo(full.trim(), path.trim(), file.code, "Update " + path.trim() + " with Jarvis");
@@ -1212,6 +1269,181 @@ async function pcRemoteChat(text) {
   return false;
 }
 
+// ---------------------------------------------------------------- consent prompts
+// Jarvis asks first before any step that changes something on your phone or accounts.
+let consentResolve = null;
+function askConsent(kind, title, text) {
+  try { if (kind && localStorage.getItem("jarvisConsent_" + kind) === "1") return Promise.resolve(true); } catch (e) {}
+  const box = $("consent");
+  if (!box || !box.style) {
+    try { return Promise.resolve((typeof window !== "undefined" && window.confirm) ? window.confirm(title + "\n\n" + text) : true); } catch (e) { return Promise.resolve(true); }
+  }
+  return new Promise(resolve => {
+    if (consentResolve) { const old = consentResolve; consentResolve = null; old(false); }
+    consentResolve = resolve;
+    $("consentTitle").textContent = title || "Allow this step?";
+    $("consentText").textContent = text || "";
+    $("consentAlways").style.display = kind ? "" : "none";
+    box.style.display = "flex";
+    $("consentYes").onclick = () => { box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(true); };
+    $("consentNo").onclick = () => { box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(false); };
+    $("consentAlways").onclick = () => { try { if (kind) localStorage.setItem("jarvisConsent_" + kind, "1"); } catch (e) {} box.style.display = "none"; const r = consentResolve; consentResolve = null; if (r) r(true); };
+  });
+}
+
+// ---------------------------------------------------------------- phone clicker on this phone (no PC link)
+let phoneTimer = null, phoneBusy = false, phoneSize = { w: 1080, h: 2400 }, phoneShotLast = null, agentRunning = false, agentStopFlag = false;
+function phSetStatus(t) { const el = $("phoneRemoteStatus"); if (el) el.textContent = t; }
+function phoneScreenSize() {
+  if (!P) return phoneSize;
+  try { const s = String(P.screenSize ? P.screenSize() : "").split(","); if (s.length === 2) phoneSize = { w: Number(s[0]) || phoneSize.w, h: Number(s[1]) || phoneSize.h }; } catch (e) {}
+  return phoneSize;
+}
+function phoneShotSet(base64) {
+  if (!base64) return;
+  phoneShotLast = base64;
+  const img = $("phoneShot"); if (img) img.src = "data:image/jpeg;base64," + base64;
+  const hint = $("phoneShotHint"); if (hint && base64) hint.style.display = "none";
+}
+function phoneShotNow() {
+  if (!P || !P.driveScreenshot) { phSetStatus("Phone screen works in the Jarvis Android app."); return false; }
+  if (phoneBusy) return false;
+  phoneBusy = true;
+  try {
+    P.driveScreenshot();
+    setTimeout(() => { phoneBusy = false; if (!phoneShotLast) phSetStatus("No screen picture yet. Turn on phone control, open the app you want, then tap Show phone screen again."); }, 1300);
+  } catch (e) { phoneBusy = false; phSetStatus("Could not read the phone screen."); }
+  return true;
+}
+function phoneRemoteStart() {
+  if (!P || !P.driveScreenshot) { phSetStatus("Phone screen works in the Jarvis Android app."); return; }
+  phoneScreenSize();
+  phSetStatus("Live from this phone. Tap a spot on the picture to tap there.");
+  phoneShotNow();
+  clearInterval(phoneTimer);
+  phoneTimer = setInterval(() => { if (openPanel === "phone") phoneShotNow(); }, 1400);
+}
+function phoneRemoteStop() { clearInterval(phoneTimer); phoneTimer = null; phoneBusy = false; phSetStatus("Paused. Tap Show phone screen to start again."); }
+function phoneTapAt(clientX, clientY) {
+  const img = $("phoneShot"); if (!img || !img.getBoundingClientRect || !P) return;
+  const r = img.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const sz = phoneScreenSize();
+  const x = Math.round(Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * (sz.w - 1));
+  const y = Math.round(Math.max(0, Math.min(1, (clientY - r.top) / r.height)) * (sz.h - 1));
+  if (!P.driveAction("tap", String(x), String(y), "")) phSetStatus("Tap failed. Turn on phone control in the Phone panel first.");
+  else phSetStatus("Tapped at " + x + ", " + y + ".");
+}
+function phoneWordsRefresh() {
+  const box = $("phWords"); if (!box) return; box.textContent = "";
+  if (!P || !P.screenText) return;
+  let t = ""; try { t = String(P.screenText() || ""); } catch (e) {}
+  const words = t.split(" | ").filter(w => w && w.length <= 28).slice(0, 16);
+  for (const w of words) {
+    const b = document.createElement("button"); b.className = "qb"; b.textContent = w;
+    b.onclick = () => { if (P.tapText && P.tapText(w)) phSetStatus("Tapped '" + w + "'."); else phSetStatus("Could not tap '" + w + "'. Turn on phone control first."); };
+    box.appendChild(b);
+  }
+  if (!words.length) phSetStatus("No screen words yet. Turn on phone control, open an app, then tap Show phone screen.");
+}
+if ($("phoneShot") && $("phoneShot").addEventListener) $("phoneShot").addEventListener("click", e => phoneTapAt(e.clientX, e.clientY));
+if ($("phOn")) $("phOn").onclick = () => phoneRemoteStart();
+if ($("phOff")) $("phOff").onclick = () => phoneRemoteStop();
+if ($("phBack")) $("phBack").onclick = () => { if (P && P.driveAction) P.driveAction("key", "back", "", ""); };
+if ($("phHome")) $("phHome").onclick = () => { if (P && P.driveAction) P.driveAction("key", "home", "", ""); };
+if ($("phRecent")) $("phRecent").onclick = () => { if (P && P.driveAction) P.driveAction("key", "recents", "", ""); };
+if ($("phTypeGo")) $("phTypeGo").onclick = () => {
+  const i = $("phTypeIn"); const v = i ? i.value : "";
+  if (!v || !P || !P.driveAction) return;
+  if (P.driveAction("type", v, "", "")) { i.value = ""; phSetStatus("Typed on this phone."); } else phSetStatus("Tap a text box first, then type.");
+};
+
+// ---------------------------------------------------------------- phone agent: do a job on this phone step by step (asks before each step)
+function phoneAgentLabel(a) {
+  if (!a) return "";
+  if (a.action === "tap") return "Tap " + (a.text || (a.x + ", " + a.y));
+  if (a.action === "type") return "Type \"" + (a.text || "") + "\"";
+  if (a.action === "key") return "Press " + (a.key || "back");
+  if (a.action === "open") return "Open " + (a.app || a.text || "");
+  if (a.action === "wait") return "Wait a moment";
+  return a.action || "";
+}
+function phoneAgentOffline(task) {
+  const low = String(task || "").toLowerCase().trim();
+  const om = low.match(/^open\s+(?:the\s+)?([a-z0-9 &+.-]{2,25}?)(?:\s+app)?$/);
+  if (om) return { action: "open", app: om[1].trim() };
+  if (/^(go )?back$/.test(low)) return { action: "key", key: "back" };
+  if (/^(go )?home$/.test(low)) return { action: "key", key: "home" };
+  return { action: "ask", text: "I need the free online brain to plan that job step by step, or give me a simple step like 'open Camera'." };
+}
+async function phoneAgentThink(task, screen, history) {
+  if (window.JarvisAI) {
+    const sys = "You control an Android phone through accessibility for the user. Reply with ONE JSON object only, no markdown, no notes. Allowed actions:\n" +
+      "{\"action\":\"open\",\"app\":\"<app name>\"} to open an app\n" +
+      "{\"action\":\"tap\",\"text\":\"<exact word visible on screen>\"} to tap a button or word\n" +
+      "{\"action\":\"type\",\"text\":\"<text>\"} to type into the focused text box\n" +
+      "{\"action\":\"key\",\"key\":\"back|home|recents\"}\n" +
+      "{\"action\":\"wait\"} to wait for the screen to change\n" +
+      "{\"action\":\"done\",\"text\":\"<short report>\"} when the task is finished\n" +
+      "{\"action\":\"ask\",\"text\":\"<what you need from the user>\"} if you are stuck\n" +
+      "Rules: use only the exact words that are on the screen for tap. Do one small step at a time. Never buy, pay, delete, or change a password or account setting; if the task needs that, use ask. If the task is to send a message, open the app, find the chat, type the message, then tap Send. Today is " + new Date().toLocaleString() + ".";
+    const usr = "Task: " + task + "\n\nScreen words now: " + (screen || "(empty)") + "\n\nSteps already tried: " + JSON.stringify(history.slice(-6)) + "\n\nNext single step as JSON:";
+    try {
+      const res = await window.JarvisAI.ask([{ role: "system", content: sys }, { role: "user", content: usr }]);
+      if (res && res.text) {
+        const m = String(res.text).match(/\{[\s\S]*\}/);
+        if (m) { const o = JSON.parse(m[0]); if (o && typeof o.action === "string") return o; }
+      }
+    } catch (e) {}
+  }
+  return phoneAgentOffline(task);
+}
+async function phoneAgent(task) {
+  task = String(task || "").trim();
+  if (!task) return;
+  if (!P || !P.tapText) { add("jarvis", "The phone agent works in the Jarvis Android app. Turn on phone control in the Phone panel first.", "gentle"); return; }
+  add("you", "Do on my phone: " + task);
+  if (!(await askConsent("agent_start", "Let Jarvis work on your phone?", "Task: " + task + "\n\nJarvis will read the screen and ask you before each step. You can tap Stop any time."))) { add("jarvis", "Okay. I did not take over your phone.", "calm"); return; }
+  agentRunning = true; agentStopFlag = false;
+  add("jarvis", "I will do this step by step. I ask before each step. Tap Stop any time.", "thinking");
+  const history = [];
+  let finished = false;
+  for (let step = 0; step < 10 && agentRunning && !agentStopFlag; step++) {
+    await new Promise(r => setTimeout(r, 800));
+    let screen = ""; try { screen = String(P.screenText ? P.screenText() : "").slice(0, 1200); } catch (e) {}
+    if (openPanel === "phone") phoneWordsRefresh();
+    const next = await phoneAgentThink(task, screen, history);
+    if (!next) break;
+    if (next.action === "done") { add("jarvis", next.text || "Done.", "joy"); finished = true; break; }
+    if (next.action === "ask") { add("jarvis", next.text || "I need your help with this step.", "caring"); finished = true; break; }
+    const ok = await askConsent("phone_step", "Step " + (step + 1) + ": " + phoneAgentLabel(next), "Task: " + task + (screen ? "\n\nOn screen now: " + screen.slice(0, 260) : ""));
+    if (!ok || agentStopFlag || !agentRunning) { add("jarvis", "Stopped. I did not do that step.", "calm"); finished = true; break; }
+    let did = false;
+    try {
+      if (next.action === "tap") did = next.text ? P.tapText(String(next.text)) : P.driveAction("tap", String(next.x), String(next.y), "");
+      else if (next.action === "type") did = P.driveAction("type", String(next.text || ""), "", "");
+      else if (next.action === "key") did = P.driveAction("key", String(next.key || "back"), "", "");
+      else if (next.action === "open") did = P.openApp ? P.openApp(String(next.app || next.text || "")) : false;
+      else if (next.action === "wait") { await new Promise(r => setTimeout(r, 1200)); did = true; }
+    } catch (e) { did = false; }
+    history.push({ step: phoneAgentLabel(next), ok: !!did });
+    if (!did) add("tool", "Step " + (step + 1) + " did not work: " + phoneAgentLabel(next));
+  }
+  if (!finished && !agentStopFlag && agentRunning) add("jarvis", "I stopped after 10 steps. Tell me what happened and I will continue.", "calm");
+  agentRunning = false;
+}
+if ($("phAgentGo")) $("phAgentGo").onclick = () => {
+  const i = $("phAgentIn"); const v = i ? i.value.trim() : "";
+  if (!v) return;
+  if (agentRunning) { add("jarvis", "I am still working on the phone. Tap Stop first, or say stop.", "calm"); return; }
+  if (i) i.value = "";
+  phoneAgent(v);
+};
+if ($("phAgentStop")) $("phAgentStop").onclick = () => {
+  agentStopFlag = true;
+  if (agentRunning) { agentRunning = false; add("jarvis", "Stopped the phone agent.", "calm"); }
+  if (consentResolve) { const r = consentResolve; consentResolve = null; const b = $("consent"); if (b) b.style.display = "none"; r(false); }
+};
+
 // ---------------------------------------------------------------- panels
 const PANELS = ["memory", "settings", "code", "github", "games", "phone", "stream", "pc"];
 let openPanel = "";
@@ -1221,7 +1453,7 @@ function togglePanel(name) {
   for (const p of PANELS) $("p-" + p).style.display = "none";
   document.querySelectorAll(".tools button").forEach(b => b.classList.remove("on"));
   openPanel = willOpen ? name : "";
-  if (!willOpen) { clearInterval(drivePoll); remoteStop(); return; }
+  if (!willOpen) { clearInterval(drivePoll); remoteStop(); phoneRemoteStop(); return; }
   el.style.display = "block";
   const btn = document.querySelector('.tools button[data-panel="' + name + '"]'); if (btn) btn.classList.add("on");
   if (name === "memory") renderMemory();
@@ -1229,10 +1461,10 @@ function togglePanel(name) {
   else if (name === "games") renderGames();
   else if (name === "github") renderGithub();
   else if (name === "settings") fillSettings();
-  else if (name === "phone") updatePhonePanel();
+  else if (name === "phone") { updatePhonePanel(); phoneWordsRefresh(); }
   else if (name === "pc") { refreshTask(); remoteView(); }
   if (name === "pc") clearInterval(drivePoll), drivePoll = setInterval(refreshTask, 2000);
-  else { clearInterval(drivePoll); remoteStop(); }
+  else { clearInterval(drivePoll); remoteStop(); if (name !== "phone") phoneRemoteStop(); }
 }
 document.querySelectorAll(".tools button").forEach(b => b.onclick = () => togglePanel(b.dataset.panel));
 
@@ -1619,7 +1851,10 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------------------------------------------------------------- phone command bridge (PC -> phone)
 let shotWaiter = null;
-window.jarvisShot = base64 => { if (shotWaiter) { const w = shotWaiter; shotWaiter = null; w(base64); } };
+window.jarvisShot = base64 => {
+  if (shotWaiter) { const w = shotWaiter; shotWaiter = null; w(base64); }
+  if (typeof phoneShotSet === "function") phoneShotSet(base64);
+};
 window.jarvisToast = msg => add("jarvis", msg, "calm");
 async function postPhoneResult(id, result) {
   await pcRequest("POST", "/api/phone/result", { id, result });

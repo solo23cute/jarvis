@@ -44,6 +44,7 @@ STATIC = {
     "/github.js": ("github.js", "application/javascript"),
     "/ai.js": ("ai.js", "application/javascript"),
     "/agent.js": ("agent.js", "application/javascript"),
+    "/craft.js": ("craft.js", "application/javascript"),
     "/icon.png": ("icon.png", "image/png"),
     "/clicker-icon.png": ("clicker-icon.png", "image/png"),
     "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
