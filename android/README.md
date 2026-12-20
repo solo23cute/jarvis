@@ -1,6 +1,8 @@
 # Jarvis Android app
 
-`dist/Jarvis.apk` is a small WebView app. It opens the Jarvis web app that runs on your PC, full screen.
+`dist/Jarvis.apk` is the Jarvis phone app. It opens the Jarvis web app that runs on your PC, full screen,
+and adds phone powers: talk and listen, notifications, save files, install game APKs, and phone control
+(tap, swipe, type, open apps, screenshots).
 Download it from the [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk), or use the copy in `dist/`.
 
 ## Install
@@ -11,14 +13,42 @@ Download it from the [latest GitHub Release](https://github.com/solo23cute/jarvi
 3. Open the Jarvis app. Type that link and tap **Connect**. The app saves the link for next time.
 4. The phone and the PC must be on the same Wi-Fi. If the link does not load, check the PC firewall.
 
-The app includes the same features as the web app: chat, the mic button for voice input, **My games**
-(play and download), and **Drive PC** (start and stop desktop tasks; risky steps are still approved on the PC).
+## What the app can do on your phone
 
-Notes:
+Open the **Phone** panel in the app to check the switches below.
+
+- **Talk and listen:** Jarvis speaks with the phone's text-to-speech voice, and the mic button uses Android speech recognition. Works without HTTPS.
+- **Reminders and alerts:** due reminders show as phone notifications, speak, and vibrate.
+- **Phone control** (tap **Enable phone control** once, then turn on **Jarvis phone control** in Android
+  Settings > Accessibility): Jarvis can tap, swipe, press Back/Home/Recents, type text, open apps and take a
+  screenshot. Ask in chat, for example "open YouTube on my phone" or "tap 540 1200". Phone control only acts
+  when you ask. It uses an Android Accessibility Service, so Android shows a warning when you turn it on.
+- **Install game APKs** (tap **Allow installs** once, then allow "install unknown apps" for Jarvis):
+  in **My games**, tap **Install APK** to build and install the game on your phone. The first time, Android
+  asks you to confirm the install. Each new game replaces the old **Jarvis Game** app.
+- **Save files:** tap **Save** in My games to put the project zip in `Download/Jarvis` on your phone.
+- **Play games:** tap **Play** in My games to run the game inside the app.
+- **Streaming:** the **Stream** panel gives one-tap asks for overlays, thumbnails, titles and a free multistream plan.
+
+The phone does **not** run the AI model itself. Chat, coding, building the game and the game APK all run on
+your PC; the phone app shows the result and runs phone actions. Your PC must be on and reachable.
+
+## How the pieces fit
+
+- `android/app/src/main/java/com/freebuff/jarvis/MainActivity.java`: the WebView screen.
+- `PhoneBridge.java`: JavaScript bridge `window.JarvisPhone` (speech, notifications, files, install, drive).
+- `JarvisAccessibilityService.java`: phone control and screenshots.
+- `JarvisFilesProvider.java`: hands the APK file to the Android installer.
+- `android/arcade/`: the tiny game shell. `bash android/build_apk.sh` builds it into `android/arcade-template.apk`.
+  `apk_builder.py` on the PC puts a project's `play/index.html` into the shell and signs it (APK Signature Scheme v2),
+  so no Android SDK is needed to make game APKs. The signing key is `android/arcade-key.pem`.
+
+## Notes
+
 - The APK is self-signed. Keep `android/jarvis-release.keystore` (password `jarvis123`) so future builds
   install as an update over the old app.
-- Voice input uses the phone's browser speech recognition, which may send audio to Google.
-- For HTTPS (needed only for Add to Home Screen in a browser, not for this app), use Tailscale as below.
+- Voice input uses the phone's speech recognition (Google), which may send audio to Google.
+- Screenshots need Android 11 or newer.
 
 ## Rebuild the APK without Android Studio
 
@@ -27,9 +57,9 @@ You need JDK 17+, Android SDK command-line tools, `platforms;android-34`, `build
 export JAVA_HOME=/path/to/jdk-17
 export ANDROID_HOME=/path/to/android-sdk
 python3 -m pip install pillow
-bash android/build_apk.sh        # builds dist/Jarvis.apk
+bash android/build_apk.sh        # builds dist/Jarvis.apk and android/arcade-template.apk
 ```
-The app source is in `android/app/src/main` (`MainActivity.java`, manifest, icons).
+The app source is in `android/app/src/main`.
 
 ## Optional: Trusted Web Activity with HTTPS (Bubblewrap)
 

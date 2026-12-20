@@ -14,7 +14,7 @@ The repository is private until you make it public: sign in to GitHub first.
 
 **Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
 
-**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the latest GitHub Release.
+**Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
 
 
 Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
@@ -237,11 +237,24 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   phone connect. To rebuild it on a Windows PC, run `build_windows.bat`; to try it without building, run
   `python launcher.py`.
 - **Android:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.apk) from the
-  [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). It is a ready phone app. Install it on your phone (allow installs from this
+  [latest GitHub Release](https://github.com/solo23cute/jarvis/releases/latest). Install it on your phone (allow installs from this
   source when Android asks). On first run, type the address shown on the PC when Jarvis starts, for example
-  `http://192.168.1.20:8765/?token=...`. It opens the Jarvis web app full screen with chat, voice, My games
-  and Drive PC. Phone and PC must be on the same Wi-Fi. To rebuild the APK, run `bash android/build_apk.sh`;
-  see `android/README.md`. (The older Bubblewrap HTTPS method is still described there too.)
+  `http://192.168.1.20:8765/?token=...`. It opens the Jarvis web app full screen with chat, voice, My games,
+  a Phone panel, a Stream panel and Drive PC. Phone and PC must be on the same Wi-Fi.
+  On the phone the app adds:
+  - **Phone panel:** shows phone control and install status. Tap **Enable phone control** once, then turn on
+    **Jarvis phone control** in Android Settings > Accessibility. Jarvis can then talk, listen, notify, open
+    apps, tap, swipe, type, press Back/Home/Recents and take a screenshot when you ask (for example "open
+    YouTube on my phone", "play my game", "take a phone screenshot"). Tap **Allow installs** once and allow
+    unknown apps for Jarvis.
+  - **My games:** tap **Play** to run the game in the app, **Install APK** to build the game as an Android
+    app and install it on the phone, or **Save** to put the project zip in `Download/Jarvis`. Game APKs are
+    built by the PC from `make_web_game` output (a phone game with touch controls), so no Android SDK is
+    needed; each new game replaces the old **Jarvis Game** app.
+  - **Stream panel:** one-tap asks for stream overlays, thumbnails, titles and tags, and a free multistream plan.
+  The phone app does not run the AI model. Chat, coding and game builds run on your PC, so keep the PC on and
+  reachable. To rebuild the APK, run `bash android/build_apk.sh`; see `android/README.md`.
+  (The older Bubblewrap HTTPS method is still described there too.)
 
 ## 16. Working in VS Code
 

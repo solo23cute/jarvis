@@ -6,19 +6,18 @@
 <link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png">
 <style>
 body{margin:0;background:#101420;color:#e8eef9;font-family:system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
-header{padding:14px;border-bottom:1px solid #1f2a40;font-weight:600;display:flex;justify-content:space-between;align-items:center}
-header button{background:#1b2538;color:#e8eef9;border:1px solid #2a3850;border-radius:10px;padding:8px 12px;font-size:14px}
-#games,#memory{display:none;padding:10px 14px;border-bottom:1px solid #1f2a40;max-height:40vh;overflow-y:auto;font-size:14px}
+header{padding:12px;border-bottom:1px solid #1f2a40;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:6px}
+header button{background:#1b2538;color:#e8eef9;border:1px solid #2a3850;border-radius:10px;padding:7px 10px;font-size:13px}
+header>div{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#games,#memory,#phone,#stream{display:none;padding:10px 14px;border-bottom:1px solid #1f2a40;max-height:45vh;overflow-y:auto;font-size:14px}
 #memory h4{margin:10px 0 4px;color:#8fa3c4;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 #memory h4:first-child{margin-top:0}
 #memory ul{margin:0;padding-left:18px}
 #memory li{margin:3px 0}
 #memory .empty{color:#8fa3c4}
-header>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-@media (max-width:420px){header button{padding:7px 9px;font-size:13px}}
-.row{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #1b2538}
-.row b{flex:1}
-.row a{color:#7cb7ff;text-decoration:none;padding:6px 10px;border:1px solid #2a3850;border-radius:8px}
+.row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #1b2538;flex-wrap:wrap}
+.row b{flex:1;min-width:100px}
+.row a,.row button{color:#7cb7ff;text-decoration:none;padding:6px 10px;border:1px solid #2a3850;border-radius:8px;background:transparent;font-size:13px}
 #log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:85%;padding:10px 14px;border-radius:14px;line-height:1.4;white-space:pre-wrap}
 .you{align-self:flex-end;background:#2a4a7a}
@@ -29,9 +28,32 @@ input{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:1
 form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background:#3b82f6;color:#fff}
 #mic.on{background:#e11d48}
 #mic:disabled{background:#333}
+.qbtn{background:#1b2538;color:#e8eef9;border:1px solid #2a3850;border-radius:10px;padding:8px 10px;font-size:13px;margin:3px 3px 0 0}
+#player{display:none;position:fixed;inset:0;background:#000;z-index:50}
+#player iframe{width:100%;height:100%;border:0}
+#playerClose{position:absolute;top:10px;right:10px;z-index:2;background:#e11d48;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px}
 </style></head><body>
-<header><span>Jarvis</span><div><button id="memoryBtn">Memory</button><button id="driveBtn">Drive PC</button><button id="gamesBtn">My games</button></div></header>
+<header><span>Jarvis</span><div><button id="memoryBtn">Memory</button><button id="phoneBtn">Phone</button><button id="streamBtn">Stream</button><button id="driveBtn">Drive PC</button><button id="gamesBtn">My games</button></div></header>
 <div id="memory"></div>
+<div id="phone">
+  <div id="phoneStatus" style="font-size:13px;color:#8fa3c4;margin-bottom:8px">Checking phone...</div>
+  <div>
+    <button class="qbtn" id="pInstall">Allow installs</button>
+    <button class="qbtn" id="pAccess">Enable phone control</button>
+    <button class="qbtn" id="pTalk">Say hello</button>
+  </div>
+  <p style="font-size:12px;color:#8fa3c4">Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask.</p>
+</div>
+<div id="stream">
+  <p style="font-size:13px;color:#8fa3c4;margin-top:0">Ask Jarvis to get your stream ready. Multistreaming to several sites at once works best with a free restreaming account; follow the plan Jarvis gives you.</p>
+  <div>
+    <button class="qbtn" data-prompt="Make me a stream overlay and tell me how to use it">Make overlay</button>
+    <button class="qbtn" data-prompt="Make a YouTube thumbnail for my stream">Thumbnail</button>
+    <button class="qbtn" data-prompt="Write my stream title, description and tags">Title and tags</button>
+    <button class="qbtn" data-prompt="Give me a free multistream plan to stream to YouTube, Twitch and TikTok from my phone">Multistream plan</button>
+    <button class="qbtn" data-prompt="How do I make my stream look and sound better?">Improve my stream</button>
+  </div>
+</div>
 <div id="games"></div>
 <div id="drive" style="display:none;padding:10px 14px;border-bottom:1px solid #1f2a40">
   <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -48,7 +70,9 @@ form button{font-size:18px;padding:0 16px;border-radius:12px;border:0;background
   <input id="t" autocomplete="off" placeholder="Ask Jarvis...">
   <button>Send</button>
 </form>
+<div id="player"><button id="playerClose">Close</button><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
 <script>
+const P = window.JarvisPhone || null;   // phone bridge, present only inside the Jarvis Android app
 const params = new URLSearchParams(location.search);
 if (params.get("token")) localStorage.setItem("jarvisToken", params.get("token"));
 let token = localStorage.getItem("jarvisToken") || "";
@@ -68,6 +92,7 @@ function add(cls, text) {
 }
 
 function speak(text) {
+  if (P) { try { P.speak(text); return; } catch (e) {} }
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US";
@@ -104,6 +129,52 @@ document.getElementById("f").onsubmit = e => {
   send(v);
 };
 
+// ---------------------------------------------------------------- games: play, save, install as APK
+const player = document.getElementById("player");
+const frame = document.getElementById("frame");
+document.getElementById("playerClose").onclick = () => { player.style.display = "none"; frame.src = "about:blank"; };
+function playGame(name) {
+  frame.src = "/play/" + encodeURIComponent(name) + "/?token=" + encodeURIComponent(token);
+  player.style.display = "block";
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+async function installGameApk(name) {
+  if (P) {
+    try {
+      add("jarvis", "Getting " + name + " APK...");
+      const r = await fetch("/apk/" + encodeURIComponent(name) + ".apk?token=" + encodeURIComponent(token));
+      if (!r.ok) { add("jarvis", "No APK yet for " + name + ". Ask Jarvis to build the game first (make_web_game)."); return; }
+      const b64 = await blobToBase64(await r.blob());
+      if (P.installApk(name + ".apk", b64)) add("jarvis", "Android installer opened. Tap Install to finish.");
+      else add("jarvis", "Allow installs for Jarvis, then tap Install APK again.");
+    } catch (e) { add("jarvis", "Could not get the APK: " + e); }
+  } else {
+    location.href = "/apk/" + encodeURIComponent(name) + ".apk?token=" + encodeURIComponent(token);
+  }
+}
+async function saveProject(name) {
+  try {
+    const r = await fetch("/download/" + encodeURIComponent(name) + ".zip?token=" + encodeURIComponent(token));
+    if (!r.ok) return;
+    const blob = await r.blob();
+    if (P && P.saveFile) {
+      const ok = P.saveFile(name + ".zip", await blobToBase64(blob), "application/zip");
+      add("jarvis", ok ? "Saved " + name + ".zip to Download/Jarvis on your phone." : "Could not save the file.");
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name + ".zip";
+      a.click();
+    }
+  } catch (e) { /* ignore */ }
+}
 async function loadGames() {
   games.innerHTML = "";
   const r = await fetch("/api/projects", { headers: { "X-Jarvis-Token": token } });
@@ -117,27 +188,37 @@ async function loadGames() {
     name.textContent = p.name;
     row.appendChild(name);
     if (p.play) {
-      const play = document.createElement("a");
-      play.href = "/play/" + encodeURIComponent(p.name) + "/?token=" + encodeURIComponent(token);
-      play.target = "_blank";
+      const play = document.createElement("button");
       play.textContent = "Play";
+      play.onclick = () => playGame(p.name);
       row.appendChild(play);
+      const apk = document.createElement("button");
+      apk.textContent = "Install APK";
+      apk.onclick = () => installGameApk(p.name);
+      row.appendChild(apk);
     }
-    const dl = document.createElement("a");
-    dl.href = "/download/" + encodeURIComponent(p.name) + ".zip?token=" + encodeURIComponent(token);
-    dl.textContent = "Download";
+    const dl = document.createElement("button");
+    dl.textContent = "Save";
+    dl.onclick = () => saveProject(p.name);
     row.appendChild(dl);
     games.appendChild(row);
   }
 }
 
-document.getElementById("gamesBtn").onclick = () => {
-  const open = games.style.display !== "block";
-  games.style.display = open ? "block" : "none";
-  if (open) loadGames();
-};
+function togglePanel(id) {
+  const el = document.getElementById(id);
+  const open = el.style.display !== "block";
+  for (const other of ["memory", "games", "phone", "stream"]) {
+    if (other !== id) document.getElementById(other).style.display = "none";
+  }
+  el.style.display = open ? "block" : "none";
+  clearInterval(drivePoll);
+  document.getElementById("drive").style.display = "none";
+  return open;
+}
+document.getElementById("gamesBtn").onclick = () => { if (togglePanel("games")) loadGames(); };
 
-// Memory panel: what Jarvis remembers, plus reminders, to-do and shopping lists.
+// ---------------------------------------------------------------- memory panel
 const memoryEl = document.getElementById("memory");
 function memorySection(title, items) {
   const h = document.createElement("h4");
@@ -173,11 +254,29 @@ async function loadMemory() {
     memoryEl.textContent = "Can't reach your PC right now.";
   }
 }
-document.getElementById("memoryBtn").onclick = () => {
-  const open = memoryEl.style.display !== "block";
-  memoryEl.style.display = open ? "block" : "none";
-  if (open) loadMemory();
-};
+document.getElementById("memoryBtn").onclick = () => { if (togglePanel("memory")) loadMemory(); };
+
+// ---------------------------------------------------------------- stream panel
+const streamEl = document.getElementById("stream");
+document.getElementById("streamBtn").onclick = () => togglePanel("stream");
+streamEl.querySelectorAll("[data-prompt]").forEach(b => b.onclick = () => { togglePanel("stream"); send(b.dataset.prompt); });
+
+// ---------------------------------------------------------------- phone panel
+const phoneEl = document.getElementById("phone");
+const phoneStatus = document.getElementById("phoneStatus");
+document.getElementById("phoneBtn").onclick = () => { togglePanel("phone"); updatePhonePanel(); };
+document.getElementById("pInstall").onclick = () => { if (P) P.openInstallSettings(); else add("jarvis", "Install control works in the Jarvis Android app."); };
+document.getElementById("pAccess").onclick = () => { if (P) P.openAccessibilitySettings(); else add("jarvis", "Phone control works in the Jarvis Android app."); };
+document.getElementById("pTalk").onclick = () => speak("Hi, I am Jarvis. I am here on your phone.");
+function updatePhonePanel() {
+  if (!P) { phoneStatus.textContent = "Open this page in the Jarvis Android app to use phone features."; return; }
+  try {
+    const info = P.info();
+    phoneStatus.textContent = "Phone bridge v" + info.version + " - phone control: " + (info.accessibility ? "on" : "off") +
+      " - install apps: " + (info.canInstall ? "allowed" : "not allowed") + " - screen: " + P.screenSize();
+  } catch (e) { phoneStatus.textContent = "Phone bridge error: " + e; }
+}
+setInterval(updatePhonePanel, 2000);
 
 // Reminder alerts: the PC marks each reminder once, and the page shows and speaks it.
 async function checkNotifications() {
@@ -189,6 +288,7 @@ async function checkNotifications() {
       const msg = "Reminder: " + rem.text;
       add("jarvis", msg);
       speak(msg);
+      if (P) { try { P.notify("Jarvis reminder", rem.text); P.vibrate(400); } catch (e) {} }
     }
   } catch (err) { /* PC offline: try again on the next check */ }
 }
@@ -207,6 +307,7 @@ async function sendTask(path, body) {
   return r.ok ? r.json() : { error: "Request failed (" + r.status + ")" };
 }
 document.getElementById("driveBtn").onclick = () => {
+  for (const id of ["memory", "games", "phone", "stream"]) document.getElementById(id).style.display = "none";
   const open = document.getElementById("drive").style.display !== "block";
   document.getElementById("drive").style.display = open ? "block" : "none";
   clearInterval(drivePoll);
@@ -224,18 +325,116 @@ document.getElementById("taskGo").onclick = async () => {
 };
 document.getElementById("taskStop").onclick = async () => { await sendTask("/api/task/stop"); refreshTask(); };
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// ---------------------------------------------------------------- voice input
 const mic = document.getElementById("mic");
-if (!SR) {
-  mic.disabled = true;
-  mic.title = "Voice needs Chrome or Safari over HTTPS";
-} else {
+let listenWaiter = null;
+window.jarvisSpeech = (text, err, ok) => {
+  mic.classList.remove("on");
+  if (listenWaiter) { const w = listenWaiter; listenWaiter = null; w({ text: text || "", ok: !!ok, error: err || "" }); return; }
+  if (ok && text) {
+    add("you", text);
+    send(text);
+  } else if (err) add("jarvis", err);
+};
+function startListen() {
+  mic.classList.add("on");
+  if (P) { try { P.listen(); return; } catch (e) { mic.classList.remove("on"); } }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    mic.classList.remove("on");
+    mic.disabled = true;
+    mic.title = "Voice needs the Jarvis Android app, or Chrome or Safari over HTTPS";
+    return;
+  }
   const rec = new SR();
   rec.lang = "en-US";
   rec.interimResults = false;
-  rec.onresult = e => send(e.results[0][0].transcript);
+  rec.onresult = e => { mic.classList.remove("on"); window.jarvisSpeech(e.results[0][0].transcript, "", true); };
+  rec.onerror = () => mic.classList.remove("on");
   rec.onend = () => mic.classList.remove("on");
-  mic.onclick = () => { mic.classList.add("on"); rec.start(); };
+  rec.start();
+}
+mic.onclick = () => {
+  if (!P && !(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+    mic.disabled = true;
+    mic.title = "Voice needs the Jarvis Android app, or Chrome or Safari over HTTPS";
+    return;
+  }
+  startListen();
+};
+
+// ---------------------------------------------------------------- phone command bridge
+let shotWaiter = null;
+window.jarvisShot = base64 => { if (shotWaiter) { const w = shotWaiter; shotWaiter = null; w(base64); } };
+window.jarvisToast = msg => add("jarvis", msg);
+
+async function postPhoneResult(id, result) {
+  try {
+    await fetch("/api/phone/result", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Jarvis-Token": token },
+      body: JSON.stringify({ id, result })
+    });
+  } catch (e) { /* PC offline */ }
+}
+
+async function runPhoneCommand(cmd) {
+  const id = cmd.id;
+  let result = { ok: true };
+  try {
+    const kind = cmd.kind;
+    if (kind === "say") { speak(cmd.text || ""); }
+    else if (kind === "notify") { P.notify(cmd.title || "Jarvis", cmd.text || ""); P.vibrate(300); }
+    else if (kind === "open_app") { result.ok = P.openApp(cmd.app || ""); }
+    else if (kind === "tap") { result.ok = P.driveAction("tap", String(cmd.x), String(cmd.y), ""); }
+    else if (kind === "swipe") { result.ok = P.driveAction("swipe", cmd.x1 + "," + cmd.y1, cmd.x2 + "," + cmd.y2, String(cmd.ms || 300)); }
+    else if (kind === "key") { result.ok = P.driveAction("key", cmd.key || "back", "", ""); }
+    else if (kind === "type") { result.ok = P.driveAction("type", cmd.text || "", "", ""); }
+    else if (kind === "screenshot") {
+      const image = await new Promise(resolve => {
+        shotWaiter = resolve;
+        P.driveScreenshot();
+        setTimeout(() => { if (shotWaiter) { shotWaiter = null; resolve(null); } }, 5000);
+      });
+      result = { ok: !!image, image: image || "" };
+    }
+    else if (kind === "listen") {
+      const heard = await new Promise(resolve => {
+        listenWaiter = resolve;
+        mic.classList.add("on");
+        P.listen();
+        setTimeout(() => { if (listenWaiter) { listenWaiter = null; mic.classList.remove("on"); resolve({ text: "", ok: false }); } }, 12000);
+      });
+      result = { ok: heard.ok, text: heard.text || "" };
+    }
+    else if (kind === "install_apk") {
+      const r = await fetch(cmd.url + "?token=" + encodeURIComponent(token));
+      if (!r.ok) { result = { ok: false, error: "APK not found" }; }
+      else {
+        const b64 = await blobToBase64(await r.blob());
+        result.ok = P.installApk(cmd.name || "game.apk", b64);
+      }
+    }
+  } catch (e) {
+    result = { ok: false, error: String(e) };
+  }
+  await postPhoneResult(id, result);
+}
+
+async function phonePoll() {
+  if (!P) return;
+  let info = "";
+  try { info = JSON.stringify(P.info()); } catch (e) {}
+  try {
+    const r = await fetch("/api/phone/poll?info=" + encodeURIComponent(info), { headers: { "X-Jarvis-Token": token } });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (data.command) runPhoneCommand(data.command);
+  } catch (e) { /* PC offline: try again on the next poll */ }
+}
+if (P) {
+  phonePoll();
+  setInterval(phonePoll, 1000);
 }
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js");

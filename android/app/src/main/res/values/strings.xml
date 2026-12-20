@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Jarvis</string>
+    <string name="accessibility_label">Jarvis phone control</string>
+    <string name="accessibility_description">Lets Jarvis tap, swipe, type, open apps and take screenshots for you when you ask. It only acts on your commands in the Jarvis app.</string>
 </resources>

@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,10 +22,13 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Jarvis mobile app: a full-screen WebView that loads the Jarvis web app running on your PC.
- * On first run it asks for the address printed by the PC program (for example
- * http://192.168.1.20:8765/?token=abc123). The address is saved for next time.
+ * Jarvis mobile app: a full-screen WebView that loads the Jarvis web app running on your PC
+ * and adds phone powers through the JarvisPhone bridge: voice talk and listen, save files,
+ * install game APKs, reminders, and phone control (tap, swipe, type, open apps, screenshots).
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "jarvis";
@@ -32,6 +36,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private SharedPreferences prefs;
+    private PhoneBridge phone;
     private PermissionRequest pendingMic;
 
     @Override
@@ -54,6 +59,10 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
+        phone = new PhoneBridge(this, web);
+        web.addJavascriptInterface(phone, "JarvisPhone");
+        askForPermissions();
+
         // Let the web page use the microphone for voice input (speech recognition).
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -62,7 +71,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                                != PackageManager.PERMISSION_GRANTED) {
                             pendingMic = request;
                             requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
                         } else {
@@ -117,6 +126,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void askForPermissions() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        List<String> need = new ArrayList<>();
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            need.add(android.Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            need.add("android.permission.POST_NOTIFICATIONS");
+        }
+        if (Build.VERSION.SDK_INT <= 28 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            need.add(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        }
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 1);
+    }
+
     private void showAddressDialog(String message) {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -150,7 +174,6 @@ public class MainActivity extends Activity {
         b.setNegativeButton("Change address", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface d, int which) {
-                // Keep the old address, just let the user edit it next time the app starts.
                 prefs.edit().putString(KEY_URL, input.getText().toString().trim()).apply();
                 showAddressDialog("Change the address and tap Connect.");
             }
@@ -162,7 +185,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (pendingMic != null) {
-            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 pendingMic.grant(pendingMic.getResources());
             } else {
                 pendingMic.deny();
@@ -178,5 +201,11 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (phone != null) phone.destroy();
+        super.onDestroy();
     }
 }

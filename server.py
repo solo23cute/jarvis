@@ -19,7 +19,9 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import apk_builder
 import assistant
+import phone
 import tools
 import desktop_agent
 from agent import run_turn
@@ -108,6 +110,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, target.read_bytes(), ctype)
         if not self._authorised(query):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
+        if path == "/api/phone/poll":
+            return self._json(200, phone.poll(query.get("info", [""])[0]))
+        if path == "/api/phone/status":
+            return self._json(200, phone.status_dict())
+        if path.startswith("/apk/") and path.endswith(".apk"):
+            base = project_dir(path[len("/apk/"):-len(".apk")])
+            if base is None:
+                return self._send(404, b"No such project.", "text/plain")
+            apk = apk_builder.game_info(base) if apk_builder.available() else None
+            if apk is None:
+                return self._send(404, b"No game built yet. Ask Jarvis to make a web game first.", "text/plain")
+            return self._send(200, apk.read_bytes(), "application/vnd.android.package-archive",
+                              {"Content-Disposition": f'attachment; filename="{apk.name}"'})
         if path == "/api/task":
             return self._json(200, {"running": desktop_agent.is_running(), "log": desktop_agent.task_log[-50:]})
         if path == "/api/notifications":
@@ -141,6 +156,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/api/phone/result":
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 8000000:
+                return self._json(413, {"error": "result too big"})
+            try:
+                data = json.loads(self.rfile.read(length))
+                phone.post_result(int(data.get("id", 0)), data.get("result") or {})
+            except (json.JSONDecodeError, ValueError, TypeError):
+                return self._json(400, {"error": "bad request"})
+            return self._json(200, {"ok": True})
         if path not in ("/api/chat", "/api/task", "/api/task/stop"):
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
