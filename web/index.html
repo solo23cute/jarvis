@@ -104,6 +104,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
   <div class="tools">
     <button data-panel="memory">Memory</button>
     <button data-panel="code">Code</button>
+    <button data-panel="github">GitHub</button>
     <button data-panel="games">Games</button>
     <button data-panel="phone">Phone</button>
     <button data-panel="stream">Stream</button>
@@ -136,6 +137,20 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="resetMemory">Reset memory</button></div>
     <p style="font-size:12px;color:var(--mute)">Everything works on your phone alone: brain, games, APK builds and GitHub. The PC link is only for sending your work to your PC, PC projects and PC tasks.</p>
   </div>
+  <div class="panel" id="p-github">
+    <div id="ghStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Add your free GitHub token in Settings, then list your repos.</div>
+    <div class="rrow">
+      <button class="qb" id="ghList">List my repos</button>
+      <button class="qb" id="ghNew">New repo</button>
+    </div>
+    <div class="rrow">
+      <input id="ghRepo" placeholder="owner/repo" autocomplete="off">
+      <button class="qb" id="ghFiles">Show files</button>
+    </div>
+    <div id="ghRepoList"></div>
+    <div id="ghFilesList"></div>
+    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. You can also ask: 'fix main.py in owner/repo: add a save button'. Free with your own GitHub token.</p>
+  </div>
   <div class="panel" id="p-games">
     <div style="font-size:12px;color:var(--mute);margin-bottom:4px">Make a game on this phone:</div>
     <button class="qbtn" data-make="platformer">Platformer</button>
@@ -156,6 +171,12 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
       <button class="qbtn" data-settings="wifi">Wi-Fi settings</button>
       <button class="qbtn" data-settings="sound">Sound settings</button>
       <button class="qbtn" data-settings="battery">Battery settings</button>
+    </div>
+    <div style="margin-top:6px">
+      <button class="qbtn" id="pCal">Sync phone calendar</button>
+      <button class="qbtn" id="pAuto">Auto-answer calls: off</button>
+      <button class="qbtn" id="pLock">Lock phone</button>
+      <button class="qbtn" id="pPower">Power menu</button>
     </div>
     <p style="font-size:12px;color:var(--mute)">Phone control lets Jarvis tap, swipe, type, open apps and take screenshots for you. It only acts when you ask.</p>
   </div>
@@ -186,6 +207,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
       <button class="qbtn" id="codeSave">Save</button>
       <button class="qbtn" id="codeApk">Install APK</button>
       <button class="qbtn" id="codePublish">Publish</button>
+      <button class="qbtn" id="codePushGh">Push to GitHub</button>
       <button class="qbtn" id="codeToPc">Send to PC</button>
     </div>
     <div style="display:flex;gap:6px;margin-top:8px">
@@ -209,6 +231,7 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
     <div class="rrow">
       <button class="qb" id="rRight">Right click</button>
       <button class="qb" id="rDouble">Double click</button>
+      <button class="qb" id="rDrag">Drag</button>
       <button class="qb" id="rUp">Scroll up</button>
       <button class="qb" id="rDown">Scroll down</button>
     </div>
@@ -227,6 +250,9 @@ header,#visualizer,#listenState,#panels,#log,form,#stage{position:relative;z-ind
       <button class="qb" data-rkey="ctrl+z">Undo</button>
       <button class="qb" data-rkey="alt+tab">Switch app</button>
       <button class="qb" data-rkey="win">Start</button>
+      <button class="qb" data-rkey="ctrl+t">New tab</button>
+      <button class="qb" data-rkey="ctrl+w">Close tab</button>
+      <button class="qb" data-rkey="f5">Reload</button>
     </div>
     <p style="font-size:12px;color:var(--mute)">Tap the picture to click. Pick Right click or Double click, then tap once. The screen stays on your own Wi-Fi and needs the PC link in Settings.</p>
     <h4>PC tasks - ask Jarvis to work on your PC</h4>
@@ -495,6 +521,34 @@ function runAction(action) {
     else if (action.type === "install_apk") installGameApk(action.name);
     else if (action.type === "publish_game") publishGame(action.name);
     else if (action.type === "play_for_me") playLocalGame(action.name, true);
+    else if (action.type === "tap_text") {
+      if (P && P.tapText) { if (!P.tapText(action.text)) add("jarvis", "I could not find '" + action.text + "' on your screen. Turn on phone control in the Phone panel, or say 'read my screen' first.", "gentle"); }
+      else add("jarvis", "Tapping words on the screen works in the Jarvis Android app.", "gentle");
+    }
+    else if (action.type === "screen_text") {
+      if (P && P.screenText) {
+        const t = String(P.screenText() || "");
+        add("jarvis", t ? "On your screen I see: " + t : "I cannot read the screen now. Turn on phone control in the Phone panel, then open the app and ask again.", t ? "calm" : "gentle");
+      } else add("jarvis", "Reading the screen works in the Jarvis Android app.", "gentle");
+    }
+    else if (action.type === "phone_power") {
+      if (P && P.powerAction) {
+        let r = {}; try { r = JSON.parse(P.powerAction(action.mode)); } catch (e) { r = {}; }
+        if (r && r.ok === false) add("jarvis", r.error || "Turn on phone control in the Phone panel first.", "gentle");
+      } else add("jarvis", "That works in the Jarvis Android app with phone control on.", "gentle");
+    }
+    else if (action.type === "auto_answer") {
+      if (P && P.setAutoAnswer) P.setAutoAnswer(!!action.on);
+      else add("jarvis", "Auto-answer works in the Jarvis Android app with phone control on.", "gentle");
+    }
+    else if (action.type === "answer_now") {
+      if (P && P.answerNow) { if (!P.answerNow()) add("jarvis", "I could not find the Answer button. Turn on phone control, or tap Answer on your screen.", "gentle"); }
+      else add("jarvis", "Answering calls works in the Jarvis Android app with phone control on.", "gentle");
+    }
+    else if (action.type === "call_at") scheduleCall(action.at, action.text);
+    else if (action.type === "sync_calendar") syncPhoneCalendar();
+    else if (action.type === "calendar_export") exportCalendarToPhone().then(n => { if (n) add("jarvis", "Copied " + n + " event" + (n === 1 ? "" : "s") + " to your phone calendar.", "joy"); });
+    else if (action.type === "calendar_add") { if (P && P.calendarAdd) { try { P.calendarAdd(action.text, action.at, action.at + 3600000, ""); } catch (e) {} } }
   } catch (e) { /* ignore */ }
 }
 
@@ -573,6 +627,7 @@ async function runAgentIfAny(text) {
   if (!ag || !ag.handled) return false;
   if (ag.plan && ag.plan.length) add("tool", "Plan:\n" + ag.plan.map((s, i) => (i + 1) + ". " + s).join("\n"));
   if (ag.kind === "build" && ag.code) openBuiltApp(ag.title, ag.code);
+  if (ag.kind === "githubfile" && ag.code) openRepoFile(ag.full, ag.path, ag.code);
   if (ag.kind === "phone" && openPanel !== "phone") togglePanel("phone");
   if (ag.save) saveAgentFile(ag.save);
   if (ag.copy && P && P.setClipboard) { try { P.setClipboard(ag.copy); } catch (e) {} }
@@ -597,6 +652,10 @@ async function send(text) {
     add("jarvis", "Here is your PC screen. Tap a spot to click there. Use the buttons for right click, double click, typing and keys.", "joy");
     applyEmotion("calm", false); hfResume();
     return;
+  }
+  // PC clicker from chat: "type hello on my pc", "press enter on my pc", "open notepad on my pc".
+  if (pcBase()) {
+    try { if (await pcRemoteChat(text)) { applyEmotion("calm", false); hfResume(); return; } } catch (e) {}
   }
   const pc = await pcRequest("POST", "/api/chat", { text });
   if (pc && pc.ok && pc.data && Array.isArray(pc.data.events)) {
@@ -973,8 +1032,192 @@ function openInCodeStudio(code) {
   add("jarvis", "Opened the code in my Code studio. Tap Run to see it, or Install APK to put it on your phone.", "joy");
 }
 
+// ---------------------------------------------------------------- GitHub on the phone (repos, files, push)
+function ghTokenGet() { return (localStorage.getItem("jarvisGithubToken") || "").trim(); }
+function ghNeed() {
+  if (!window.JarvisGithub) { add("jarvis", "GitHub is not ready in this app.", "gentle"); return false; }
+  if (!ghTokenGet()) { add("jarvis", "Add your free GitHub token in Settings > GitHub first.", "gentle"); if (openPanel !== "settings") togglePanel("settings"); return false; }
+  return true;
+}
+function openRepoFile(full, path, code) {
+  const list = loadCodeProjects();
+  let proj = list.find(p => p.gh === full) || list.find(p => p.name === String(full || "").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase());
+  if (!proj) { proj = { name: String(full || "github-repo").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase().slice(0, 40) || "github-repo", title: full, created: Date.now(), files: [], gh: full }; list.push(proj); }
+  let f = proj.files.find(x => x.path === path);
+  if (f) f.code = code; else { proj.files.push({ path: path, code: code }); proj.files = proj.files.slice(-10); }
+  saveCodeProjects(list);
+  localStorage.setItem("jarvisGhLastRepo", full);
+  localStorage.setItem("jarvisGhLastFile", path);
+  codeSel = { project: proj.name, file: path };
+  if (openPanel !== "code") togglePanel("code"); else renderCode();
+}
+function renderGithub() {
+  const st = $("ghStatus");
+  if (!st) return;
+  st.textContent = ghTokenGet() ? "GitHub token is saved. Tap List my repos, or type owner/repo and tap Show files." : "Add your free GitHub token in Settings > GitHub first.";
+  const box = $("ghRepoList"); if (box && !box.childNodes.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No repos loaded yet."; box.appendChild(e); }
+  const fb = $("ghFilesList"); if (fb && !fb.childNodes.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No files loaded yet."; fb.appendChild(e); }
+}
+async function ghListRepos() {
+  if (!ghNeed()) return;
+  $("ghStatus").textContent = "Loading your repos...";
+  try {
+    const repos = await window.JarvisGithub.listRepos(ghTokenGet());
+    const box = $("ghRepoList"); box.textContent = "";
+    $("ghStatus").textContent = repos.length ? "You have " + repos.length + " repos. Tap one to see its files." : "No repos yet. Tap New repo to make one.";
+    for (const r of repos) {
+      const row = document.createElement("div"); row.className = "rrow";
+      const b = document.createElement("button"); b.className = "qb"; b.textContent = r.full + (r.private ? " (private)" : "");
+      b.onclick = () => ghShowFiles(r.full); row.appendChild(b);
+      if (r.description) { const s = document.createElement("small"); s.style.cssText = "font-size:11px;color:var(--mute)"; s.textContent = r.description.slice(0, 60); row.appendChild(s); }
+      box.appendChild(row);
+    }
+  } catch (e) { $("ghStatus").textContent = "GitHub said: " + (e && e.message ? e.message : e); }
+}
+async function ghShowFiles(full) {
+  if (!ghNeed()) return;
+  full = String(full || $("ghRepo").value || "").trim();
+  if (!full) { $("ghStatus").textContent = "Type owner/repo or tap a repo first."; return; }
+  $("ghStatus").textContent = "Reading files in " + full + "...";
+  try {
+    const info = await window.JarvisGithub.listFiles(full, ghTokenGet());
+    $("ghStatus").textContent = info.full + " (branch " + info.branch + "): " + info.files.length + " files. Tap a file to open it in Code studio.";
+    $("ghRepo").value = info.full;
+    const box = $("ghFilesList"); box.textContent = "";
+    for (const p of info.files.slice(0, 120)) {
+      const row = document.createElement("div"); row.className = "rrow";
+      const b = document.createElement("button"); b.className = "qb"; b.textContent = p;
+      b.onclick = () => ghOpenFile(info.full, p); row.appendChild(b);
+      box.appendChild(row);
+    }
+  } catch (e) { $("ghStatus").textContent = "GitHub said: " + (e && e.message ? e.message : e); }
+}
+async function ghOpenFile(full, path) {
+  if (!ghNeed()) return;
+  add("jarvis", "Opening " + path + " from " + full + "...", "thinking");
+  try {
+    const got = await window.JarvisGithub.getFile(full, path, ghTokenGet());
+    openRepoFile(got.full, got.path, got.text);
+    add("jarvis", "Opened " + got.path + " in Code studio. Edit it, tap Save, then tap Push to GitHub.", "joy");
+  } catch (e) { add("jarvis", "GitHub said: " + (e && e.message ? e.message : e), "gentle"); }
+}
+$("ghList").onclick = () => ghListRepos();
+$("ghFiles").onclick = () => ghShowFiles($("ghRepo").value);
+$("ghNew").onclick = async () => {
+  if (!ghNeed()) return;
+  const name = prompt("Name for the new GitHub repo:", "my-app");
+  if (!name) return;
+  add("jarvis", "Creating repo " + name + "...", "thinking");
+  try {
+    const made = await window.JarvisGithub.createRepo(name.trim(), ghTokenGet(), "Made with Jarvis", false);
+    $("ghRepo").value = made.full;
+    add("jarvis", "Created " + made.full + ": " + made.url, "joy");
+    ghShowFiles(made.full);
+  } catch (e) { add("jarvis", "GitHub said: " + (e && e.message ? e.message : e), "gentle"); }
+};
+$("codePushGh").onclick = async () => {
+  stashCode();
+  if (!ghNeed()) return;
+  const proj = codeProject(), file = codeFile(proj);
+  if (!proj || !file) { add("jarvis", "Add a file first, then tap Push to GitHub.", "gentle"); return; }
+  let full = proj.gh || localStorage.getItem("jarvisGhLastRepo") || "";
+  if (!full) full = prompt("GitHub repo (owner/name) to push to:", ghTokenGet() ? "" : "");
+  if (!full) return;
+  let path = proj.gh === full ? file.path : (prompt("File path in " + full + ":", file.path) || file.path);
+  add("jarvis", "Pushing " + path + " to " + full + "...", "thinking");
+  try {
+    const saved = await window.JarvisGithub.putFileTo(full.trim(), path.trim(), file.code, "Update " + path.trim() + " with Jarvis", ghTokenGet());
+    proj.gh = saved.full; saveCodeProjects(loadCodeProjects().map(p => (p.name === proj.name ? proj : p)));
+    localStorage.setItem("jarvisGhLastRepo", saved.full); localStorage.setItem("jarvisGhLastFile", saved.path);
+    add("jarvis", "Pushed " + saved.path + " to " + saved.full + ". Open it on GitHub: " + saved.url, "joy");
+  } catch (e) { add("jarvis", "GitHub push failed: " + (e && e.message ? e.message : e), "gentle"); }
+};
+
+// ---------------------------------------------------------------- phone calendar sync and scheduled calls
+async function importPhoneCalendar(days) {
+  if (!P || !P.calendarUpcoming) { add("jarvis", "Phone calendar sync works in the Jarvis Android app.", "gentle"); return 0; }
+  let arr = [];
+  try { arr = JSON.parse(P.calendarUpcoming(days || 30) || "[]"); } catch (e) { arr = []; }
+  if (!arr.length) { add("jarvis", "I found no events in your phone calendar in the next 30 days. If this is the first time, allow calendar access for Jarvis and ask again.", "calm"); return 0; }
+  const prof = core.profile; let added = 0;
+  for (const ev of arr) {
+    if (!ev || !ev.begin) continue;
+    const title = String(ev.title || "Event");
+    const text = title + (ev.where ? " (" + ev.where + ")" : "");
+    if (!prof.calendar.some(c => c.text === text && Math.abs(c.at - ev.begin) < 60000)) { prof.calendar.push({ id: prof._seq++, text: text, at: ev.begin, fromPhone: true }); added++; }
+  }
+  core.save();
+  return added;
+}
+async function exportCalendarToPhone() {
+  if (!P || !P.calendarAdd) { add("jarvis", "Phone calendar sync works in the Jarvis Android app.", "gentle"); return 0; }
+  const prof = core.profile, now = Date.now(); let n = 0;
+  for (const ev of (prof.calendar || [])) {
+    if (ev.at < now - 60000 || ev.sentPhone) continue;
+    let res = {}; try { res = JSON.parse(P.calendarAdd(ev.text, ev.at, ev.at + 3600000, "") || "{}"); } catch (e) { res = { ok: false, error: String(e) }; }
+    if (res.ok) { ev.sentPhone = true; n++; } else { add("jarvis", "Phone calendar: " + (res.error || "could not add " + ev.text), "gentle"); break; }
+  }
+  if (n) core.save();
+  return n;
+}
+async function syncPhoneCalendar() {
+  const n = await importPhoneCalendar(30);
+  if (n) add("jarvis", "Added " + n + " event" + (n === 1 ? "" : "s") + " from your phone calendar to our plan. Say 'what is on my calendar' or 'plan my day'.", "joy");
+  if (openPanel === "memory") renderMemory();
+}
+function scheduleCall(at, text) {
+  const ms = Math.max(0, Number(at) - Date.now());
+  if (ms > 2147483000) { add("jarvis", "That call is too far ahead. Pick a time within about 24 days.", "gentle"); return; }
+  setTimeout(() => incomingCall(text), ms);
+}
+$("pCal").onclick = () => syncPhoneCalendar().then(() => { if (P && P.calendarAdd) return exportCalendarToPhone(); });
+$("pAuto").onclick = () => {
+  if (!P || !P.setAutoAnswer) { add("jarvis", "Auto-answer works in the Jarvis Android app.", "gentle"); return; }
+  let on = false; try { on = !(P.autoAnswerOn && P.autoAnswerOn()); P.setAutoAnswer(on); } catch (e) {}
+  updatePhonePanel();
+  add("jarvis", on ? "Auto-answer is on. When the phone rings, I will tap Answer for you while phone control is on. This is best effort and may depend on your phone maker." : "Auto-answer is off.", "calm");
+};
+$("pLock").onclick = () => runAction({ type: "phone_power", mode: "lock" });
+$("pPower").onclick = () => runAction({ type: "phone_power", mode: "menu" });
+
+// ---------------------------------------------------------------- PC clicker from chat
+async function pcRemoteChat(text) {
+  const s = String(text || "").trim(), low = s.toLowerCase();
+  if (!/\bpc\b|\bcomputer\b/.test(low)) return false;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let m;
+  // Open an app or web page on the PC through Start / Run
+  m = s.match(/\bopen\s+(?:the\s+)?(.+?)\s+on\s+(?:my\s+|the\s+)?(?:pc|computer)\b/i);
+  if (m) {
+    const what = m[1].replace(/^app\s+/i, "").trim();
+    await remoteAct("/api/remote/key", { key: "win" }); await wait(700);
+    await remoteAct("/api/remote/type", { text: what }); await wait(400);
+    const d = await remoteAct("/api/remote/key", { key: "enter" });
+    if (d) { add("jarvis", "Opened " + what + " on your PC.", "joy"); return true; }
+    return true;
+  }
+  m = s.match(/\btype\s+["']?(.+?)["']?\s+on\s+(?:my\s+|the\s+)?(?:pc|computer)\b/i);
+  if (m) { const d = await remoteAct("/api/remote/type", { text: m[1] }); if (d) add("jarvis", "Typed on your PC.", "joy"); return true; }
+  m = s.match(/\b(?:press|send|hit)\s+(?:the\s+)?([A-Za-z0-9+ -]{1,20}?)\s+(?:key\s+)?on\s+(?:my\s+|the\s+)?(?:pc|computer)\b/i);
+  if (m) {
+    const km = { enter: "enter", return: "enter", escape: "esc", esc: "esc", tab: "tab", space: "space", backspace: "backspace", delete: "delete", up: "up", down: "down", left: "left", right: "right", home: "home", end: "end", f5: "f5", reload: "f5", refresh: "f5", win: "win", start: "win", windows: "win", "switch app": "alt+tab", copy: "ctrl+c", paste: "ctrl+v", cut: "ctrl+x", undo: "ctrl+z", "select all": "ctrl+a", save: "ctrl+s", "new tab": "ctrl+t", "close tab": "ctrl+w", "close": "alt+f4", zoom: "ctrl+plus" };
+    const key = km[m[1].trim().toLowerCase()];
+    if (!key) { add("jarvis", "I do not know that key on your PC. Try enter, esc, tab, f5, copy, paste, undo, save, new tab or switch app.", "gentle"); return true; }
+    const d = await remoteAct("/api/remote/key", { key: key }); if (d) add("jarvis", "Sent " + m[1].trim() + " to your PC.", "joy"); return true;
+  }
+  m = s.match(/\bclick\s+(?:on\s+)?(?:my\s+|the\s+)?(?:pc|computer)\s+at\s+([0-9.]+)\s*[, ]\s*([0-9.]+)/i);
+  if (m) {
+    let x = parseFloat(m[1]), y = parseFloat(m[2]); if (x > 1) x = x / 100; if (y > 1) y = y / 100;
+    const d = await remoteAct("/api/remote/click", { x: x, y: y, button: /right/.test(low) ? "right" : "left", clicks: /double/.test(low) ? 2 : 1 });
+    if (d) add("jarvis", "Clicked on your PC at " + Math.round(x * 100) + "%, " + Math.round(y * 100) + "%.", "joy"); return true;
+  }
+  m = low.match(/\bscroll\s+(up|down)\s+(?:on\s+)?(?:my\s+|the\s+)?(?:pc|computer)\b/);
+  if (m) { const d = await remoteAct("/api/remote/scroll", { dy: m[1] === "up" ? 4 : -4 }); if (d) add("jarvis", "Scrolled " + m[1] + " on your PC.", "joy"); return true; }
+  return false;
+}
+
 // ---------------------------------------------------------------- panels
-const PANELS = ["memory", "settings", "code", "games", "phone", "stream", "pc"];
+const PANELS = ["memory", "settings", "code", "github", "games", "phone", "stream", "pc"];
 let openPanel = "";
 function togglePanel(name) {
   const el = $("p-" + name);
@@ -988,6 +1231,7 @@ function togglePanel(name) {
   if (name === "memory") renderMemory();
   else if (name === "code") renderCode();
   else if (name === "games") renderGames();
+  else if (name === "github") renderGithub();
   else if (name === "settings") fillSettings();
   else if (name === "phone") updatePhonePanel();
   else if (name === "pc") { refreshTask(); remoteView(); }
@@ -1067,6 +1311,7 @@ function updatePhonePanel() {
     if (P.deviceInfo) { try { const d = JSON.parse(P.deviceInfo()); extra = " - " + d.model + ", battery " + d.battery + "%"; } catch (e) {} }
     el.textContent = "Phone bridge v" + info.version + " - phone control: " + (info.accessibility ? "on" : "off") +
       " - install apps: " + (info.canInstall ? "allowed" : "not allowed") + extra;
+    const ab = $("pAuto"); if (ab) ab.textContent = "Auto-answer calls: " + ((P.autoAnswerOn && P.autoAnswerOn()) ? "on" : "off");
   } catch (e) { el.textContent = "Phone bridge error: " + e; }
 }
 setInterval(updatePhonePanel, 2500);
@@ -1103,12 +1348,13 @@ $("taskGo").onclick = async () => {
 $("taskStop").onclick = async () => { await pcRequest("POST", "/api/task/stop", {}); refreshTask(); };
 
 // ---------------------------------------------------------------- PC clicker (see the PC screen, tap to click, type and send keys)
-let remoteTimer = null, remoteTapMode = "left", remoteBusy = false;
+let remoteTimer = null, remoteTapMode = "left", remoteBusy = false, remoteDragFrom = null;
 function remoteSetStatus(t) { const el = $("remoteStatus"); if (el) el.textContent = t; }
 function remoteMarkMode() {
-  const r = $("rRight"), d = $("rDouble");
+  const r = $("rRight"), d = $("rDouble"), g = $("rDrag");
   if (r) r.classList.toggle("on", remoteTapMode === "right");
   if (d) d.classList.toggle("on", remoteTapMode === "double");
+  if (g) g.classList.toggle("on", remoteTapMode === "drag");
 }
 async function remoteShot() {
   if (!pcBase()) { remoteSetStatus("Add your PC link in Settings > PC link first."); return false; }
@@ -1164,12 +1410,31 @@ async function remoteClickAt(clientX, clientY) {
   const d = await remoteAct("/api/remote/click", { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000, button: mode === "right" ? "right" : "left", clicks: mode === "double" ? 2 : 1 });
   if (d) remoteTapDot(clientX, clientY);
 }
-$("remoteStage").onpointerdown = e => { if (e && e.preventDefault) e.preventDefault(); if (e) remoteClickAt(e.clientX, e.clientY); };
+function remotePoint(x, y) {
+  const img = $("remoteShot"); if (!img || !img.getBoundingClientRect) return null;
+  const r = img.getBoundingClientRect(); if (!r.width || !r.height) return null;
+  return { x: Math.max(0, Math.min(1, (x - r.left) / r.width)), y: Math.max(0, Math.min(1, (y - r.top) / r.height)), r: r };
+}
+$("remoteStage").onpointerdown = e => {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!e) return;
+  if (remoteTapMode === "drag") { remoteDragFrom = { x: e.clientX, y: e.clientY }; remoteSetStatus("Now tap where the drag should end."); return; }
+  remoteClickAt(e.clientX, e.clientY);
+};
+$("remoteStage").onpointerup = async e => {
+  if (remoteTapMode !== "drag" || !remoteDragFrom || !e) return;
+  const a = remotePoint(remoteDragFrom.x, remoteDragFrom.y), b = remotePoint(e.clientX, e.clientY);
+  remoteDragFrom = null; remoteTapMode = "left"; remoteMarkMode();
+  if (!a || !b) return;
+  const d = await remoteAct("/api/remote/drag", { x1: Math.round(a.x * 10000) / 10000, y1: Math.round(a.y * 10000) / 10000, x2: Math.round(b.x * 10000) / 10000, y2: Math.round(b.y * 10000) / 10000 });
+  if (d) { remoteTapDot(e.clientX, e.clientY); remoteSetStatus("Dragged on your PC."); }
+};
 $("rOn").onclick = () => remoteView();
 $("rOff").onclick = () => remoteStop();
 $("rRefresh").onclick = () => remoteShot();
-$("rRight").onclick = () => { remoteTapMode = remoteTapMode === "right" ? "left" : "right"; remoteMarkMode(); };
-$("rDouble").onclick = () => { remoteTapMode = remoteTapMode === "double" ? "left" : "double"; remoteMarkMode(); };
+$("rRight").onclick = () => { remoteTapMode = remoteTapMode === "right" ? "left" : "right"; remoteDragFrom = null; remoteMarkMode(); };
+$("rDouble").onclick = () => { remoteTapMode = remoteTapMode === "double" ? "left" : "double"; remoteDragFrom = null; remoteMarkMode(); };
+$("rDrag").onclick = () => { remoteTapMode = remoteTapMode === "drag" ? "left" : "drag"; remoteDragFrom = null; remoteMarkMode(); if (remoteTapMode === "drag") remoteSetStatus("Tap the start of the drag on the PC picture, then tap the end."); };
 $("rUp").onclick = () => remoteAct("/api/remote/scroll", { dy: 4 });
 $("rDown").onclick = () => remoteAct("/api/remote/scroll", { dy: -4 });
 $("rTypeGo").onclick = async () => {

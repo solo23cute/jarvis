@@ -2,6 +2,7 @@ package com.freebuff.jarvis;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -11,16 +12,26 @@ import android.view.Display;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+
 /**
- * Lets Jarvis drive the phone: tap, swipe, Back/Home/Recents, type text, open apps and see the screen.
- * The user turns this on once in Android Settings > Accessibility > Jarvis.
+ * Lets Jarvis drive the phone: tap, swipe, tap by text, read the screen text, Back/Home/Recents,
+ * type text, open apps and see the screen. It can also answer a ringing call when the user turns
+ * on Auto-answer. The user turns this on once in Android Settings > Accessibility > Jarvis.
  */
 public class JarvisAccessibilityService extends AccessibilityService {
     static volatile JarvisAccessibilityService instance;
+    static volatile boolean autoAnswer = false;
+    private static final String[] ANSWER_WORDS = {"answer", "answer call", "accept", "accept call", "pick up"};
 
     @Override
     public void onServiceConnected() {
         instance = this;
+        try {
+            autoAnswer = getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("auto_answer", false);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -31,6 +42,17 @@ public class JarvisAccessibilityService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (!autoAnswer || event == null) return;
+        try {
+            int type = event.getEventType();
+            if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return;
+            CharSequence pkg = event.getPackageName();
+            String p = pkg == null ? "" : pkg.toString().toLowerCase();
+            // Only act inside phone / dialer screens, so we never tap "Answer" in another app.
+            if (!(p.contains("dialer") || p.contains("incall") || p.contains("telecom") || p.contains("phone"))) return;
+            tryAnswer();
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -64,9 +86,96 @@ public class JarvisAccessibilityService extends AccessibilityService {
             case "recents": action = GLOBAL_ACTION_RECENTS; break;
             case "notifications": action = GLOBAL_ACTION_NOTIFICATIONS; break;
             case "quick_settings": action = GLOBAL_ACTION_QUICK_SETTINGS; break;
+            case "lock":
+                if (Build.VERSION.SDK_INT < 28) return false;
+                action = GLOBAL_ACTION_LOCK_SCREEN; break;
+            case "power":
+                if (Build.VERSION.SDK_INT < 31) return false;
+                action = GLOBAL_ACTION_POWER_DIALOG; break;
             default: action = GLOBAL_ACTION_BACK; break;
         }
         return performGlobalAction(action);
+    }
+
+    /** Find a visible node whose text or label matches, and click it (or tap its center). */
+    boolean tapText(String text) {
+        String q = text == null ? "" : text.trim().toLowerCase();
+        if (q.isEmpty()) return false;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo node = findNode(root, q, true);
+        if (node == null) node = findNode(root, q, false);
+        if (node == null) return false;
+        AccessibilityNodeInfo cur = node;
+        while (cur != null) {
+            if (cur.isClickable() && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            cur = cur.getParent();
+        }
+        Rect r = new Rect();
+        node.getBoundsInScreen(r);
+        if (r.width() <= 0 || r.height() <= 0) return false;
+        return tap(r.centerX(), r.centerY());
+    }
+
+    /** Answer a ringing call by tapping the Answer button. Best effort: labels differ by phone maker. */
+    boolean tryAnswer() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        for (String word : ANSWER_WORDS) {
+            AccessibilityNodeInfo node = findNode(root, word, true);
+            if (node == null) continue;
+            AccessibilityNodeInfo cur = node;
+            while (cur != null) {
+                if (cur.isClickable() && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+                cur = cur.getParent();
+            }
+            Rect r = new Rect();
+            node.getBoundsInScreen(r);
+            if (r.width() > 0 && r.height() > 0) return tap(r.centerX(), r.centerY());
+        }
+        return false;
+    }
+
+    private AccessibilityNodeInfo findNode(AccessibilityNodeInfo node, String q, boolean exact) {
+        if (node == null) return null;
+        CharSequence t = node.getText();
+        CharSequence d = node.getContentDescription();
+        String a = t == null ? "" : t.toString().trim().toLowerCase();
+        String b = d == null ? "" : d.toString().trim().toLowerCase();
+        if (exact) {
+            if (a.equals(q) || b.equals(q)) return node;
+        } else {
+            if ((!a.isEmpty() && a.contains(q)) || (!b.isEmpty() && b.contains(q))) return node;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo found = findNode(node.getChild(i), q, exact);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** All visible words on the screen, so Jarvis can read what you see. */
+    String screenText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "";
+        LinkedHashSet<String> words = new LinkedHashSet<>();
+        collectText(root, words, 0);
+        StringBuilder sb = new StringBuilder();
+        for (String w : words) {
+            if (sb.length() + w.length() > 1800) break;
+            if (sb.length() > 0) sb.append(" | ");
+            sb.append(w);
+        }
+        return sb.toString();
+    }
+
+    private void collectText(AccessibilityNodeInfo node, LinkedHashSet<String> out, int depth) {
+        if (node == null || depth > 40 || out.size() > 160) return;
+        CharSequence t = node.getText();
+        CharSequence d = node.getContentDescription();
+        if (t != null && t.toString().trim().length() > 0) out.add(t.toString().trim());
+        if (d != null && d.toString().trim().length() > 0) out.add(d.toString().trim());
+        for (int i = 0; i < node.getChildCount(); i++) collectText(node.getChild(i), out, depth + 1);
     }
 
     boolean typeText(String text) {

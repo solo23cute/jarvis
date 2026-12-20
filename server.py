@@ -191,7 +191,7 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, ValueError, TypeError):
                 return self._json(400, {"error": "bad request"})
             return self._json(200, {"ok": True})
-        remote_actions = ("/api/remote/click", "/api/remote/move", "/api/remote/scroll", "/api/remote/type", "/api/remote/key")
+        remote_actions = ("/api/remote/click", "/api/remote/move", "/api/remote/scroll", "/api/remote/type", "/api/remote/key", "/api/remote/drag")
         if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
@@ -215,6 +215,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = desktop_remote.scroll(data.get("dy", 0))
             elif path == "/api/remote/type":
                 result = desktop_remote.type_text(data.get("text", ""))
+            elif path == "/api/remote/drag":
+                result = desktop_remote.drag(data.get("x1", 0), data.get("y1", 0), data.get("x2", 0), data.get("y2", 0))
             else:
                 result = desktop_remote.key(data.get("key", ""))
             return self._json(200, result)

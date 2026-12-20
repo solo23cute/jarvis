@@ -87,9 +87,15 @@ Open the **Phone** panel in the app to check the switches below.
   asks you to confirm the install. Each game installs as its own app with its own name and package, so several
   games stay installed side by side. Rebuilding the same project updates that game only.
 - **Save files:** tap **Save** in My games to put the project zip in `Download/Jarvis` on your phone.
-- **Calls from Jarvis:** ask Jarvis to "call me on my phone". The phone rings with a call screen and Jarvis speaks the message. This is free and needs no phone number, SIM credit, account or key. It works inside this app over Wi-Fi (or with no PC at all when the phone brain starts the call).
+- **Calls from Jarvis:** ask Jarvis to "call me on my phone". The phone rings with a call screen and Jarvis speaks the message. This is free and needs no phone number, SIM credit, account or key. It works inside this app over Wi-Fi (or with no PC at all when the phone brain starts the call). Scheduled calls ("call me in 10 minutes") ring at that time.
 - **Open settings:** in the **Phone** panel tap **Bluetooth settings**, **Wi-Fi settings**, **Sound settings** or **Battery settings**, or ask Jarvis to open a settings page (bluetooth, wifi, sound, display, battery, location, data, apps, storage, airplane, accessibility).
-- **Play games:** tap **Play** in My games to run the game inside the app. The games list has one-tap asks for a platformer, endless runner, shooter, open world driving game or 3D maze, and an **Install my game** ask. Jarvis can also drive the phone (tap, swipe) to play for you while phone control is on.
+- **Play games:** tap **Play** in My games to run the game inside the app. The games list has one-tap asks for a platformer, endless runner, shooter, open world driving game or 3D maze, and an **Install my game** ask. Jarvis can also drive the phone (tap, swipe) to play for you while phone control is on. Say "play <app name>" to open any installed game or app, and "list apps on my phone" to hear what you have. Ask for any other kind of game (puzzle, racing, card, quiz) and Jarvis writes it as one HTML file with the free online brain.
+- **Screen control by name:** with phone control on, say "read my screen" and "tap Send" (or any word or button you can see).
+- **Phone calendar:** say "sync my phone calendar" or tap **Sync phone calendar** in the Phone panel. Jarvis reads your phone calendar events into your plan, and events you add to Jarvis ("add study time to my calendar at 6pm") go into your phone calendar. It asks for calendar permission the first time.
+- **Texts (SMS):** say "read my texts", "read my texts from Mom", or "reply to Mom that I will call later". "Answer my texts" lets Jarvis read the newest text, write a reply and send it. Used only when you ask. It asks for the SMS and Contacts permissions the first time.
+- **Calls from Jarvis:** say "call me" for an instant in-app call, or "call me in 10 minutes about homework" / "call me at 6pm to remind me to study" to schedule a call. Say "answer calls for me" to turn auto-answer on (Jarvis taps Answer on a ringing call while phone control is on). This is best effort and depends on the phone maker. Say "stop answering calls" to turn it off.
+- **Lock and power:** say "lock my phone" to lock the screen. Say "restart my phone" or "turn off my phone": Android does not let a normal app do that by itself, so Jarvis opens the power menu (Android 12+) where you tap Restart or Power off.
+- **Awards app advice:** open your awards or rewards app and say "help me with my awards app". Jarvis reads the screen (when phone control is on) and gives free, legal tips to get more. It never suggests cheating or breaking app rules.
 - **Phone details:** ask Jarvis about your phone (model, Android version, battery, screen, permissions).
 - **Streaming:** the **Stream** panel gives one-tap asks for overlays, thumbnails, titles, a free multistream plan, and step-by-step setup for Twitch, YouTube and TikTok.
 
@@ -99,8 +105,8 @@ phone or tablet. The optional PC link only adds Send to PC, PC projects and PC t
 ## How the pieces fit
 
 - `android/app/src/main/java/com/freebuff/jarvis/MainActivity.java`: the WebView screen.
-- `PhoneBridge.java`: JavaScript bridge `window.JarvisPhone` (speech, notifications, files, install, drive).
-- `JarvisAccessibilityService.java`: phone control and screenshots.
+- `PhoneBridge.java`: JavaScript bridge `window.JarvisPhone` (speech, notifications, files, install, drive, apps list, screen text, calendar, contacts, SMS, auto-answer, power menu).
+- `JarvisAccessibilityService.java`: phone control, tap by text, screen text reading, auto-answer and screenshots.
 - `JarvisFilesProvider.java`: hands the APK file to the Android installer.
 - `android/arcade/`: the tiny game shell. `bash android/build_apk.sh` builds it into `android/arcade-template.apk`,
 then runs `apk_builder.py --phone-data` to write `web/arcade-data.js` (the shell, key and certificate as text)
@@ -109,7 +115,7 @@ and bundles the guides into `web/knowledge.js`.
   its own package name and app name (rewrites the binary manifest and resource table in JavaScript) and signs it
   (APK Signature Scheme v2). No PC and no Android SDK are needed.
 - `apk_builder.py`: the same builder on the PC. The signing key is `android/arcade-key.pem`.
-- `web/github.js`: publishes a game to GitHub from the phone with a free GitHub token.
+- `web/github.js`: publishes a game and lists, reads, edits, commits and creates GitHub repos from the phone with a free GitHub token.
 
 ## Notes
 

@@ -503,7 +503,13 @@
       var ev = evText.replace(/\b(?:at|in)\s+\d.*$|\btomorrow\b/i, "").trim() || evText;
       profile.calendar.push({ id: profile._seq++, text: ev, at: ww.at });
       save();
-      return { text: "On your calendar: " + ev + " at " + fmtWhen(ww.at) + ".", emotion: "joy" };
+      return { text: "On your calendar: " + ev + " at " + fmtWhen(ww.at) + ". I also add it to your phone calendar when phone access is on.", emotion: "joy", action: { type: "calendar_add", text: ev, at: ww.at } };
+    }
+    // Connect the in-app calendar with the phone calendar (Google, Samsung, local).
+    if (/\b(sync|import|connect|load|read|get|copy|export)\b.*\b(phone |my |the )?calendar\b|\bcalendar\b.*\b(phone|sync)\b/.test(low)) {
+      var toPhone = /\b(export|copy|send|put|push)\b/.test(low) || /\bto (my |the )?phone\b/.test(low);
+      if (toPhone) return { text: "Copying your Jarvis events to your phone calendar now.", emotion: "joy", action: { type: "calendar_export" } };
+      return { text: "Reading your phone calendar and adding the events to our plan now.", emotion: "joy", action: { type: "calendar_sync" } };
     }
     if (/^(my )?(agenda|calendar|schedule)\b|what.*(today|tomorrow)/.test(low)) {
       var soon = profile.calendar.slice().sort(function (a, b) { return a.at - b.at; }).filter(function (c) { return c.at > now() - 86400000; }).slice(0, 6);
@@ -557,7 +563,7 @@
         if (gl[gi].name === want || gl[gi].title.toLowerCase().indexOf(want) >= 0 || want.indexOf(gl[gi].title.toLowerCase()) >= 0) found = gl[gi];
       }
       if (found) return { text: "Opening " + found.title + ".", emotion: "excited", action: { type: "open_game", name: found.name } };
-      return { text: "I did not find a game called '" + want + "' on this phone. Say 'my games' to hear what you have.", emotion: "thinking" };
+      return { text: "I did not find a game called '" + want + "' on this phone. I will try to open it as an app. Say 'my games' to hear your phone games.", emotion: "playful", action: { type: "open_app", app: want } };
     }
     // show the user how to use their phone: open the page and say the steps
     if (/\bshow me how\b|\bteach me\b|\bguide me\b|\bwalk me through\b/.test(low)) {
@@ -590,6 +596,29 @@
     // phone control
     m = low.match(/^(?:tap|click)\s+(\d+)[,\s]+(\d+)/);
     if (m) return { text: "Tapped " + m[1] + ", " + m[2] + ".", emotion: "alert", action: { type: "tap", x: Number(m[1]), y: Number(m[2]) } };
+    // Tap a button or word you can see on the phone, for example 'tap Send' or 'tap Login'.
+    m = t.match(/^(?:tap|click|press|hit)\s+(?:the\s+)?(?:button\s+|link\s+|tab\s+|icon\s+)?["']?([A-Za-z][A-Za-z0-9 &'.+-]{0,38}?)["']?(?:\s+(?:button|link))?(?:\s+on (?:my |the )?(?:phone|screen))?$/i);
+    if (m && !/^(enter|esc|escape|back|home|tab|space|delete|backspace|up|down|left|right|ok|yes|no|stop|pause|play)$/i.test(m[1].trim())) {
+      var tapWord = m[1].trim();
+      return { text: "Tapping '" + tapWord + "' on your screen.", emotion: "calm", action: { type: "tap_text", text: tapWord } };
+    }
+    // Read what is on the phone screen
+    if (/\b(read|what'?s|what is|whats)\b.*\b(on )?(my |the )?screen\b|\bwhat (can|do) you see\b/.test(low)) {
+      return { text: "Let me read your screen.", emotion: "thinking", action: { type: "screen_text" } };
+    }
+    // Lock the phone or open the power menu (Restart / Power off)
+    if (/\block\b.*\b(phone|screen|device)\b/.test(low) && !/\b(locker|unlock|block)\b/.test(low)) {
+      return { text: "Locking your phone now.", emotion: "calm", action: { type: "phone_power", mode: "lock" } };
+    }
+    if (/\b(turn off|shut down|shutdown|switch off|power off|power menu|restart|reboot)\b.*\b(phone|device|it)\b|\b(restart|reboot|shut ?down|power off) (my |the )?phone\b/.test(low)) {
+      return { text: "I opened the power menu. Android does not let an app turn off or restart the phone by itself. Tap Restart or Power off on your screen.", emotion: "calm", action: { type: "phone_power", mode: "menu" } };
+    }
+    // Answer calls for you (best effort through phone control)
+    if (/\b(answer(?:ing|s)?|pick up|pickup)\b.*\b(phone|calls?)\b|\bauto[- ]?answer\b/.test(low)) {
+      if (/\b(stop|don'?t|do not|off|no|disable)\b/.test(low)) return { text: "Auto-answer is off. I will not answer calls for you.", emotion: "calm", action: { type: "auto_answer", on: false } };
+      if (/\b(now|this call|ringing)\b/.test(low)) return { text: "Trying to answer the call now.", emotion: "calm", action: { type: "answer_now" } };
+      return { text: "Auto-answer is on. When your phone rings, I will tap Answer for you while phone control is on. Say 'stop answering calls' to turn it off.", emotion: "joy", action: { type: "auto_answer", on: true, text: true } };
+    }
     if (/^(go )?back$/.test(low)) return { text: "Going back.", emotion: "calm", action: { type: "key", key: "back" } };
     if (/^(go )?home$/.test(low)) return { text: "Going home.", emotion: "calm", action: { type: "key", key: "home" } };
     if (/\brecent apps\b/.test(low)) return { text: "Here are your recent apps.", emotion: "calm", action: { type: "key", key: "recents" } };
@@ -601,6 +630,16 @@
     // free in-app call: the phone rings and Jarvis speaks. No number, no keys, no account.
     if (/\b(call me|phone call|give me a call|ring me)\b/.test(low)) {
       var nm = profile.userName || "friend";
+      var wcall = parseWhen(low);
+      var callWhat = "";
+      var cwm = t.match(/\b(?:about|to remind me to|to tell me to|to say|for)\s+(.+?)(?:\s+(?:in|at|tomorrow)\b.*)?$/i);
+      if (cwm && cwm[1]) callWhat = cwm[1].trim();
+      if (wcall) {
+        var cmsg = "Hi " + nm + ", it is " + who() + ". This is your call" + (callWhat ? " about " + callWhat : " to check in on you") + ". " +
+          (profile.todos.filter(function (x) { return !x.done; }).length ? "You have " + profile.todos.filter(function (x) { return !x.done; }).length + " open task" + (profile.todos.filter(function (x) { return !x.done; }).length === 1 ? "" : "s") + " on your list. " : "") +
+          "Tap Hang up when you are done.";
+        return { text: "Okay. I will call you " + wcall.label + (callWhat ? " about " + callWhat : "") + ". Your phone will ring and I will talk to you.", emotion: "joy", action: { type: "call_at", at: wcall.at, text: cmsg } };
+      }
       var msg = "Hi " + nm + ", it is " + who() + ". Just calling to check in on you. ";
       if (profile.reminders.length) msg += "You have " + profile.reminders.length + " reminder" + (profile.reminders.length === 1 ? "" : "s") + " coming up. ";
       else if (profile.todos.filter(function (x) { return !x.done; }).length) msg += "You have items on your list. ";
@@ -612,7 +651,7 @@
     if (/thank/.test(low)) return { text: pick(["You are welcome" + (profile.userName ? ", " + profile.userName : "") + ".", "Anytime. That is what I am here for."]), emotion: "joy" };
     if (/joke|funny/.test(low)) return { text: pick(["Why did the developer go broke? They used up all their cache.", "I told my phone a joke. It did not laugh, so I gave it more memory.", "Why do programmers prefer dark mode? Because light attracts bugs."]), emotion: "playful" };
     if (/^(help|commands|help me please)[.!?]*$/.test(low.trim()) || /\bwhat can you do\b/.test(low) || /\bwhat are your commands\b/.test(low)) {
-      return { text: "I do everything right here on your phone. My planner breaks a big job into steps and finishes it: I can make your podcast episode and save the script, write or send your emails, write or send text messages, plan your day with your calendar and tasks, set reminders and appointments, build an app or game and test it right in the app, write code in Code studio, make games and play them for you, publish to GitHub, do PC tasks and control your PC screen with the PC clicker, open apps and settings, tap or type for you, and answer any question with my free brain. You can also chain tasks with 'then', like 'remind me to stretch in 20 minutes then write an email about lunch'.", emotion: "calm" };
+      return { text: "I do everything right here on your phone. My planner breaks a big job into steps and finishes it: I can make your podcast episode and save the script, write or send your emails and texts, read your texts, answer calls for you, read your screen, tap any button by its name, open any app and your games and play them for you, plan your day and sync your phone calendar, remind you and call you to help, work on your GitHub repositories, give you advice for your awards app, lock your phone or open the power menu, build an app or game and test it right in the app, write code in Code studio, do PC tasks and control your PC screen with the PC clicker, and answer any question with my free brain. You can also chain tasks with 'then', like 'remind me to stretch in 20 minutes then write an email about lunch'.", emotion: "calm" };
     }
     if (/\b(i love you|you'?re the best|good job|best assistant)\b/.test(low)) {
       return { text: "That means a lot, " + (profile.userName || "friend") + ". I will keep getting better for you every day.", emotion: "caring" };

@@ -6,22 +6,29 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.Vibrator;
+import android.provider.CalendarContract;
+import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.telephony.SmsManager;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -29,8 +36,11 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Phone-side powers for the Jarvis web page (window.JarvisPhone):
@@ -83,10 +93,14 @@ public class PhoneBridge {
         JSONObject o = new JSONObject();
         try {
             o.put("bridge", true);
-            o.put("version", "2.0");
+            o.put("version", "2.1");
             o.put("sdk", Build.VERSION.SDK_INT);
             o.put("accessibility", JarvisAccessibilityService.ready());
             o.put("canInstall", canInstall());
+            o.put("autoAnswer", autoAnswerOn());
+            o.put("calendar", hasPerm("android.permission.READ_CALENDAR") && hasPerm("android.permission.WRITE_CALENDAR"));
+            o.put("contacts", hasPerm("android.permission.READ_CONTACTS"));
+            o.put("sms", hasPerm("android.permission.SEND_SMS") && hasPerm("android.permission.READ_SMS"));
         } catch (Exception ignored) {
         }
         return o.toString();
@@ -528,6 +542,9 @@ public class PhoneBridge {
             if (kind.equals("type")) {
                 return service.typeText(a == null ? "" : a);
             }
+            if (kind.equals("taptext")) {
+                return service.tapText(a == null ? "" : a);
+            }
         } catch (Exception ignored) {
         }
         return false;
@@ -572,6 +589,370 @@ public class PhoneBridge {
     }
 
     /** Screen size in pixels: "width,height". */
+    // ------------------------------------------------------------ apps, screen text, calendar, contacts, texts, calls, power
+
+    private boolean hasPerm(String perm) {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try {
+            return activity.checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Ask for a phone permission once. Returns true when it is already allowed. */
+    private boolean ensurePerm(final String perm) {
+        if (hasPerm(perm)) return true;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    activity.requestPermissions(new String[]{perm}, 7);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        return false;
+    }
+
+    /** All apps on the phone as JSON: [{label, package}]. */
+    @JavascriptInterface
+    public String listApps() {
+        JSONArray out = new JSONArray();
+        try {
+            PackageManager pm = activity.getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+            final List<String[]> rows = new ArrayList<>();
+            for (ResolveInfo r : apps) {
+                String label = r.loadLabel(pm).toString().trim();
+                String pkg = r.activityInfo.packageName;
+                if (!label.isEmpty()) rows.add(new String[]{label, pkg});
+            }
+            Collections.sort(rows, new Comparator<String[]>() {
+                @Override
+                public int compare(String[] a, String[] b) {
+                    return a[0].compareToIgnoreCase(b[0]);
+                }
+            });
+            for (int i = 0; i < rows.size() && i < 300; i++) {
+                JSONObject o = new JSONObject();
+                o.put("label", rows.get(i)[0]);
+                o.put("package", rows.get(i)[1]);
+                out.put(o);
+            }
+        } catch (Exception ignored) {
+        }
+        return out.toString();
+    }
+
+    /** Read the words on the phone screen right now. Needs phone control on. */
+    @JavascriptInterface
+    public String screenText() {
+        JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service == null) return "";
+        try {
+            return service.screenText();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Tap the button or word on the phone screen (for example "Send" or "Login"). */
+    @JavascriptInterface
+    public boolean tapText(String text) {
+        JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service == null) return false;
+        try {
+            return service.tapText(text);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Upcoming phone calendar events as JSON: [{title, begin, end, allDay, where}]. */
+    @JavascriptInterface
+    public String calendarUpcoming(int days) {
+        JSONArray out = new JSONArray();
+        if (!ensurePerm("android.permission.READ_CALENDAR")) return out.toString();
+        Cursor c = null;
+        try {
+            long now = System.currentTimeMillis();
+            long until = now + Math.max(1, Math.min(365, days)) * 86400000L;
+            Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
+            ContentUris.appendId(b, now);
+            ContentUris.appendId(b, until);
+            String[] cols = {CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
+                    CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION};
+            c = activity.getContentResolver().query(b.build(), cols, null, null, "begin ASC");
+            if (c != null) {
+                while (c.moveToNext() && out.length() < 80) {
+                    JSONObject o = new JSONObject();
+                    o.put("title", c.getString(0) == null ? "Event" : c.getString(0));
+                    o.put("begin", c.getLong(1));
+                    o.put("end", c.getLong(2));
+                    o.put("allDay", c.getInt(3) == 1);
+                    o.put("where", c.getString(4) == null ? "" : c.getString(4));
+                    out.put(o);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return out.toString();
+    }
+
+    /** Add an event to the phone calendar. Returns JSON {ok, error?}. */
+    @JavascriptInterface
+    public String calendarAdd(String title, long startMs, long endMs, String where) {
+        JSONObject out = new JSONObject();
+        try {
+            if (!ensurePerm("android.permission.READ_CALENDAR") || !ensurePerm("android.permission.WRITE_CALENDAR")) {
+                out.put("ok", false);
+                out.put("error", "Allow calendar access for Jarvis, then ask again.");
+                return out.toString();
+            }
+            long calId = -1;
+            Cursor c = null;
+            try {
+                c = activity.getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,
+                        new String[]{CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.VISIBLE},
+                        null, null, null);
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        int level = c.getInt(1);
+                        if (level >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR && c.getInt(2) == 1) {
+                            calId = c.getLong(0);
+                            break;
+                        }
+                    }
+                }
+            } finally {
+                if (c != null) c.close();
+            }
+            if (calId < 0) {
+                // No calendar account on the phone yet: make a free local "Jarvis" calendar.
+                Uri calUri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
+                        .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+                        .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "Jarvis")
+                        .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, "LOCAL")
+                        .build();
+                ContentValues cv = new ContentValues();
+                cv.put(CalendarContract.Calendars.ACCOUNT_NAME, "Jarvis");
+                cv.put(CalendarContract.Calendars.ACCOUNT_TYPE, "LOCAL");
+                cv.put(CalendarContract.Calendars.NAME, "Jarvis");
+                cv.put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, "Jarvis");
+                cv.put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF8B5CF6);
+                cv.put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER);
+                cv.put(CalendarContract.Calendars.OWNER_ACCOUNT, "Jarvis");
+                cv.put(CalendarContract.Calendars.VISIBLE, 1);
+                cv.put(CalendarContract.Calendars.SYNC_EVENTS, 0);
+                Uri made = activity.getContentResolver().insert(calUri, cv);
+                if (made != null) calId = ContentUris.parseId(made);
+            }
+            if (calId < 0) {
+                out.put("ok", false);
+                out.put("error", "No calendar on this phone can take events.");
+                return out.toString();
+            }
+            long end = endMs > startMs ? endMs : startMs + 3600000L;
+            ContentValues ev = new ContentValues();
+            ev.put(CalendarContract.Events.CALENDAR_ID, calId);
+            ev.put(CalendarContract.Events.TITLE, title == null || title.isEmpty() ? "Jarvis event" : title);
+            ev.put(CalendarContract.Events.DTSTART, startMs);
+            ev.put(CalendarContract.Events.DTEND, end);
+            ev.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
+            if (where != null && !where.isEmpty()) ev.put(CalendarContract.Events.EVENT_LOCATION, where);
+            ev.put(CalendarContract.Events.HAS_ALARM, 1);
+            Uri added = activity.getContentResolver().insert(CalendarContract.Events.CONTENT_URI, ev);
+            if (added == null) {
+                out.put("ok", false);
+                out.put("error", "Could not save the event.");
+                return out.toString();
+            }
+            long eventId = ContentUris.parseId(added);
+            try {
+                ContentValues rem = new ContentValues();
+                rem.put(CalendarContract.Reminders.EVENT_ID, eventId);
+                rem.put(CalendarContract.Reminders.MINUTES, 10);
+                rem.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+                activity.getContentResolver().insert(CalendarContract.Reminders.CONTENT_URI, rem);
+            } catch (Exception ignored) {
+            }
+            out.put("ok", true);
+            out.put("id", eventId);
+        } catch (Exception e) {
+            try {
+                out.put("ok", false);
+                out.put("error", String.valueOf(e.getMessage()));
+            } catch (Exception ignored) {
+            }
+        }
+        return out.toString();
+    }
+
+    /** Find a contact's phone number by name. Returns JSON {ok, name, number} or {ok:false}. */
+    @JavascriptInterface
+    public String contactsFind(String name) {
+        JSONObject out = new JSONObject();
+        try {
+            if (!ensurePerm("android.permission.READ_CONTACTS")) {
+                out.put("ok", false);
+                out.put("error", "Allow contacts for Jarvis, then ask again.");
+                return out.toString();
+            }
+            String q = name == null ? "" : name.trim();
+            if (q.isEmpty()) { out.put("ok", false); return out.toString(); }
+            Cursor c = activity.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?", new String[]{"%" + q + "%"},
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC");
+            try {
+                if (c != null && c.moveToFirst()) {
+                    out.put("ok", true);
+                    out.put("name", c.getString(0));
+                    out.put("number", c.getString(1));
+                } else {
+                    out.put("ok", false);
+                }
+            } finally {
+                if (c != null) c.close();
+            }
+        } catch (Exception e) {
+            try { out.put("ok", false); } catch (Exception ignored) {}
+        }
+        return out.toString();
+    }
+
+    /** Send a text message from the phone. Returns JSON {ok, error?}. */
+    @JavascriptInterface
+    public String sendSms(String number, String text) {
+        JSONObject out = new JSONObject();
+        try {
+            if (!ensurePerm("android.permission.SEND_SMS")) {
+                out.put("ok", false);
+                out.put("error", "Allow texts (SMS) for Jarvis, then ask again.");
+                return out.toString();
+            }
+            String num = number == null ? "" : number.trim();
+            String body = text == null ? "" : text;
+            if (num.isEmpty() || body.isEmpty()) { out.put("ok", false); out.put("error", "Need a number and a message."); return out.toString(); }
+            SmsManager sm = SmsManager.getDefault();
+            ArrayList<String> parts = sm.divideMessage(body);
+            if (parts.size() > 1) sm.sendMultipartTextMessage(num, null, parts, null, null);
+            else sm.sendTextMessage(num, null, body, null, null);
+            out.put("ok", true);
+        } catch (Exception e) {
+            try {
+                out.put("ok", false);
+                out.put("error", String.valueOf(e.getMessage()));
+            } catch (Exception ignored) {}
+        }
+        return out.toString();
+    }
+
+    /** Read recent text messages in the inbox as JSON [{from, body, date}]. */
+    @JavascriptInterface
+    public String readSms(String who, int limit) {
+        JSONArray out = new JSONArray();
+        if (!ensurePerm("android.permission.READ_SMS")) return out.toString();
+        Cursor c = null;
+        try {
+            int n = Math.max(1, Math.min(20, limit <= 0 ? 5 : limit));
+            String digits = "";
+            if (who != null && !who.trim().isEmpty()) {
+                try {
+                    JSONObject ct = new JSONObject(contactsFind(who));
+                    if (ct.optBoolean("ok")) digits = ct.optString("number", "").replaceAll("[^0-9]", "");
+                } catch (Exception ignored) {}
+                if (digits.isEmpty()) digits = who.replaceAll("[^0-9]", "");
+            }
+            c = activity.getContentResolver().query(Uri.parse("content://sms/inbox"),
+                    new String[]{"address", "body", "date"}, null, null, "date DESC");
+            if (c != null) {
+                while (c.moveToNext() && out.length() < n) {
+                    String addr = c.getString(0) == null ? "" : c.getString(0);
+                    if (!digits.isEmpty()) {
+                        String ad = addr.replaceAll("[^0-9]", "");
+                        String tail = digits.length() > 7 ? digits.substring(digits.length() - 7) : digits;
+                        if (!ad.endsWith(tail)) continue;
+                    }
+                    JSONObject o = new JSONObject();
+                    o.put("from", addr);
+                    o.put("body", c.getString(1) == null ? "" : c.getString(1));
+                    o.put("date", c.getLong(2));
+                    out.put(o);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return out.toString();
+    }
+
+    /** Turn auto-answer on or off. When on, Jarvis taps Answer on a ringing call (best effort). */
+    @JavascriptInterface
+    public boolean setAutoAnswer(boolean on) {
+        try {
+            activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit().putBoolean("auto_answer", on).apply();
+            JarvisAccessibilityService.autoAnswer = on;
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public boolean autoAnswerOn() {
+        try {
+            return activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("auto_answer", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Answer a ringing call now (best effort). */
+    @JavascriptInterface
+    public boolean answerNow() {
+        JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+        if (service == null) return false;
+        try {
+            return service.tryAnswer();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Lock the phone, or open the power menu where you can tap Restart or Power off. */
+    @JavascriptInterface
+    public String powerAction(String mode) {
+        JSONObject out = new JSONObject();
+        try {
+            JarvisAccessibilityService service = JarvisAccessibilityService.instance;
+            if (service == null) {
+                out.put("ok", false);
+                out.put("error", "Turn on phone control in the Phone panel first.");
+                return out.toString();
+            }
+            String m = mode == null ? "power" : mode.toLowerCase(Locale.US);
+            if (m.equals("lock")) {
+                out.put("ok", service.key("lock"));
+                out.put("mode", "lock");
+            } else {
+                boolean ok = service.key("power");
+                out.put("ok", ok);
+                out.put("mode", "menu");
+                if (!ok) out.put("error", "The power menu needs Android 12 or newer.");
+            }
+        } catch (Exception e) {
+            try { out.put("ok", false); } catch (Exception ignored) {}
+        }
+        return out.toString();
+    }
+
     @JavascriptInterface
     public String screenSize() {
         android.util.DisplayMetrics dm = activity.getResources().getDisplayMetrics();

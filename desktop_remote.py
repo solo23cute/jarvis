@@ -25,6 +25,9 @@ _ACTIONS = {
     "ctrl+t": ("hotkey", ["ctrl", "t"]), "ctrl+w": ("hotkey", ["ctrl", "w"]),
     "ctrl+shift+t": ("hotkey", ["ctrl", "shift", "t"]), "alt+tab": ("hotkey", ["alt", "tab"]),
     "alt+f4": ("hotkey", ["alt", "f4"]), "ctrl+minus": ("hotkey", ["ctrl", "-"]), "ctrl+plus": ("hotkey", ["ctrl", "+"]),
+    "ctrl+f": ("hotkey", ["ctrl", "f"]), "ctrl+r": ("hotkey", ["ctrl", "r"]), "ctrl+l": ("hotkey", ["ctrl", "l"]),
+    "ctrl+tab": ("hotkey", ["ctrl", "tab"]), "shift+tab": ("hotkey", ["shift", "tab"]),
+    "alt+left": ("hotkey", ["alt", "left"]), "alt+right": ("hotkey", ["alt", "right"]), "f11": ("press", ["f11"]),
 }
 
 
@@ -133,6 +136,22 @@ def move(x, y):
         return {"ok": True, "x": px, "y": py}
     except Exception as exc:
         return _err(str(exc) or "Could not move the PC mouse.")
+
+
+def drag(x1, y1, x2, y2):
+    """Hold the left mouse button, move to a second point and let go."""
+    try:
+        gui = _gui()
+        with _act_lock:
+            ax, ay = _point(gui, x1, y1)
+            bx, by = _point(gui, x2, y2)
+            gui.moveTo(ax, ay)
+            gui.mouseDown()
+            gui.moveTo(bx, by, duration=0.35)
+            gui.mouseUp()
+        return {"ok": True, "from": [ax, ay], "to": [bx, by]}
+    except Exception as exc:
+        return _err(str(exc) or "Could not drag on the PC.")
 
 
 def scroll(dy):
