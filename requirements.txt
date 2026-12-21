@@ -17,3 +17,5 @@ pillow
 # Optional, for natural-sounding voices: pip install piper-tts
 # Desktop agent: moves the mouse and types for you (free). Run with --dry-run first.
 pyautogui
+# Window control for Windows (list, focus, minimize, snap, close). Free.
+pygetwindow
