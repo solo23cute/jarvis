@@ -1067,6 +1067,77 @@ def craft_app(idea, name=""):
             "or from My games in the Jarvis phone app.")
 
 
+# ---------------------------------------------------------------- windows
+
+def _gw():
+    try:
+        import pygetwindow
+    except ImportError as exc:
+        raise RuntimeError("Window control needs pygetwindow. Run: pip install pygetwindow") from exc
+    return pygetwindow
+
+
+def _find_window(title):
+    matches = [w for w in _gw().getAllWindows() if w.title.strip() and title.lower() in w.title.lower()]
+    if not matches:
+        raise ValueError(f"No open window matches '{title}'. Use list_windows to see what is open.")
+    return matches[0]
+
+
+def list_windows():
+    """List the open windows with their titles, positions, and sizes."""
+    rows = []
+    for w in _gw().getAllWindows():
+        if not w.title.strip():
+            continue
+        state = " (minimized)" if w.isMinimized else ""
+        rows.append(f"{w.title} at ({w.left}, {w.top}), {w.width}x{w.height}{state}")
+    return "\n".join(rows) or "No windows are open."
+
+
+def focus_window(title):
+    """Bring a window to the front. title can be part of the window's title."""
+    w = _find_window(title)
+    if w.isMinimized:
+        w.restore()
+    w.activate()
+    return f"Focused '{w.title}'."
+
+
+def window_action(title, action):
+    """Change a window by part of its title. action: minimize, maximize, restore, or close (asks you first)."""
+    w = _find_window(title)
+    if action == "minimize":
+        w.minimize()
+    elif action == "maximize":
+        w.maximize()
+    elif action == "restore":
+        w.restore()
+    elif action == "close":
+        if not _ask(f"Close '{w.title}'? Any unsaved work in it will be lost."):
+            return f"Okay, I left '{w.title}' open."
+        w.close()
+    else:
+        return "action must be minimize, maximize, restore, or close."
+    return f"{action} done for '{w.title}'."
+
+
+def snap_window(title, side):
+    """Snap a window to the left or right half of the screen. side: left or right."""
+    import pyautogui
+    w = _find_window(title)
+    if w.isMaximized:
+        w.restore()
+    screen_w, screen_h = pyautogui.size()
+    half = screen_w // 2
+    x = 0 if side == "left" else half
+    if side not in ("left", "right"):
+        return "side must be left or right."
+    w.moveTo(x, 0)
+    w.resizeTo(half, screen_h)
+    return f"Snapped '{w.title}' to the {side} half."
+
+
 # ---------------------------------------------------------------- registry
 
 TOOLS = {
@@ -1102,6 +1173,10 @@ TOOLS = {
     "craft_app": craft_app,
     "export_build": export_build,
     "open_in_editor": open_in_editor,
+    "list_windows": list_windows,
+    "focus_window": focus_window,
+    "window_action": window_action,
+    "snap_window": snap_window,
 }
 
 # Personal assistant, PC control, smart home and plugin tools.
