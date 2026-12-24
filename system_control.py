@@ -31,6 +31,17 @@ WINDOWS_APPS = {
     "camera": "microsoft.windows.camera:",
     "photos": "ms-photos:",
     "store": "ms-windows-store:",
+    "microsoft store": "ms-windows-store:",
+    "edge": "msedge.exe", "microsoft edge": "msedge.exe",
+    "chrome": "chrome.exe", "google chrome": "chrome.exe",
+    "spotify": "spotify:", "discord": "discord:",
+    "steam": "steam:", "whatsapp": "whatsapp:",
+    "vs code": "code.exe", "vscode": "code.exe", "visual studio code": "code.exe",
+    "word": "winword.exe", "excel": "excel.exe", "powerpoint": "powerpnt.exe",
+    "outlook": "outlook.exe", "teams": "ms-teams:", "mail": "outlookmail:",
+    "calendar": "outlookcal:", "control panel": "control.exe",
+    "recycle bin": "shell:RecycleBinFolder", "snipping tool": "snippingtool.exe",
+    "paint": "mspaint.exe", "media player": "wmplayer.exe",
 }
 
 
@@ -58,8 +69,8 @@ def open_app(name):
         if system == "Windows":
             key = name.lower()
             target = WINDOWS_APPS.get(key)
-            if target and target.startswith("ms-"):
-                os.startfile(target)  # noqa: S606 - opens a Windows settings page
+            if target and (target.endswith(":") or target.startswith("shell:")):
+                os.startfile(target)  # noqa: S606 - fixed allowlist protocol/shell folder
             else:
                 exe = target or name
                 if not target and not (Path(name).exists() or shutil.which(name)):
@@ -161,6 +172,38 @@ def system_info():
     return "\n".join(lines)
 
 
+def lock_pc():
+    """Lock this Windows computer (sign-in screen; nothing is closed)."""
+    if platform.system() != "Windows":
+        return "Locking is set up for Solo's Windows computer."
+    try:
+        import ctypes
+        ctypes.windll.user32.LockWorkStation()
+        return "Locking your computer."
+    except Exception as exc:
+        return f"Could not lock the computer: {exc}"
+
+
+def set_brightness(level=70):
+    """Set screen brightness 0-100 on Windows laptops (WMI)."""
+    if platform.system() != "Windows":
+        return "Brightness control is set up for Solo's Windows computer."
+    try:
+        level = min(100, max(0, int(level)))
+    except (TypeError, ValueError):
+        return "Give me a brightness from 0 to 100."
+    script = ("(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods)"
+              f".WmiSetBrightness(1,{level})")
+    try:
+        result = subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                                capture_output=True, text=True, timeout=15)
+        if result.returncode != 0:
+            return "This screen would not change brightness (desktop monitors often block it)."
+        return f"Brightness set to {level}%."
+    except Exception as exc:
+        return f"Could not set brightness: {exc}"
+
+
 TOOLS = {
     "open_website": open_website,
     "open_app": open_app,
@@ -168,4 +211,6 @@ TOOLS = {
     "control_media": control_media,
     "take_screenshot": take_screenshot,
     "system_info": system_info,
+    "lock_pc": lock_pc,
+    "set_brightness": set_brightness,
 }

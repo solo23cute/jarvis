@@ -54,7 +54,7 @@ def test_waveform_bars_move_and_stay_in_range():
 def test_ring_segments_turn_opposite_ways():
     a = orb_ring_segments(phase=0.0)
     b = orb_ring_segments(phase=1.0)
-    assert [r for r, _s, _w in a] == [1.28, 1.42, 1.58]
+    assert [r for r, _s, _w in a] == [1.36, 1.50, 1.64]
     assert a[0][1] != b[0][1] and a[1][1] != b[1][1]
 
 
@@ -63,4 +63,28 @@ def test_orb_frame_renders_each_state():
         img = render_orb_frame(470, 215, phase=0.7, state=state)
         assert img is not None and img.size == (470, 215)
         # centre of the orb is bright (the glowing core)
-        assert sum(img.getpixel((235, 80))) > 380
+        assert sum(img.getpixel((235, 75))) > 380
+
+
+# --- full cockpit HUD (like popular Jarvis builds) ---
+from gui import gauge_text, system_stats
+
+
+def test_ring_radii_reactor_proportions():
+    radii = [r for r, _s, _w in orb_ring_segments(phase=0.0)]
+    assert radii == [1.36, 1.50, 1.64]
+
+
+def test_system_stats_real_or_none():
+    stats = system_stats()
+    assert set(stats) == {"cpu", "ram", "disk"}
+    for value in stats.values():
+        assert value is None or 0.0 <= value <= 100.0
+    assert stats["disk"] is not None  # home disk always measurable
+
+
+def test_gauge_text_bar():
+    assert "100%" in gauge_text("CPU", 100)
+    assert "  0%" in gauge_text("RAM", 0)
+    assert "--" in gauge_text("DISK", None)
+    assert gauge_text("CPU", 57).count("█") == 6

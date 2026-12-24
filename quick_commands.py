@@ -19,29 +19,117 @@ JOKES = (
     "Why did the cookie go to the doctor? It was feeling crumby.",
 )
 
-APPS = {  # known-safe Windows apps only, by spoken name
+APPS = {  # known-safe Windows apps only, by spoken name (Solo's Windows PC)
     "notepad": "notepad.exe", "calculator": "calc.exe", "paint": "mspaint.exe",
-    "file explorer": "explorer.exe", "explorer": "explorer.exe",
+    "file explorer": "explorer.exe", "explorer": "explorer.exe", "files": "explorer.exe",
     "settings": "ms-settings:", "camera": "microsoft.windows.camera:",
     "snipping tool": "snippingtool.exe", "task manager": "taskmgr.exe",
+    "edge": "msedge.exe", "microsoft edge": "msedge.exe",
+    "chrome": "chrome.exe", "google chrome": "chrome.exe",
+    "spotify": "spotify:", "discord": "discord:", "steam": "steam:",
+    "whatsapp": "whatsapp:", "vs code": "code.exe", "vscode": "code.exe",
+    "visual studio code": "code.exe", "word": "winword.exe", "excel": "excel.exe",
+    "powerpoint": "powerpnt.exe", "outlook": "outlook.exe", "teams": "ms-teams:",
+    "mail": "outlookmail:", "calendar": "outlookcal:", "photos": "ms-photos:",
+    "store": "ms-windows-store:", "microsoft store": "ms-windows-store:",
+    "control panel": "control.exe", "command prompt": "cmd.exe", "cmd": "cmd.exe",
+    "powershell": "powershell.exe", "terminal": "wt.exe",
+    "recycle bin": "shell:RecycleBinFolder", "media player": "wmplayer.exe",
+    "clock": "ms-clock:",
 }
 SITES = {
     "youtube": "https://www.youtube.com", "twitch": "https://www.twitch.tv",
     "google": "https://www.google.com", "github": "https://github.com",
-    "gmail": "https://mail.google.com",
+    "gmail": "https://mail.google.com", "netflix": "https://www.netflix.com",
+    "amazon": "https://www.amazon.com", "wikipedia": "https://www.wikipedia.org",
+    "maps": "https://maps.google.com", "google maps": "https://maps.google.com",
+    "youtube music": "https://music.youtube.com", "spotify web": "https://open.spotify.com",
+    "chatgpt": "https://chatgpt.com", "reddit": "https://www.reddit.com",
 }
 
 
 def _open(target):
     import os, subprocess, sys
-    if target.startswith("http") or target.endswith(":"):
-        webbrowser.open(target)
+    try:
+        if target.startswith("http") or target.endswith(":") or target.startswith("shell:"):
+            if sys.platform.startswith("win") and not target.startswith("http"):
+                os.startfile(target)  # noqa: S606 - fixed allowlist protocol
+            else:
+                webbrowser.open(target)
+            return True
+        if sys.platform.startswith("win"):
+            os.startfile(target)  # noqa: S606 - fixed allowlist above
+            return True
+        subprocess.Popen([target])
         return True
-    if sys.platform.startswith("win"):
-        os.startfile(target)  # noqa: S606 - fixed allowlist above
-        return True
-    subprocess.Popen([target])
-    return True
+    except Exception:
+        return False
+
+
+def system_handle(text, opener=None, actions=None):
+    """Instant PC control like other Jarvis builds: screenshot, volume,
+    music/media keys, lock, brightness, specs, play/search on the web.
+    `actions` lets tests inject fakes instead of touching the real PC."""
+    from urllib.parse import quote_plus
+    raw = str(text or "").strip()
+    t = " " + re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", raw.lower())).strip() + " "
+    opener = opener or _open
+
+    def act(name, *args):
+        if actions and name in actions:
+            return actions[name](*args)
+        import system_control
+        return getattr(system_control, name)(*args)
+
+    if any(p in t for p in (" take a screenshot ", " screenshot ", " capture my screen ",
+                            " capture the screen ")):
+        return act("take_screenshot")
+    if " volume up " in t or " turn it up " in t or " louder " in t:
+        return act("control_volume", "up")
+    if " volume down " in t or " turn it down " in t or " quieter " in t:
+        return act("control_volume", "down")
+    if " unmute " in t or " mute " in t:
+        return act("control_volume", "mute")
+    if any(p in t for p in (" next song ", " next track ", " skip song ", " skip this song ")):
+        return act("control_media", "next")
+    if any(p in t for p in (" previous song ", " last song ", " previous track ")):
+        return act("control_media", "previous")
+    if any(p in t for p in (" pause music ", " pause the music ", " pause song ",
+                            " resume music ", " play pause ")):
+        return act("control_media", "play_pause")
+    if any(p in t for p in (" stop music ", " stop the music ", " stop song ")):
+        return act("control_media", "stop")
+    m = re.match(r"\s*play (.+?) on (youtube|spotify)\s*$", t.strip())
+    if m:
+        song, where = m.group(1).strip(), m.group(2)
+        url = ("https://www.youtube.com/results?search_query=" + quote_plus(song)
+               if where == "youtube" else
+               "https://open.spotify.com/search/" + quote_plus(song))
+        return f"Playing {song} on {where}." if opener(url) else f"I could not open {where}."
+    if t.strip() in ("play music", "play some music", "music"):
+        return "Opening Spotify." if opener("spotify:") else "I could not open Spotify."
+    m = re.match(r"\s*(?:search youtube for|youtube search) (.+)$", t.strip())
+    if m:
+        url = "https://www.youtube.com/results?search_query=" + quote_plus(m.group(1).strip())
+        return "Searching YouTube." if opener(url) else "I could not open YouTube."
+    m = re.match(r"\s*google (.+)$", t.strip())
+    if m and m.group(1).strip() not in ("drive", "maps"):
+        url = "https://www.google.com/search?q=" + quote_plus(m.group(1).strip())
+        return "Searching Google." if opener(url) else "I could not open Google."
+    if any(p in t for p in (" lock my computer ", " lock the computer ", " lock pc ",
+                            " lock my pc ")):
+        return act("lock_pc")
+    m = re.search(r"brightness(?: to)? (\d{1,3})", t)
+    if m:
+        return act("set_brightness", int(m.group(1)))
+    if " brightness up " in t:
+        return act("set_brightness", 90)
+    if " brightness down " in t:
+        return act("set_brightness", 40)
+    if any(p in t for p in (" system info ", " pc specs ", " computer specs ",
+                            " my computer specs ", " battery ")):
+        return act("system_info")
+    return None
 
 
 def coding_handle(text):
@@ -126,9 +214,9 @@ def handle(text, opener=None):
     if m:
         name = m.group(1).strip()
         if name in APPS:
-            opener(APPS[name]); return f"Opening {name}."
+            return f"Opening {name}." if opener(APPS[name]) else f"I could not find {name} on this computer."
         if name in SITES:
-            opener(SITES[name]); return f"Opening {name}."
+            return f"Opening {name}." if opener(SITES[name]) else f"I could not open {name}."
         return None  # unknown: let the brain/desktop agent try
     try:
         import assistant

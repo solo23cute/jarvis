@@ -6,70 +6,111 @@
 <title>Jarvis Hologram</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:#010a14; color:#dff6ff;
-         font-family:"Segoe UI", Arial, sans-serif; overflow-x:hidden;
-         background-image:radial-gradient(circle at 50% 38%, #06324d 0, #02182b 42%, #010a14 75%); }
-  main { max-width:980px; margin:0 auto; padding:28px 20px 40px; text-align:center; }
-  h1 { font-size:44px; letter-spacing:6px; margin:6px 0 2px; color:#9fe8ff;
-       text-shadow:0 0 18px #19bfff, 0 0 42px #0077ff; font-weight:600; }
-  .sub { font-size:20px; color:#9fd8f2; margin:0 0 10px; }
-  #stage { position:relative; width:min(78vw,520px); aspect-ratio:1; margin:8px auto; }
+  body { margin:0; min-height:100vh; color:#dff6ff; font-family:Consolas,"Segoe UI",monospace;
+         background:#010810;
+         background-image:linear-gradient(rgba(39,196,255,.07) 1px,transparent 1px),
+           linear-gradient(90deg,rgba(39,196,255,.07) 1px,transparent 1px),
+           radial-gradient(circle at 50% 42%, #06324d 0, #02182b 46%, #010810 78%);
+         background-size:42px 42px,42px 42px,100% 100%; }
+  header { display:flex; align-items:center; gap:14px; margin:12px; padding:10px 18px;
+           border:1px solid #1288c4; background:rgba(3,24,43,.82); }
+  h1 { font-family:"Segoe UI",Arial,sans-serif; font-size:34px; letter-spacing:8px; margin:0;
+       color:#bff1ff; text-shadow:0 0 18px #19bfff; font-weight:600; }
+  .dot { color:#34e6be; } .status { color:#9fd8f2; font-weight:bold; }
+  #clock { margin-left:auto; font-size:24px; color:#7fe3ff; font-weight:bold; }
+  main.cockpit { display:grid; grid-template-columns:250px 1fr 250px; gap:12px; margin:0 12px; }
+  .panel { border:1px solid #1288c4; background:rgba(3,24,43,.82); padding:12px 14px; margin-bottom:12px; }
+  .panel h2 { font-size:13px; letter-spacing:2px; color:#7fe3ff; margin:0 0 8px;
+              border-bottom:1px solid #1288c4; padding-bottom:6px; }
+  .panel p { font-size:14px; margin:6px 0; }
+  .ok { color:#9fe8c8; } .mute { color:#9fd8f2; }
+  #stageWrap { border:1px solid #1288c4; background:rgba(1,10,20,.55); }
+  #stage { position:relative; width:min(62vw,640px); aspect-ratio:1; margin:0 auto; }
   canvas { width:100%; height:100%; display:block; }
-  #state { position:absolute; inset:0; display:flex; flex-direction:column;
-           align-items:center; justify-content:flex-end; padding-bottom:1%;
-           pointer-events:none; }
-  #stateWord { font-size:38px; letter-spacing:4px; color:#eafaff;
-               text-shadow:0 0 16px #19bfff; }
-  #stateHint { font-size:19px; color:#a9def5; margin-top:6px; padding:0 18%; }
-  .row { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin:16px 0; }
-  button { font-size:20px; padding:14px 22px; border-radius:999px; cursor:pointer;
-           color:#eafaff; background:rgba(0,90,140,.35);
-           border:2px solid #27c4ff; box-shadow:0 0 14px rgba(39,196,255,.55); }
-  button:hover, button:focus { background:rgba(0,130,190,.55); outline:3px solid #b9f1ff; }
-  button.big { font-size:24px; padding:16px 30px; }
-  #said { min-height:34px; font-size:24px; color:#ffffff; margin:10px auto; max-width:760px; }
-  input { font-size:20px; padding:14px 18px; width:min(92vw,560px); border-radius:14px;
-          border:2px solid #27c4ff; background:rgba(0,40,70,.65); color:#fff; }
-  .card { text-align:left; margin:22px auto 0; max-width:760px; padding:18px 24px;
-          border:1px solid rgba(39,196,255,.6); border-radius:18px;
-          background:rgba(0,35,60,.45); box-shadow:0 0 22px rgba(0,140,255,.25); }
-  .card h2 { margin:0 0 10px; font-size:26px; color:#9fe8ff; }
-  .card li { font-size:20px; margin:8px 0; }
+  #state { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+           justify-content:flex-end; padding-bottom:2%; pointer-events:none; text-align:center; }
+  #stateWord { font-family:"Segoe UI",Arial,sans-serif; font-size:40px; letter-spacing:10px;
+               color:#eafaff; text-shadow:0 0 16px #19bfff; }
+  #stateHint { font-size:16px; color:#a9def5; margin-top:4px; }
+  .bigClock { font-size:34px; color:#fff; font-weight:bold; }
+  .stateBig { font-size:24px; color:#34e6be; font-weight:bold; letter-spacing:3px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px; }
+  button { font-family:inherit; font-size:15px; font-weight:bold; padding:11px 18px; cursor:pointer;
+           color:#eafaff; background:rgba(4,42,70,.85); border:1px solid #27c4ff;
+           box-shadow:0 0 12px rgba(39,196,255,.35); }
+  button:hover, button:focus { background:rgba(0,110,170,.65); outline:2px solid #b9f1ff; }
+  button.big { font-size:18px; padding:13px 26px; background:rgba(10,74,115,.9); }
+  .stack button { display:block; width:100%; margin:6px 0; text-align:left; }
+  #terminal { margin:12px; border:1px solid #1288c4; background:rgba(2,15,28,.9); padding:12px 16px; }
+  #terminal h2 { font-size:13px; letter-spacing:2px; color:#7fe3ff; margin:0 0 8px; }
+  #said { min-height:30px; font-size:19px; color:#fff; margin:6px 0 10px; }
+  input { font-family:inherit; font-size:17px; padding:12px 14px; width:min(92vw,640px);
+          border:1px solid #27c4ff; background:#020f1c; color:#fff; }
+  @media (max-width:900px){ main.cockpit{grid-template-columns:1fr;} #stage{width:min(92vw,560px);} }
 </style>
 </head>
 <body>
-<main>
-  <h1>JARVIS</h1>
-  <p class="sub">Your hologram helper. Big words. Simple buttons.</p>
-
-  <div id="stage" aria-label="Glowing hologram rings">
-    <canvas id="rings" width="900" height="900"></canvas>
-    <div id="state">
-      <div id="stateWord">READY</div>
-      <div id="stateHint">Tap Listen, then talk.</div>
+<header>
+  <h1>J.A.R.V.I.S</h1><span class="dot">●</span><span class="status" id="topStatus">READY</span>
+  <span id="clock">--:--:--</span>
+</header>
+<main class="cockpit">
+  <div>
+    <section class="panel"><h2>// SYSTEM</h2>
+      <p id="netLine">NET&nbsp;&nbsp;[----------]&nbsp;&nbsp;--</p>
+      <p id="batLine">BATT [----------]&nbsp;&nbsp;--</p>
+      <p class="mute">VOICE CORE // ONLINE</p>
+    </section>
+    <section class="panel"><h2>// SUBSYSTEMS</h2>
+      <p class="ok">● VOICE CORE ONLINE</p><p class="ok">● BRAIN ONLINE</p>
+      <p class="ok">● MEMORY ONLINE</p><p class="ok">● LEVEL DESIGNER ONLINE</p>
+      <p class="ok">● CODING HELP ONLINE</p>
+    </section>
+    <section class="panel stack"><h2>// QUICK COMMANDS</h2>
+      <button type="button" data-say="The time is shown top right.">Time</button>
+      <button type="button" data-say="Ask Jarvis on your PC for weather and news.">Weather / News</button>
+      <button type="button" data-say="Say: design a food level for Candy Rush.">Design a level</button>
+      <button type="button" data-say="Say: help me code.">Help me code</button>
+    </section>
+  </div>
+  <div id="stageWrap">
+    <div id="stage" aria-label="Glowing hologram core">
+      <canvas id="rings" width="900" height="900"></canvas>
+      <div id="state"><div id="stateWord">READY</div><div id="stateHint">Tap Listen, then talk.</div></div>
     </div>
   </div>
-
+  <div>
+    <section class="panel"><h2>// SESSION</h2>
+      <p class="bigClock" id="bigClock">--:--</p>
+      <p class="mute" id="dateLine"></p>
+      <p class="mute">STATE</p><p class="stateBig" id="sessionState">READY</p>
+      <p class="mute">Say "Jarvis" or tap Listen.</p>
+    </section>
+    <section class="panel stack"><h2>// DIRECTIVES</h2>
+      <button class="big" id="listenBtn2" type="button">🎙 Talk to Jarvis</button>
+      <button type="button" data-say="Say: design a food level for Candy Rush.">Design a level</button>
+      <button type="button" data-say="Say: help me code.">Help me code</button>
+      <button type="button" data-say="Say: daily briefing.">Daily briefing</button>
+    </section>
+    <section class="panel"><h2>// MISSION LOG</h2>
+      <p class="mute">▸ HUD online</p><p class="mute">▸ Voice core ready</p>
+      <p class="mute">▸ Awaiting command…</p>
+    </section>
+  </div>
+</main>
+<section id="terminal">
+  <h2>// DIALOGUE TERMINAL</h2>
   <div class="row">
     <button class="big" id="listenBtn" type="button">🎙 Listen</button>
     <button type="button" data-state="speaking">Speaking</button>
     <button type="button" data-state="thinking">Thinking</button>
     <button type="button" data-state="ready">Ready</button>
   </div>
-
   <p id="said" aria-live="polite"></p>
-  <input id="typed" type="text" placeholder="Or type here and press Enter" aria-label="Type to Jarvis">
-
-  <section class="card">
-    <h2>Things you can say</h2>
-    <ul>
-      <li>Say <b>"goodbye"</b> — stop Jarvis.</li>
-      <li>Say <b>"screen helper"</b> — ask about your screen.</li>
-      <li>Say <b>"on my computer"</b> — drive this computer by voice. Risky steps ask first.</li>
-      <li>Say <b>"yes"</b> — say yes when Jarvis asks.</li>
-    </ul>
-  </section>
-</main>
+  <input id="typed" type="text" placeholder="> Or type here and press Enter" aria-label="Type to Jarvis">
+  <p class="mute">Say <b>"goodbye"</b> to stop · <b>"screen helper"</b> for your screen ·
+     <b>"on my computer"</b> to drive this computer (risky steps ask first) · <b>"yes"</b> to confirm.</p>
+</section>
 <script>
 (function () {
   "use strict";
@@ -93,6 +134,8 @@
     mode = LABELS[next] ? next : "ready";
     word.textContent = LABELS[mode][0];
     hint.textContent = LABELS[mode][1];
+    document.getElementById("topStatus").textContent = LABELS[mode][0];
+    document.getElementById("sessionState").textContent = LABELS[mode][0];
   }
 
   // Smooth glowing orb like the other Jarvis builds: glass sphere with a
@@ -127,7 +170,7 @@
     var w = canvas.width, cx = w / 2, cy = w / 2 - 30;
     ctx.clearRect(0, 0, w, w);
     var pulse = 0.5 + 0.5 * Math.sin(t * 5);
-    var R = 168 * (1 + 0.03 * level * pulse);
+    var R = 205 * (1 + 0.03 * level * pulse);
 
     // soft glow
     var glow = ctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.15);
@@ -176,7 +219,7 @@
       var v = 0.55 * Math.sin(3 * a + t * 8) + 0.30 * Math.sin(7 * a - t * 13)
             + 0.20 * Math.sin(13 * a + t * 21) + 0.15 * Math.sin(23 * a - t * 30);
       var h = 0.12 + level * Math.pow(Math.max(0, 0.5 + 0.5 * v), 1.5);
-      var r1 = R * 1.10, r2 = r1 + h * R * 0.38;
+      var r1 = R * 1.06, r2 = r1 + h * R * 0.24;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
       ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
@@ -186,10 +229,14 @@
     }
 
     // segmented rings turning opposite ways
+    for (var b = 0; b < 24; b++) {
+      arcSeg(cx, cy, R * 1.20, R * 0.085, b * Math.PI / 12 + t * 0.14, 0.166,
+             col[3], b % 2 === 0 ? 0.95 : 0.45);
+    }
     var rings = [
-      [1.30, 9, t * 0.55, [[0, 1.5], [1.82, 0.9], [3.07, 2.06], [5.52, 0.52]]],
-      [1.44, 5, -t * 0.36, [[0.17, 0.66], [1.15, 1.68], [3.25, 0.77], [4.40, 1.43]]],
-      [1.60, 4, t * 0.20, [[0, 2.62], [3.14, 1.05], [4.57, 1.29]]]
+      [1.36, 11, t * 0.55, [[0, 1.5], [1.82, 0.9], [3.07, 2.06], [5.52, 0.52]]],
+      [1.50, 6, -t * 0.36, [[0.17, 0.66], [1.15, 1.68], [3.25, 0.77], [4.40, 1.43]]],
+      [1.64, 4, t * 0.20, [[0, 2.62], [3.14, 1.05], [4.57, 1.29]]]
     ];
     rings.forEach(function (ring) {
       ring[3].forEach(function (seg) {
@@ -201,7 +248,7 @@
     for (var j = 0; j < 72; j++) {
       var ta = Math.PI * 2 * j / 72 + t * 0.09;
       var longTick = j % 6 === 0;
-      var tr = R * 1.52, tr1 = tr - R * (longTick ? 0.055 : 0.028);
+      var tr = R * 1.58, tr1 = tr - R * (longTick ? 0.055 : 0.028);
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
       ctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
@@ -237,6 +284,32 @@
     e.target.value = "";
     setMode("thinking");
     setTimeout(function () { speakBack("You said: " + text); }, 500);
+  });
+
+  function tickClock() {
+    var now = new Date();
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    document.getElementById("clock").textContent =
+      pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    document.getElementById("bigClock").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    document.getElementById("dateLine").textContent = now.toDateString();
+    document.getElementById("netLine").textContent =
+      "NET  [" + (navigator.onLine ? "██████████" : "░░░░░░░░░░") + "]  " + (navigator.onLine ? "ONLINE" : "OFFLINE");
+  }
+  tickClock(); setInterval(tickClock, 1000);
+  if (navigator.getBattery) navigator.getBattery().then(function (bat) {
+    var show = function () {
+      var pct = Math.round(bat.level * 100), filled = Math.round(pct / 10), bar = "";
+      for (var i = 0; i < 10; i++) bar += i < filled ? "█" : "░";
+      document.getElementById("batLine").textContent = "BATT [" + bar + "]  " + pct + "%";
+    };
+    show(); bat.addEventListener("levelchange", show);
+  }).catch(function () {});
+  document.querySelectorAll("[data-say]").forEach(function (b) {
+    b.addEventListener("click", function () { speakBack(b.getAttribute("data-say")); });
+  });
+  document.getElementById("listenBtn2").addEventListener("click", function () {
+    document.getElementById("listenBtn").click();
   });
 
   document.getElementById("listenBtn").addEventListener("click", function () {
