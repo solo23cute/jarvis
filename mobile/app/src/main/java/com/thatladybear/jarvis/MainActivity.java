@@ -19,6 +19,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Vibrator;
 import android.provider.AlarmClock;
+import android.provider.CallLog;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -81,6 +82,12 @@ public class MainActivity extends Activity {
             web.loadUrl("file://" + gameFile);
             return;
         }
+        String screenText = intent.getStringExtra("screen_text");
+        if (screenText != null) js("window.jarvisScreenText&&jarvisScreenText(" + q(screenText)
+                + "," + q(String.valueOf(intent.getStringExtra("screen_package"))) + ")");
+        String agentEvent = intent.getStringExtra("agent_event");
+        if (agentEvent != null) js("window.jarvisAgentEvent&&jarvisAgentEvent(" + q(agentEvent) + ")");
+        if (intent.getStringExtra("voice") != null) js("window.jarvisCapsuleTalk&&jarvisCapsuleTalk()");
         String event = intent.getStringExtra("autoplay_event");
         if (event != null) js("window.jarvisAutoplayEvent&&jarvisAutoplayEvent(" + q(event) + ")");
     }
@@ -240,6 +247,97 @@ public class MainActivity extends Activity {
             return "Autoplay stopped.";
         }
 
+
+        /* ----- Jarvis Agent: games first, apps too ----- */
+        @JavascriptInterface public String showCapsule() {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings, then the capsule can float over your games.";
+            JarvisAutoplayService.instance.showCapsule();
+            return "Capsule on screen. Tap 🐻 Jarvis to open Ask screen / hold-to-talk. ■ STOP always works.";
+        }
+        @JavascriptInterface public String hideCapsule() {
+            if (JarvisAutoplayService.instance != null) JarvisAutoplayService.instance.hideCapsule();
+            return "Capsule hidden.";
+        }
+        @JavascriptInterface public String askScreen() {
+            if (!JarvisAutoplayService.isReady()) return "";
+            if (JarvisAutoplayService.instance.isBlockedPackage(
+                    JarvisAutoplayService.instance.screenPackage())) return "BLOCKED_APP";
+            return JarvisAutoplayService.instance.screenText();
+        }
+        @JavascriptInterface public String agentStatus() {
+            return JarvisAutoplayService.isReady() ? JarvisAutoplayService.instance.agentStatus()
+                    : "Permission needed: turn on Jarvis in Accessibility settings.";
+        }
+        @JavascriptInterface public String runAgentTask(String goal, String stepsJson,
+                                                       int maxSteps, boolean approvedRisky) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.runAgentTask(goal, stepsJson, maxSteps, approvedRisky);
+        }
+        @JavascriptInterface public String stopAgent() {
+            if (JarvisAutoplayService.instance != null) {
+                JarvisAutoplayService.instance.stopAgentTask("Stopped by you.");
+                JarvisAutoplayService.instance.stopSession("Stopped by you.");
+            }
+            return "Stopped.";
+        }
+        @JavascriptInterface public String agentData() { return AgentStore.allJson(MainActivity.this); }
+        @JavascriptInterface public void setBlockedApps(String csv) {
+            AgentStore.setBlockedApps(MainActivity.this, csv);
+        }
+        @JavascriptInterface public String scheduleAgentTask(String taskJson, long whenMillis) {
+            try {
+                org.json.JSONObject task = new org.json.JSONObject(taskJson);
+                AgentStore.saveScheduled(MainActivity.this, task);
+                AgentTaskReceiver.schedule(MainActivity.this, task,
+                        Math.max(whenMillis, System.currentTimeMillis() + 60000));
+                AgentStore.addHistory(MainActivity.this, "scheduled",
+                        task.optString("title", "Jarvis task"), "Scheduled.");
+                return "Scheduled: " + task.optString("title", "Jarvis task");
+            } catch (Exception e) { return "Could not schedule that."; }
+        }
+        @JavascriptInterface public void pickFileText() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(i, 43); }
+                catch (Exception e) { toast("No file picker found"); }
+            });
+        }
+        @JavascriptInterface public String callLogSummary() {
+            if (checkSelfPermission(Manifest.permission.READ_CALL_LOG)
+                    != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(
+                        new String[]{Manifest.permission.READ_CALL_LOG}, 44));
+                return "PERMISSION_NEEDED";
+            }
+            int incoming = 0, outgoing = 0, missed = 0; long talkSeconds = 0;
+            StringBuilder recent = new StringBuilder();
+            try (android.database.Cursor c = getContentResolver().query(
+                    CallLog.Calls.CONTENT_URI,
+                    new String[]{CallLog.Calls.TYPE, CallLog.Calls.DURATION, CallLog.Calls.CACHED_NAME},
+                    null, null, CallLog.Calls.DATE + " DESC")) {
+                int n = 0;
+                while (c != null && c.moveToNext() && n < 100) {
+                    n++;
+                    int type = c.getInt(0); long dur = c.getLong(1);
+                    if (type == CallLog.Calls.INCOMING_TYPE) incoming++;
+                    else if (type == CallLog.Calls.OUTGOING_TYPE) outgoing++;
+                    else if (type == CallLog.Calls.MISSED_TYPE) missed++;
+                    talkSeconds += dur;
+                    if (recent.length() < 300) {
+                        String name = c.getString(2);
+                        recent.append(name == null || name.isEmpty() ? "Unknown" : name)
+                              .append(" (").append(type == CallLog.Calls.MISSED_TYPE ? "missed"
+                                      : dur + "s").append("); ");
+                    }
+                }
+            } catch (Exception e) { return "Could not read the call log."; }
+            return "Last calls: " + incoming + " incoming, " + outgoing + " outgoing, "
+                    + missed + " missed. Talk time about " + (talkSeconds / 60) + " minutes. Recent: " + recent;
+        }
+
         /* ----- created games: export + install with permission prompt ----- */
         @JavascriptInterface public String exportGameFile(String fileName, String html) {
             try {
@@ -311,6 +409,23 @@ public class MainActivity extends Activity {
             }
             js("window.jarvisHeard&&jarvisHeard(" + q(heard) + ")");
         }
+        if (request == 43 && result == RESULT_OK && data != null && data.getData() != null)
+            handlePickedFile(data);
+    }
+
+    private void handlePickedFile(Intent data) {
+        new Thread(() -> {
+            String text = "";
+            try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                byte[] buf = new byte[200000]; int read = 0, r;
+                while (in != null && (r = in.read(buf, read, buf.length - read)) > 0) {
+                    read += r; if (read >= buf.length) break;
+                }
+                text = new String(buf, 0, read, "UTF-8");
+            } catch (Exception ignored) { }
+            final String out = text;
+            js("window.jarvisFileText&&jarvisFileText(" + q(out) + ")");
+        }).start();
     }
 
     @Override public boolean onKeyDown(int keyCode, KeyEvent event) {

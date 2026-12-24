@@ -41,7 +41,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <main class="grid">
  <section class="panel"><h2>// SYSTEM</h2><div class="small" id="sysInfo">Battery …<br>Device …</div>
   <h2 style="margin-top:14px">// SUBSYSTEMS</h2><div class="small">
-  ● VOICE CORE ONLINE<br>● BRAIN ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span></div></section>
+  ● VOICE CORE ONLINE<br>● BRAIN ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span><br>● AGENT CAPSULE READY</div></section>
 
  <section class="panel orbCell" id="orbWrap"><div class="corner tl">VOICE CORE // ONLINE<br>WAVEFORM 72-BAR</div>
   <div class="corner tr">SYS.CALM</div><canvas id="orb" width="640" height="640"></canvas><div id="state">READY</div>
@@ -53,6 +53,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
   <button onclick="show('levels')">Design a level</button>
   <button onclick="show('code')">Help me code</button>
   <button onclick="show('games')">🎮 Autoplay a game</button>
+  <button onclick="show('agent')">🐻 Agent: work my games</button>
   <button onclick="run('daily briefing')">Daily briefing</button>
   <button onclick="run('what can you do')">What can you do?</button></div></section>
 </main>
@@ -139,6 +140,96 @@ multiplayer, ranked or competitive games, and never taps buy / pay / delete / lo
 <h2 style="margin-top:14px">// LEARNED GAMES</h2><div class="small" id="learned">No games learned yet.</div>
 </div></section>
 
+<section class="view" id="view-agent"><div class="panel"><h2>// 🐻 JARVIS AGENT — GAMES FIRST, APPS TOO</h2>
+<div class="small">Jarvis works your <b>games</b> for you: a floating capsule in games, ask about the game
+screen, hold-to-talk commands, autoplay that learns each game, scheduled sessions, and
+grind / collect / level goals <b>you</b> choose — with a progress report and ■ STOP any time.
+It can also do step-limited app tasks. It refuses online / multiplayer / ranked / competitive
+autoplay, never operates banking or payment apps, and asks before buy / pay / send / delete / login.
+No hidden screen watching: “ask about screen” only reads the visible words, when you tap it.</div>
+<div class="btns" style="margin-top:8px">
+<button onclick="nativeCall('openAccessibilitySettings')">1. Turn on permission</button>
+<button onclick="agentMsg(nativeCall('showCapsule'))">2. Show floating capsule</button>
+<button onclick="agentMsg(nativeCall('hideCapsule'))">Hide capsule</button>
+<button onclick="agentMsg(nativeCall('agentStatus'))">Agent status</button>
+<button onclick="stopAgent()" style="background:#7a1010">■ STOP everything</button>
+<button onclick="refreshAgentData()">Progress report</button></div>
+<div class="small" id="agentStatus" style="margin-top:8px">Capsule floats over your game: tap 🐻 Jarvis, then Ask screen or hold 🎙 to talk.</div>
+
+<h2 style="margin-top:14px">// 🎮 GAME GOALS — GRIND · COLLECT · LEVEL</h2>
+<label>Game app name</label><input id="agentGame" placeholder="e.g. Candy Rush">
+<label>Goal Solo chooses</label><select id="agentGoal">
+<option value="grind">Grind — keep playing levels for rewards</option>
+<option value="collect">Collect — claim free rewards and pickups</option>
+<option value="level">Level up — push to the next levels</option>
+<option value="learn">Learn this game first — map its buttons</option></select>
+<label>Session length</label><select id="agentMins">
+<option value="5">5 minutes</option><option value="15" selected>15 minutes</option>
+<option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select>
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="startGameGoal()">▶ Start game goal</button>
+<button onclick="scheduleGameSession()">⏰ Schedule this session</button></div>
+<label>Schedule: in how many minutes / condition / repeat</label>
+<div class="inputRow"><input id="schedIn" type="number" value="60" min="1">
+<select id="schedCond"><option value="any">Any time</option><option value="charging">Only while charging</option>
+<option value="battery>=50">Battery 50%+</option><option value="battery>=80">Battery 80%+</option></select>
+<select id="schedRepeat"><option value="once">Once</option><option value="daily">Daily</option></select></div>
+
+<h2 style="margin-top:14px">// 👀 ASK ABOUT THIS SCREEN</h2>
+<div class="small">Works in a game or an app. Jarvis reads the visible words only — no screenshots, no hidden capture.</div>
+<label>Your question</label><input id="screenQ" placeholder="e.g. what level am I on? / what buttons are here?">
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="askAboutScreen()">Ask about this screen</button>
+<button onclick="talk()">🎙 Hold-to-talk command</button></div>
+<div class="small" id="screenOut" style="margin-top:6px"></div>
+
+<h2 style="margin-top:14px">// 📱 APP TASK (STEP-LIMITED)</h2>
+<label>Goal</label><input id="appGoal" placeholder="e.g. open my downloads in Files">
+<label>Buttons to tap, in order (comma separated)</label><input id="appSteps" placeholder="e.g. Downloads, Sort, Date">
+<label>Step limit</label><input id="appMax" type="number" value="20" min="1" max="30">
+<div class="btns" style="margin-top:8px"><button onclick="startAppTask()">▶ Run app task</button>
+<button onclick="scheduleAppTask()">⏰ Schedule app task</button></div>
+<div class="small">Jarvis pauses and asks before any buy / pay / send / delete / login step.
+Banking and payment apps are blocked by default.</div>
+<label>Extra blocked apps (comma separated words)</label>
+<div class="inputRow"><input id="blockedApps" placeholder="e.g. mybank, shopapp"><button onclick="saveBlocked()">SAVE</button></div>
+
+<h2 style="margin-top:14px">// 🧠 MEMORY &amp; PREFERENCES</h2>
+<div class="small" id="prefOut"></div>
+<div class="inputRow"><input id="prefInput" placeholder="preference: e.g. favorite game is Candy Rush"><button onclick="addPref()">ADD</button></div>
+
+<h2 style="margin-top:14px">// 🎓 SKILLS LEARNED FROM FINISHED TASKS</h2>
+<div class="small" id="skillOut">Finish a game session or app task and Jarvis saves what worked as a skill here.</div>
+<h2 style="margin-top:14px">// 📜 TASK HISTORY &amp; PROGRESS REPORT</h2>
+<div class="small" id="historyOut">No tasks yet.</div>
+<h2 style="margin-top:14px">// ⏰ SCHEDULED / CONDITIONAL TASKS</h2>
+<div class="small" id="schedOut">Nothing scheduled.</div>
+
+<h2 style="margin-top:14px">// 🌐 BROWSER TASK</h2>
+<div class="inputRow"><input id="browserQ" placeholder="search the web for… or paste a link">
+<button onclick="browserTask()">GO</button></div>
+
+<h2 style="margin-top:14px">// 📄 FILE SUMMARY &amp; CHART</h2>
+<div class="btns"><button onclick="nativeCall('pickFileText')">Pick a text / CSV file</button>
+<button onclick="summarizeFile()">Summarize</button><button onclick="chartFile()">Chart numbers</button></div>
+<textarea id="fileBox" placeholder="…or paste text / CSV here" style="margin-top:6px"></textarea>
+<div class="small" id="fileOut"></div>
+<canvas id="fileChart" width="640" height="220" style="width:100%;border:1px solid var(--line);display:none;margin-top:6px"></canvas>
+
+<h2 style="margin-top:14px">// 📞 CALL SUMMARY</h2>
+<div class="btns"><button onclick="callSummary()">Summarize my calls</button></div>
+<div class="small" id="callOut">Needs call-log permission — Jarvis asks first, and only counts calls.</div>
+
+<h2 style="margin-top:14px">// 🔑 BRING YOUR OWN MODEL (OPTIONAL)</h2>
+<div class="small">Jarvis works fully without this. If you add your own model, the endpoint and model name
+are remembered, but your <b>key is never saved</b> — it lives only until you close Jarvis, so it can't leak from storage.</div>
+<label>Endpoint (OpenAI-style chat completions URL)</label><input id="modelUrl" placeholder="https://…/v1/chat/completions">
+<label>Model name</label><input id="modelName" placeholder="e.g. my-model">
+<label>Key (session only, never saved)</label><input id="modelKey" type="password" autocomplete="off" placeholder="paste for this session only">
+<div class="btns" style="margin-top:8px"><button onclick="saveModel()">Use my model this session</button>
+<button onclick="clearModel()">Forget key now</button></div>
+<div class="small" id="modelOut"></div>
+</div></section>
+
 <section class="view" id="view-store"><div class="panel"><h2>// 🐻 BEAR DEN STORE — EVERYTHING FREE</h2>
 <div class="small">Solo's personal store for your devices. Every game is free.
 Games you create with Jarvis are added here automatically.</div>
@@ -179,11 +270,11 @@ function copyText(t){if(nativeCall('copy',t)===null&&navigator.clipboard)navigat
 function shareText(t){if(nativeCall('share',t)===null&&navigator.share)navigator.share({text:t});}
 
 /* ---------- tabs / quick commands ---------- */
-const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
+const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['agent','🐻 Agent'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
 $('tabs').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" onclick="show(\''+v[0]+'\')">'+v[1]+'</button>').join('');
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='view-'+v));
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned();}
+ if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData();}
 const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store'];
 $('quick').innerHTML=QUICK.map(q=>'<button onclick="run(\''+q.toLowerCase()+'\')">'+q+'</button>').join('');
 
@@ -264,6 +355,9 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  if(t.includes('news'))return openSite('news','https://news.google.com/search?q=gaming');
  if(t.includes('youtube'))return openSite('YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(t.replace(/.*youtube/,'').trim()||'ThatLadyBears'));
  if(t.includes('twitch'))return openSite('Twitch','https://www.twitch.tv/thatladybears');
+ if(t.includes('capsule')){show('agent');return done(nativeCall('showCapsule')||'Turn on Jarvis permission first, then the capsule floats over your games.');}
+ if(t.includes('ask about')&&(t.includes('screen')||t.includes('game'))){show('agent');askAboutScreen();return;}
+ if(/^(grind|collect|level up|work my game)/.test(t)){show('agent');return done('Game goals are in the Agent tab: pick the game, grind, collect or level, and how long. Single-player only, STOP any time.');}
  if(t.includes('bear den store')||t==='store'){show('store');return done('Bear Den Store open. Everything free, Solo.');}
  if(t.includes('design')&&t.includes('level')){show('levels');designLevel();return done('Level designed. It is in the Levels tab.');}
  if(/create|make|build/.test(t)&&t.includes('game')){show('code');$('gameDesc').value=raw;createGame();return;}
@@ -498,8 +592,132 @@ function renderLearned(){const games=store.games||{};const names=Object.keys(gam
  $('learned').innerHTML=names.length?names.map(n=>'<b>'+n+'</b> — '+(games[n].notes||'learning…')).join('<br>')
   :'Profiles appear here as Jarvis learns each game (buttons that worked, menus, safe taps).';}
 
+
+/* ---------- Jarvis Agent: games first, apps too ---------- */
+store.agent=store.agent||{prefs:[],modelUrl:'',modelName:''};
+let modelKeySession=''; /* never saved to storage */
+function agentMsg(m){$('agentStatus').textContent=m||'That needs the Jarvis Android app with permission on.';if(m)log('Jarvis',m);}
+function stopAgent(){agentMsg(nativeCall('stopAgent')||'Stopped.');}
+function startGameGoal(){const name=$('agentGame').value.trim();if(!name){agentMsg('Type the game name first.');return;}
+ const goal=$('agentGoal').value,mins=+$('agentMins').value;
+ const style=goal==='learn'?'learn':goal==='collect'?'gentle':'active';
+ if(!confirm('Jarvis will '+goal+' in “'+name+'” for '+mins+' minutes?\n\nSingle-player/offline only — no online, multiplayer, ranked or competitive play. Never taps buy/pay/delete/login. ■ STOP stays on screen.'))return;
+ nativeCall('showCapsule');
+ const r=nativeCall('startAutoplay',name,mins,style);
+ agentMsg(r?('Goal: '+goal+'. '+r):'Autoplay needs the Jarvis Android app. Turn on the permission first.');
+ if(r)say('On it, Solo. '+goal+' in '+name+' for '+mins+' minutes. Tap STOP any time.');}
+function scheduleTask(kind,title,target,steps,minutes,style){
+ const when=Date.now()+Math.max(1,+$('schedIn').value||60)*60000;
+ const task={id:'t'+Date.now(),kind,title,target,steps:JSON.stringify(steps||[]),
+  minutes:minutes||15,style:style||'active',condition:$('schedCond').value,
+  repeat:$('schedRepeat').value,when};
+ const r=nativeCall('scheduleAgentTask',JSON.stringify(task),when);
+ agentMsg(r?r+' at '+new Date(when).toLocaleString()+' ('+task.condition+', '+task.repeat+').'
+  :'Scheduling needs the Jarvis Android app.');
+ refreshAgentData();}
+function scheduleGameSession(){const name=$('agentGame').value.trim();if(!name){agentMsg('Type the game name first.');return;}
+ scheduleTask('game',$('agentGoal').value+' in '+name,name,[],+$('agentMins').value,
+  $('agentGoal').value==='learn'?'learn':'active');}
+function riskySteps(steps){return steps.filter(s=>/buy|pay|purchase|checkout|send|delete|login|sign in|password|subscribe|transfer/i.test(s));}
+function startAppTask(){const goal=$('appGoal').value.trim()||'App task';
+ const steps=$('appSteps').value.split(',').map(s=>s.trim()).filter(Boolean);
+ if(!steps.length){agentMsg('Add at least one button to tap.');return;}
+ const risky=riskySteps(steps);let approved=false;
+ if(risky.length){approved=confirm('This task includes: '+risky.join(', ')+
+   '\n\nJarvis asks before buy/pay/send/delete/login. Allow those steps this one time?');
+  if(!approved){agentMsg('Paused. Jarvis will not do '+risky.join(', ')+' without your OK.');return;}}
+ nativeCall('showCapsule');
+ agentMsg(nativeCall('runAgentTask',goal,JSON.stringify(steps),
+  Math.max(1,Math.min(+$('appMax').value||20,30)),approved));}
+function scheduleAppTask(){const goal=$('appGoal').value.trim()||'App task';
+ const steps=$('appSteps').value.split(',').map(s=>s.trim()).filter(Boolean);
+ if(riskySteps(steps).length){agentMsg('Scheduled tasks never do buy/pay/send/delete/login. Remove those steps or run it yourself with approval.');return;}
+ scheduleTask('app',goal,'',steps,0,'active');}
+function saveBlocked(){nativeCall('setBlockedApps',$('blockedApps').value);
+ agentMsg('Blocked apps saved. Banking/payment apps stay blocked by default.');}
+window.jarvisAgentEvent=function(msg){agentMsg(msg);refreshAgentData();};
+window.jarvisCapsuleTalk=function(){show('agent');talk();};
+function answerAboutScreen(text,pkg){
+ const q=($('screenQ').value||'').toLowerCase();
+ const words=text.split(/\s+/).filter(Boolean);
+ let answer='On this screen ('+(pkg||'app')+') I can see: '+text.slice(0,600);
+ if(/level/.test(q)){const m=text.match(/level\s*\d+/i);answer=m?'You are on '+m[0]+'. Full screen words: '+text.slice(0,400):'I do not see a level number. Screen words: '+text.slice(0,400);}
+ else if(/button|tap|press|option/.test(q))answer='Words/buttons I can see: '+[...new Set(words)].slice(0,40).join(', ');
+ else if(/score|coin|gem|point/.test(q)){const nums=text.match(/[\d,]{2,}/g);answer=nums?'Numbers on screen: '+nums.slice(0,12).join(', '):'No big numbers on this screen.';}
+ $('screenOut').textContent=answer;log('Jarvis',answer);speak(answer.slice(0,280));
+ if(modelKeySession)askOwnModel('Screen words: '+text.slice(0,2000)+'\nQuestion: '+($('screenQ').value||'What is on this screen?'),
+   r=>{$('screenOut').textContent=r;log('Jarvis (your model)',r);});}
+window.jarvisScreenText=function(text,pkg){show('agent');
+ if(!text){$('screenOut').textContent='No readable words on that screen (some games draw everything as pictures). The capsule still works for hold-to-talk and STOP.';return;}
+ answerAboutScreen(text,pkg);};
+function askAboutScreen(){const t=nativeCall('askScreen');
+ if(t==='BLOCKED_APP'){$('screenOut').textContent='That is a blocked banking/payment app — Jarvis will not read it.';return;}
+ if(!t){$('screenOut').textContent='Turn on Jarvis permission first, open your game, then tap Ask screen on the capsule (or here).';return;}
+ answerAboutScreen(t,'current app');}
+function renderPrefs(){$('prefOut').innerHTML=store.agent.prefs.length
+ ?store.agent.prefs.map((p,i)=>'• '+p.replace(/</g,'&lt;')+' <button onclick="delPref('+i+')">✕</button>').join('<br>')
+ :'No preferences yet. Jarvis uses these to personalize goals and answers.';}
+function addPref(){const v=$('prefInput').value.trim();if(!v)return;$('prefInput').value='';
+ store.agent.prefs.push(v);store.memory.push(v);save();renderPrefs();agentMsg('Preference remembered.');}
+function delPref(i){store.agent.prefs.splice(i,1);save();renderPrefs();}
+function refreshAgentData(){renderPrefs();
+ const raw=nativeCall('agentData');if(!raw)return;
+ let d={};try{d=JSON.parse(raw);}catch(e){}
+ if(d.blockedApps)$('blockedApps').value=d.blockedApps;
+ $('skillOut').innerHTML=(d.skills&&d.skills.length)
+  ?d.skills.map(s=>'🎓 <b>'+String(s.name).replace(/</g,'&lt;')+'</b> — '+String(s.detail).replace(/</g,'&lt;')+' (used '+s.uses+'×)').join('<br>')
+  :'Finish a game session or app task and Jarvis saves what worked as a skill here.';
+ $('historyOut').innerHTML=(d.history&&d.history.length)
+  ?d.history.slice(0,15).map(h=>'• '+new Date(h.at).toLocaleString()+' — <b>'+String(h.title).replace(/</g,'&lt;')+'</b>: '+String(h.detail).replace(/</g,'&lt;')).join('<br>')
+  :'No tasks yet.';
+ $('schedOut').innerHTML=(d.scheduled&&d.scheduled.length)
+  ?d.scheduled.map(t=>'⏰ <b>'+String(t.title).replace(/</g,'&lt;')+'</b> — '+new Date(t.when).toLocaleString()+' · '+t.condition+' · '+t.repeat).join('<br>')
+  :'Nothing scheduled.';}
+function browserTask(){const q=$('browserQ').value.trim();if(!q)return;
+ if(/^https?:\/\//.test(q))openSite('that link',q);
+ else openSite('search','https://www.google.com/search?q='+encodeURIComponent(q));}
+window.jarvisFileText=function(text){$('fileBox').value=text||'';
+ $('fileOut').textContent=text?'File loaded ('+text.length+' characters). Tap Summarize or Chart numbers.':'That file had no readable text.';};
+function summarizeFile(){const t=$('fileBox').value.trim();if(!t){$('fileOut').textContent='Pick or paste a file first.';return;}
+ const sentences=t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+/).filter(s=>s.length>25);
+ const freq={};t.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/)
+  .filter(w=>w.length>4).forEach(w=>freq[w]=(freq[w]||0)+1);
+ const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(e=>e[0]);
+ const scored=sentences.map(s=>[s,top.reduce((n,w)=>n+(s.toLowerCase().includes(w)?1:0),0)])
+  .sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+ $('fileOut').textContent='Summary ('+t.length+' chars, top words: '+top.join(', ')+'): '+(scored.join(' ')||t.slice(0,400));}
+function chartFile(){const nums=($('fileBox').value.match(/-?\d+(\.\d+)?/g)||[]).map(Number).slice(0,24);
+ if(nums.length<2){$('fileOut').textContent='Need at least two numbers to chart.';return;}
+ const cv=$('fileChart');cv.style.display='block';const x=cv.getContext('2d');
+ x.clearRect(0,0,640,220);const max=Math.max(...nums.map(Math.abs),1),bw=640/nums.length;
+ nums.forEach((n,i)=>{const h=Math.abs(n)/max*170;x.fillStyle='#ff2a2a';
+  x.fillRect(i*bw+3,200-h,bw-6,h);x.fillStyle='#ffe9e6';x.font='11px monospace';
+  x.fillText(String(n),i*bw+3,214);});
+ $('fileOut').textContent='Chart of '+nums.length+' numbers. Biggest: '+Math.max(...nums)+', smallest: '+Math.min(...nums)+'.';}
+function callSummary(){const r=nativeCall('callLogSummary');
+ $('callOut').textContent=r==='PERMISSION_NEEDED'
+  ?'Jarvis asked for call-log permission. Allow it, then tap again. Jarvis only counts calls — nothing is sent anywhere.'
+  :(r||'Call summary needs the Jarvis Android app.');}
+function saveModel(){store.agent.modelUrl=$('modelUrl').value.trim();
+ store.agent.modelName=$('modelName').value.trim();save();
+ modelKeySession=$('modelKey').value; /* session only, never saved */
+ $('modelOut').textContent=modelKeySession
+  ?'Your model is on for this session only. The key is not saved anywhere.'
+  :'Endpoint/model remembered. Paste a key to use it this session.';}
+function clearModel(){modelKeySession='';$('modelKey').value='';
+ $('modelOut').textContent='Key forgotten. Jarvis keeps working without it.';}
+function askOwnModel(prompt,cb){if(!modelKeySession||!store.agent.modelUrl)return;
+ fetch(store.agent.modelUrl,{method:'POST',
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+modelKeySession},
+  body:JSON.stringify({model:store.agent.modelName||'default',
+   messages:[{role:'user',content:prompt}]})})
+  .then(r=>r.json()).then(j=>cb(j.choices&&j.choices[0]&&j.choices[0].message
+   ?j.choices[0].message.content:'Your model sent no answer.'))
+  .catch(()=>cb('Could not reach your model endpoint.'));}
+
 /* ---------- init ---------- */
-show('home');renderStore();renderLearned();
+show('home');renderStore();renderLearned();renderPrefs();
+$('modelUrl').value=store.agent.modelUrl||'';$('modelName').value=store.agent.modelName||'';
 $('voiceStyle').value=store.voiceStyle;applyVoiceStyle(false);
 log('Jarvis','Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store.');
 

@@ -15,7 +15,11 @@ import android.view.Gravity;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -62,10 +66,26 @@ public class JarvisAutoplayService extends AccessibilityService {
     private String lastScreenWords = "";
     private int taps = 0, learnedButtons = 0;
     private final List<String> sessionNotes = new ArrayList<>();
+    /* ----- Jarvis Agent: games first, apps too (Mika-style, original code) ----- */
+    private LinearLayout capsule;
+    private TextView capsuleStatus;
+    private boolean capsuleExpanded = false;
+    private boolean agentRunning = false;
+    private String agentGoal = "";
+    private final List<String> agentSteps = new ArrayList<>();
+    private int agentStepIndex = 0, agentMaxSteps = 20;
+    private boolean agentApprovedRisky = false;
+    private static final String[] BLOCKED_PACKAGES = {
+            "bank", "paypal", "venmo", "cashapp", "cash.app", "chase", "wellsfargo",
+            "capitalone", "bankofamerica", "citi", "usbank", "pnc", "tdbank",
+            "coinbase", "robinhood", "wallet", "authenticator"};
+    private static final String[] RISKY_WORDS = {
+            "buy", "pay", "purchase", "checkout", "send", "delete", "login",
+            "log in", "sign in", "password", "subscribe", "transfer", "confirm order"};
 
     @Override public void onServiceConnected() { instance = this; wm = (WindowManager) getSystemService(WINDOW_SERVICE); }
     @Override public void onInterrupt() { stopSession("Autoplay interrupted."); }
-    @Override public boolean onUnbind(Intent intent) { stopSession("Autoplay permission turned off."); instance = null; return super.onUnbind(intent); }
+    @Override public boolean onUnbind(Intent intent) { stopSession("Autoplay permission turned off."); hideCapsule(); instance = null; return super.onUnbind(intent); }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event != null && event.getPackageName() != null)
             currentPackage = event.getPackageName().toString();
@@ -134,6 +154,7 @@ public class JarvisAutoplayService extends AccessibilityService {
             if (random.nextInt(3) == 0) swipe(w / 2, (int) (h * 0.7), w / 2 + (random.nextBoolean() ? 220 : -220), (int) (h * 0.55));
             else tap((int) (w * (0.25 + random.nextFloat() * 0.5)), (int) (h * (0.35 + random.nextFloat() * 0.4)));
         }
+        setCapsuleStatus("Playing · " + taps + " taps · ■ to stop");
         long delay = "learn".equals(style) ? 3500 : 1600 + random.nextInt(1400);
         handler.postDelayed(this::step, delay);
     }
@@ -215,6 +236,10 @@ public class JarvisAutoplayService extends AccessibilityService {
             o.put("sessions", o.optInt("sessions") + 1);
             o.put("totalTaps", o.optInt("totalTaps") + taps);
             o.put("lastNote", message);
+            AgentStore.addHistory(this, "game", "Autoplay: " + profileKey().replace("profile_", ""), message);
+            AgentStore.addSkill(this, "Play " + profileKey().replace("profile_", ""),
+                    "Buttons that worked: " + knownButtons() + ". Sessions: " + o.optInt("sessions")
+                    + ", total taps: " + o.optInt("totalTaps") + ".");
             prefs().edit().putString(profileKey(), o.toString()).apply();
         } catch (Exception ignored) { }
     }
@@ -248,5 +273,196 @@ public class JarvisAutoplayService extends AccessibilityService {
             try { wm.removeView(stopButton); } catch (Exception ignored) { }
             stopButton = null;
         }
+    }
+
+    /* ================= Jarvis Agent (games first, apps too) =================
+       Floating capsule over games/apps, ask-about-this-screen (visible text only,
+       no hidden screen capture), hold-to-talk, step-limited app tasks, blocked
+       banking/payment apps, ask-before buy/pay/send/delete/login. */
+    boolean isBlockedPackage(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg.toLowerCase(Locale.ROOT);
+        for (String b : BLOCKED_PACKAGES) if (p.contains(b)) return true;
+        for (String b : AgentStore.blockedApps(this).split(",")) {
+            String t = b.trim().toLowerCase(Locale.ROOT);
+            if (!t.isEmpty() && p.contains(t)) return true;
+        }
+        return false;
+    }
+
+    /** Visible words on the current screen (accessibility text only). */
+    String screenText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+        String words = collect(root, nodes).trim();
+        if (words.length() > 4000) words = words.substring(0, 4000);
+        return words;
+    }
+    String screenPackage() { return currentPackage; }
+
+    void showCapsule() {
+        if (capsule != null || wm == null) { setCapsuleStatus(capsuleStatus == null ? "Jarvis ready" : capsuleStatus.getText().toString()); return; }
+        capsule = new LinearLayout(this);
+        capsule.setOrientation(LinearLayout.HORIZONTAL);
+        capsule.setBackgroundColor(0xE6120202);
+        capsule.setPadding(10, 8, 10, 8);
+        Button bear = capsuleButton("🐻 Jarvis");
+        bear.setOnClickListener(v -> { capsuleExpanded = !capsuleExpanded; refreshCapsule(); });
+        capsule.addView(bear);
+        capsuleStatus = new TextView(this);
+        capsuleStatus.setText("Ready");
+        capsuleStatus.setTextColor(0xFFFFE9E6);
+        capsuleStatus.setPadding(8, 10, 8, 10);
+        capsule.addView(capsuleStatus);
+        Button ask = capsuleButton("Ask screen");
+        ask.setOnClickListener(v -> askAboutScreen());
+        ask.setTag("extra"); capsule.addView(ask);
+        Button talk = capsuleButton("🎙 Hold");
+        talk.setTag("extra");
+        talk.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) setCapsuleStatus("Listening… release to send");
+            if (e.getAction() == MotionEvent.ACTION_UP) openJarvis("voice", "1");
+            return true;
+        });
+        capsule.addView(talk);
+        Button stop = capsuleButton("■ STOP");
+        stop.setBackgroundColor(0xFFB00000);
+        stop.setOnClickListener(v -> { stopAgentTask("Stopped by you."); stopSession("Stopped by you from the capsule."); });
+        capsule.addView(stop);
+        refreshCapsule();
+        int type = Build.VERSION.SDK_INT >= 26
+                ? WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = 12; lp.y = 90;
+        try { wm.addView(capsule, lp); } catch (Exception ignored) { capsule = null; }
+    }
+    private Button capsuleButton(String label) {
+        Button b = new Button(this);
+        b.setText(label); b.setTextColor(Color.WHITE);
+        b.setBackgroundColor(0xFF7A1010);
+        return b;
+    }
+    private void refreshCapsule() {
+        if (capsule == null) return;
+        for (int i = 0; i < capsule.getChildCount(); i++) {
+            View v = capsule.getChildAt(i);
+            if ("extra".equals(v.getTag())) v.setVisibility(capsuleExpanded ? View.VISIBLE : View.GONE);
+        }
+    }
+    void hideCapsule() {
+        if (capsule != null && wm != null) {
+            try { wm.removeView(capsule); } catch (Exception ignored) { }
+            capsule = null; capsuleStatus = null;
+        }
+    }
+    void setCapsuleStatus(String text) {
+        if (capsuleStatus != null) capsuleStatus.setText(text);
+    }
+    private void askAboutScreen() {
+        if (isBlockedPackage(currentPackage)) {
+            setCapsuleStatus("Blocked app — Jarvis won't read this screen.");
+            return;
+        }
+        String text = screenText();
+        Intent i = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("screen_text", text)
+                .putExtra("screen_package", currentPackage);
+        try { startActivity(i); } catch (Exception ignored) { }
+    }
+    private void openJarvis(String key, String value) {
+        Intent i = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(key, value);
+        try { startActivity(i); } catch (Exception ignored) { }
+    }
+
+    /** Step-limited app task: tap the named buttons in order. Games use autoplay;
+        this is the secondary app-operation path with the same safety gates. */
+    String runAgentTask(String goal, String stepsJson, int maxSteps, boolean approvedRisky) {
+        if (agentRunning || running) return "Jarvis is already working. Tap ■ STOP first.";
+        agentSteps.clear();
+        try {
+            JSONArray a = new JSONArray(stepsJson == null ? "[]" : stepsJson);
+            for (int i = 0; i < a.length(); i++) agentSteps.add(a.optString(i));
+        } catch (Exception e) { return "Could not read those steps."; }
+        if (agentSteps.isEmpty()) return "Give Jarvis at least one button to tap, like: Search, then Play.";
+        agentGoal = goal == null ? "App task" : goal;
+        agentMaxSteps = Math.max(1, Math.min(maxSteps, 30));
+        agentApprovedRisky = approvedRisky;
+        agentStepIndex = 0; agentRunning = true;
+        showCapsule();
+        setCapsuleStatus("Working: " + agentGoal);
+        handler.postDelayed(this::agentStep, 1500);
+        return "Working on: " + agentGoal + " (" + agentSteps.size() + " steps, limit "
+                + agentMaxSteps + "). ■ STOP is on screen.";
+    }
+    private void agentStep() {
+        if (!agentRunning) return;
+        if (agentStepIndex >= agentSteps.size() || agentStepIndex >= agentMaxSteps) {
+            finishAgentTask(agentStepIndex >= agentSteps.size()
+                    ? "Done: " + agentGoal + " (" + agentStepIndex + " steps)."
+                    : "Stopped at the step limit (" + agentMaxSteps + ") for: " + agentGoal);
+            return;
+        }
+        if (isBlockedPackage(currentPackage)) {
+            finishAgentTask("Stopped: " + currentPackage
+                    + " is a blocked banking/payment app. Jarvis never operates those.");
+            return;
+        }
+        String wanted = agentSteps.get(agentStepIndex).toLowerCase(Locale.ROOT).trim();
+        boolean risky = false;
+        for (String r : RISKY_WORDS) if (wanted.contains(r)) risky = true;
+        if (risky && !agentApprovedRisky) {
+            finishAgentTask("Paused before “" + agentSteps.get(agentStepIndex)
+                    + "” — Jarvis asks before buy/pay/send/delete/login. Approve it in Jarvis to continue.");
+            return;
+        }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+        collect(root, nodes);
+        AccessibilityNodeInfo found = null;
+        for (AccessibilityNodeInfo n : nodes) {
+            CharSequence cs = n.getText() != null ? n.getText() : n.getContentDescription();
+            if (cs != null && cs.toString().toLowerCase(Locale.ROOT).contains(wanted)) { found = n; break; }
+        }
+        if (found == null) {
+            finishAgentTask("Stopped: could not find a “" + agentSteps.get(agentStepIndex)
+                    + "” button on this screen. Steps done: " + agentStepIndex + ".");
+            return;
+        }
+        android.graphics.Rect r = new android.graphics.Rect();
+        found.getBoundsInScreen(r);
+        tap(r.centerX(), r.centerY());
+        agentStepIndex++;
+        setCapsuleStatus("Step " + agentStepIndex + "/" + agentSteps.size() + ": " + agentGoal);
+        handler.postDelayed(this::agentStep, 1400);
+    }
+    private void finishAgentTask(String message) {
+        agentRunning = false;
+        setCapsuleStatus(message.length() > 42 ? message.substring(0, 42) + "…" : message);
+        AgentStore.addHistory(this, "app", agentGoal, message);
+        if (message.startsWith("Done:"))
+            AgentStore.addSkill(this, agentGoal, "Steps that worked: " + agentSteps);
+        Intent i = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("agent_event", message);
+        try { startActivity(i); } catch (Exception ignored) { }
+    }
+    void stopAgentTask(String message) {
+        if (!agentRunning) return;
+        agentRunning = false;
+        AgentStore.addHistory(this, "app", agentGoal, message);
+        setCapsuleStatus(message);
+    }
+    String agentStatus() {
+        if (running) return "Playing a game now (" + taps + " taps). ■ STOP on screen ends it.";
+        if (agentRunning) return "Working: " + agentGoal + " — step " + agentStepIndex + "/" + agentSteps.size() + ".";
+        return "Agent ready. Capsule " + (capsule == null ? "hidden" : "on screen")
+                + ". Games first; apps too. Blocked: banking/payment apps.";
     }
 }
