@@ -16,7 +16,8 @@
   #stage { position:relative; width:min(78vw,520px); aspect-ratio:1; margin:8px auto; }
   canvas { width:100%; height:100%; display:block; }
   #state { position:absolute; inset:0; display:flex; flex-direction:column;
-           align-items:center; justify-content:center; pointer-events:none; }
+           align-items:center; justify-content:flex-end; padding-bottom:1%;
+           pointer-events:none; }
   #stateWord { font-size:38px; letter-spacing:4px; color:#eafaff;
                text-shadow:0 0 16px #19bfff; }
   #stateHint { font-size:19px; color:#a9def5; margin-top:6px; padding:0 18%; }
@@ -94,54 +95,118 @@
     hint.textContent = LABELS[mode][1];
   }
 
-  function ring(cx, cy, r, width, alpha, dash, offset) {
+  // Smooth glowing orb like the other Jarvis builds: glass sphere with a
+  // bright core, segmented rings turning around it, a tick dial, and a
+  // circular voice waveform. Original drawing code.
+  var COLORS = {
+    ready:     ["#ebfcff", "#40c4ff", "#043460", "56,200,255"],
+    listening: ["#f0fff8", "#34e6be", "#034642", "64,240,200"],
+    speaking:  ["#f5fdff", "#50cdff", "#063a78", "110,220,255"],
+    thinking:  ["#f8f4ff", "#9682ff", "#261c60", "170,150,255"]
+  };
+
+  function arcSeg(cx, cy, r, width, start, len, rgb, alpha) {
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r, start, start + len);
     ctx.lineWidth = width;
-    ctx.strokeStyle = "rgba(64,205,255," + alpha + ")";
-    ctx.shadowColor = "#19bfff";
-    ctx.shadowBlur = 22;
-    ctx.setLineDash(dash || []);
-    ctx.lineDashOffset = offset || 0;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(" + rgb + "," + alpha + ")";
+    ctx.shadowColor = "rgba(" + rgb + ",0.9)";
+    ctx.shadowBlur = 18;
     ctx.stroke();
-    ctx.setLineDash([]);
     ctx.shadowBlur = 0;
   }
 
   function draw() {
     t += 0.016;
-    var target = mode === "listening" ? 0.75 + 0.25 * Math.sin(t * 6)
-               : mode === "speaking"  ? 0.65 + 0.35 * Math.sin(t * 11)
-               : mode === "thinking"  ? 0.45 + 0.2 * Math.sin(t * 3)
-               : 0.25 + 0.1 * Math.sin(t * 1.6);
-    level += (target - level) * 0.08;
-
-    var w = canvas.width, cx = w / 2, cy = w / 2;
+    var target = mode === "listening" ? 0.85
+               : mode === "speaking"  ? 1.0
+               : mode === "thinking"  ? 0.6 : 0.3;
+    level += (target - level) * 0.06;
+    var col = COLORS[mode] || COLORS.ready;
+    var w = canvas.width, cx = w / 2, cy = w / 2 - 30;
     ctx.clearRect(0, 0, w, w);
+    var pulse = 0.5 + 0.5 * Math.sin(t * 5);
+    var R = 168 * (1 + 0.03 * level * pulse);
 
-    var core = 92 + level * 34;
-    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, core * 1.9);
-    grad.addColorStop(0, "rgba(220,250,255,0.95)");
-    grad.addColorStop(0.35, "rgba(90,215,255," + (0.55 + level * 0.35) + ")");
-    grad.addColorStop(1, "rgba(0,90,180,0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(cx, cy, core * 1.9, 0, Math.PI * 2); ctx.fill();
+    // soft glow
+    var glow = ctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.15);
+    glow.addColorStop(0, "rgba(" + col[3] + ",0.42)");
+    glow.addColorStop(0.55, "rgba(" + col[3] + ",0.16)");
+    glow.addColorStop(1, "rgba(" + col[3] + ",0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 2.15, 0, Math.PI * 2); ctx.fill();
 
-    ring(cx, cy, 150 + level * 16, 5, 0.95, [26, 14], t * 40);
-    ring(cx, cy, 205 + level * 22, 3, 0.8, [4, 18], -t * 55);
-    ring(cx, cy, 262 + level * 26, 7, 0.65, [90, 34, 14, 34], t * 26);
-    ring(cx, cy, 322 + level * 30, 2.5, 0.55, [3, 12], -t * 70);
-    ring(cx, cy, 382, 2, 0.35, [160, 60], t * 12);
+    // smooth glass orb: radial gradient, light from upper-left
+    var orb = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.32, R * 0.05,
+                                       cx, cy, R);
+    orb.addColorStop(0, col[0]);
+    orb.addColorStop(0.38, col[1]);
+    orb.addColorStop(0.78, col[2]);
+    orb.addColorStop(1, col[2]);
+    ctx.fillStyle = orb;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
 
-    // tick marks, like a hologram dial
-    ctx.strokeStyle = "rgba(140,230,255,0.8)";
-    ctx.lineWidth = 4;
-    for (var i = 0; i < 36; i++) {
-      var a = (i / 36) * Math.PI * 2 + t * 0.12;
-      var r1 = 338, r2 = i % 3 === 0 ? 366 : 352;
+    // swirling energy arcs inside
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    for (var k = 0; k < 7; k++) {
+      var rr = R * (0.34 + 0.09 * k);
+      var st = t * (0.7 + 0.18 * k) * (k % 2 ? 1 : -1) + k * 1.0;
+      arcSeg(cx, cy, rr, 5, st, 1.9 + 0.3 * k, "225,250,255", 0.34);
+    }
+    ctx.restore();
+
+    // bright core + highlight + rim
+    var coreR = R * (0.20 + 0.05 * level * pulse);
+    ctx.fillStyle = "#f8feff";
+    ctx.shadowColor = col[1]; ctx.shadowBlur = 34;
+    ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(cx - R * 0.40, cy - R * 0.48, R * 0.13, R * 0.07, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(" + col[3] + ",0.9)"; ctx.stroke();
+
+    // circular voice waveform
+    for (var i = 0; i < 72; i++) {
+      var a = Math.PI * 2 * i / 72;
+      var v = 0.55 * Math.sin(3 * a + t * 8) + 0.30 * Math.sin(7 * a - t * 13)
+            + 0.20 * Math.sin(13 * a + t * 21) + 0.15 * Math.sin(23 * a - t * 30);
+      var h = 0.12 + level * Math.pow(Math.max(0, 0.5 + 0.5 * v), 1.5);
+      var r1 = R * 1.10, r2 = r1 + h * R * 0.38;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
       ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(" + col[3] + "," + (0.35 + 0.6 * h) + ")";
+      ctx.stroke();
+    }
+
+    // segmented rings turning opposite ways
+    var rings = [
+      [1.30, 9, t * 0.55, [[0, 1.5], [1.82, 0.9], [3.07, 2.06], [5.52, 0.52]]],
+      [1.44, 5, -t * 0.36, [[0.17, 0.66], [1.15, 1.68], [3.25, 0.77], [4.40, 1.43]]],
+      [1.60, 4, t * 0.20, [[0, 2.62], [3.14, 1.05], [4.57, 1.29]]]
+    ];
+    rings.forEach(function (ring) {
+      ring[3].forEach(function (seg) {
+        arcSeg(cx, cy, R * ring[0], ring[1], seg[0] + ring[2], seg[1], col[3], 0.92);
+      });
+    });
+
+    // tick dial
+    for (var j = 0; j < 72; j++) {
+      var ta = Math.PI * 2 * j / 72 + t * 0.09;
+      var longTick = j % 6 === 0;
+      var tr = R * 1.52, tr1 = tr - R * (longTick ? 0.055 : 0.028);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
+      ctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(" + col[3] + "," + (longTick ? 0.8 : 0.45) + ")";
       ctx.stroke();
     }
     requestAnimationFrame(draw);
