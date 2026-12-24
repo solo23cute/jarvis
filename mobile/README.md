@@ -125,3 +125,19 @@ the same preset via the **Voice style** button (Bear → Anime → Lilbear Playf
   reads visible screen words aloud slowly; **✅ Do it** follows a clear
   on-screen "tap X" instruction only after asking you (risky steps flagged),
   never in blocked banking/payment apps. Needs Accessibility permission.
+
+- **Screen buddy (original, red/black bear):** capsule **👉 Point** circles/
+  arrows/highlights what you name; say "point at Play", "click Play"
+  (asks first, risky flagged), "type hello", "go back/home"; **🎙 Dictate**
+  types into the focused text box (never passwords). Screenshot/screen
+  reading only when you ask. Desktop: **🐻 Cursor buddy** follows your
+  mouse, **Ctrl+Alt+J** asks Jarvis, **👉 Teach/point** circles it and waits
+  for your click, **🚗 Drive mode** (your OK first) flies the cursor and
+  clicks — **Esc or moving your mouse takes control back**; dictation types
+  anywhere. Desktop pointing/driving need OCR/pyautogui installed.
+
+- **Standalone PC app (no browser):** `standalone.py` is the Jarvis.exe
+  entry — native window, all features inside, tablet server quiet in the
+  background, tray icon (close = minimize to tray), **⏰ Start with
+  Windows** toggle, global **Ctrl+Alt+J**. Build the exe from
+  `standalone.py` (PyInstaller) — no browser tab ever opens.

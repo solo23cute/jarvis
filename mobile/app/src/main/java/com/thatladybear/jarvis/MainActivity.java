@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
         }
         if (intent.getStringExtra("screen_read") != null)
             js("window.readScreenAloud&&readScreenAloud()");
+        if (intent.getStringExtra("screen_point") != null)
+            js("window.pointAtScreen&&pointAtScreen()");
         if (intent.getStringExtra("screen_do") != null)
             js("window.doWhatScreenSays&&doWhatScreenSays()");
         String screenText = intent.getStringExtra("screen_text");
@@ -268,6 +270,21 @@ public class MainActivity extends Activity {
             if (JarvisAutoplayService.instance.isBlockedPackage(
                     JarvisAutoplayService.instance.screenPackage())) return "BLOCKED_APP";
             return JarvisAutoplayService.instance.screenText();
+        }
+        @JavascriptInterface public String annotateScreen(String label) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.annotate(label);
+        }
+        @JavascriptInterface public String typeOnScreen(String text) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.typeText(text);
+        }
+        @JavascriptInterface public String navigateScreen(String where) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.navigate(where);
         }
         @JavascriptInterface public String agentStatus() {
             return JarvisAutoplayService.isReady() ? JarvisAutoplayService.instance.agentStatus()

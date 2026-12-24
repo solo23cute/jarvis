@@ -84,7 +84,7 @@ test('tablet to computer + lilbear playful voice', () => {
     'Lilbear Playful', 'lilbear:[1.15,1.05]', 'playfulReply',
     'Jarvis remembers this tablet', 'no code needed', 'pcForget',
     'Forget this computer', 'Disconnect (remember me)', '/api/tablet/forget',
-    'pcStatus(true)', 'readScreenAloud', 'doWhatScreenSays', 'Read my screen aloud', 'Call Jarvis', 'startCall', 'endCall', 'interruptCall',
+    'pcStatus(true)', 'readScreenAloud', 'doWhatScreenSays', 'pointAtScreen', 'clickOnScreen', 'dictateType', 'Read my screen aloud', 'Call Jarvis', 'startCall', 'endCall', 'interruptCall',
     'toggleCallMute', 'human3d', 'Real human characters', 'humanKitHtml'])
     assert.ok(html.includes(s), s);
   assert.match(main, /pcRequest/);

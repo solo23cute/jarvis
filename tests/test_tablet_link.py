@@ -163,7 +163,9 @@ class HumanAndCallTests(unittest.TestCase):
         gui_src = (Path(__file__).resolve().parents[1] / "gui.py").read_text()
         for needle in ("Call Jarvis", "start_call", "end_call",
                        "interrupt_call", "toggle_call_mute", "lilbear",
-                       "read_screen_aloud", "do_what_screen_says"):
+                       "read_screen_aloud", "do_what_screen_says", "toggle_buddy",
+                       "teach_point", "drive_mode", "dictate_type", "hotkey_ask",
+                       "toggle_autostart"):
             self.assertIn(needle, gui_src)
         voice_src = (Path(__file__).resolve().parents[1] / "voice.py").read_text()
         self.assertIn("def stop_speaking", voice_src)

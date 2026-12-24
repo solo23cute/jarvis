@@ -194,6 +194,8 @@ No hidden screen watching: “ask about screen” only reads the visible words, 
 <div class="btns" style="margin-top:8px"><button class="primary" onclick="askAboutScreen()">Ask about this screen</button>
 <button onclick="readScreenAloud()">🔊 Read my screen aloud</button>
 <button onclick="doWhatScreenSays()">✅ Do what the screen says</button>
+<button onclick="pointAtScreen()">👉 Point at something</button>
+<button onclick="dictateType()">🎙 Dictate: type anywhere</button>
 <button onclick="talk()">🎙 Hold-to-talk command</button></div>
 <div class="small" id="screenOut" style="margin-top:6px"></div>
 
@@ -418,6 +420,8 @@ window.jarvisHeard=function(text){setState('READY');
   handle(text);scheduleCallListen(5200);return;}
  if(!text)return;
  if(voiceTarget==='gameDesc'){$('gameDesc').value=text;createGame();return;}
+ if(voiceTarget==='dictate'){voiceTarget='command';
+  say(nativeCall('typeOnScreen',text)||'Typing needs Accessibility permission on.');return;}
  log('You',text);handle(text);if($('always').checked)setTimeout(talk,2500);};
 function voiceGameDesc(){voiceTarget='gameDesc';setState('LISTENING');show('code');
  if(nativeCall('listen')!==null)return;talk();voiceTarget='gameDesc';}
@@ -452,6 +456,13 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  if(t.includes('ask about')&&(t.includes('screen')||t.includes('game'))){show('agent');askAboutScreen();return;}
  if(/read.*screen|what does.*screen say/.test(t)){show('agent');readScreenAloud();return;}
  if(/do what.*(screen|it) says|follow.*screen|do it/.test(t)){show('agent');doWhatScreenSays();return;}
+ const pm=t.match(/(?:point at|show me|where is|highlight|circle)\s+(?:the\s+)?(.+)/);
+ if(pm){show('agent');say(nativeCall('annotateScreen',pm[1].trim())||'Pointing needs Accessibility permission on.');return;}
+ const cm=t.match(/^(?:click|tap|press)\s+(?:the\s+)?(.+)$/);
+ if(cm){show('agent');clickOnScreen(cm[1].trim());return;}
+ const tm=raw.match(/^type\s+(.+)$/i);
+ if(tm){say(nativeCall('typeOnScreen',tm[1])||'Typing needs Accessibility permission on.');return;}
+ if(/^(go )?(back|home|recents|notifications)$/.test(t)){say(nativeCall('navigateScreen',t)||'Navigation needs Accessibility permission on.');return;}
  if(/^(grind|collect|level up|work my game)/.test(t)){show('agent');return done('Game goals are in the Agent tab: pick the game, grind, collect or level, and how long. Single-player only, STOP any time.');}
  if(t.includes('bear den store')||t==='store'){show('store');return done('Bear Den Store open. Everything free, Solo.');}
  if(t.includes('design')&&t.includes('level')){show('levels');designLevel();return done('Level designed. It is in the Levels tab.');}
@@ -844,6 +855,22 @@ function doWhatScreenSays(){const t=screenWords();if(!t)return;
  agentMsg(nativeCall('runAgentTask','Do what the screen says: '+step,JSON.stringify([step]),5,risky)
   ||'That needs the Jarvis Android app with Accessibility permission on.');
  say('Doing what the screen says: tapping '+step+'. Tap STOP any time.');}
+
+function pointAtScreen(){const label=prompt('What should Jarvis point at? e.g. Play, Settings, Search');
+ if(!label)return;say(nativeCall('annotateScreen',label.trim())
+  ||'Pointing needs the Jarvis Android app with Accessibility permission on.');}
+function clickOnScreen(label){const risky=/buy|pay|send|delete|login|log in|password|purchase|install|uninstall/i.test(label);
+ if(!confirm('Jarvis will tap "'+label+'" on your screen.'+(risky?' That looks risky, Solo.':'')+' OK?')){
+  say('Okay, I will not tap '+label+'.');return;}
+ nativeCall('annotateScreen',label);
+ agentMsg(nativeCall('runAgentTask','Tap '+label,JSON.stringify([label]),3,risky)
+  ||'Tapping needs Accessibility permission on.');
+ say('Tapping '+label+', Solo. Tap STOP any time.');}
+function dictateType(){say('Tap the text box you want, then talk — Jarvis will type it. Password boxes are never typed in.');
+ voiceTarget='dictate';setState('LISTENING');
+ if(nativeCall('listen')!==null)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}}
 
 /* ---------- tablet to computer (same WiFi, pairing code, no cloud) ---------- */
 store.pc=store.pc||{ip:'',session:''};
