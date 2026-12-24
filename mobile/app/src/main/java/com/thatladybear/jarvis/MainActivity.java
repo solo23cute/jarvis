@@ -304,6 +304,59 @@ public class MainActivity extends Activity {
             return "Stopped.";
         }
         @JavascriptInterface public String agentData() { return AgentStore.allJson(MainActivity.this); }
+
+        // ---- GitHub connect: token encrypted with AndroidKeyStore, remembered once ----
+        private android.content.SharedPreferences ghPrefs() {
+            return getSharedPreferences("jarvis_github", MODE_PRIVATE);
+        }
+        private javax.crypto.SecretKey ghKey() throws Exception {
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            if (!ks.containsAlias("jarvis_github_key")) {
+                android.security.keystore.KeyGenParameterSpec spec =
+                    new android.security.keystore.KeyGenParameterSpec.Builder(
+                        "jarvis_github_key",
+                        android.security.keystore.KeyProperties.PURPOSE_ENCRYPT
+                        | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .build();
+                javax.crypto.KeyGenerator kg = javax.crypto.KeyGenerator.getInstance(
+                    android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+                kg.init(spec); kg.generateKey();
+            }
+            return ((java.security.KeyStore.SecretKeyEntry) ks.getEntry("jarvis_github_key", null)).getSecretKey();
+        }
+        /** Save Solo's GitHub token encrypted on this device only. Returns login. */
+        @JavascriptInterface public String ghSaveToken(String token, String login) {
+            try {
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.ENCRYPT_MODE, ghKey());
+                byte[] enc = c.doFinal(token.trim().getBytes("UTF-8"));
+                ghPrefs().edit()
+                    .putString("enc", android.util.Base64.encodeToString(enc, android.util.Base64.NO_WRAP))
+                    .putString("iv", android.util.Base64.encodeToString(c.getIV(), android.util.Base64.NO_WRAP))
+                    .putString("login", login == null ? "" : login)
+                    .apply();
+                return login == null ? "" : login;
+            } catch (Exception e) { return ""; }
+        }
+        /** Decrypted token for the GitHub screen only; never logged or shown. */
+        @JavascriptInterface public String ghLoadToken() {
+            try {
+                String enc = ghPrefs().getString("enc", "");
+                String iv = ghPrefs().getString("iv", "");
+                if (enc.isEmpty() || iv.isEmpty()) return "";
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.DECRYPT_MODE, ghKey(),
+                    new javax.crypto.spec.GCMParameterSpec(128,
+                        android.util.Base64.decode(iv, android.util.Base64.NO_WRAP)));
+                return new String(c.doFinal(
+                    android.util.Base64.decode(enc, android.util.Base64.NO_WRAP)), "UTF-8");
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public String ghLogin() { return ghPrefs().getString("login", ""); }
+        @JavascriptInterface public void ghForget() { ghPrefs().edit().clear().apply(); }
         @JavascriptInterface public void setBlockedApps(String csv) {
             AgentStore.setBlockedApps(MainActivity.this, csv);
         }

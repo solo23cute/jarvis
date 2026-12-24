@@ -56,6 +56,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
   <button onclick="show('games')">🎮 Autoplay a game</button>
   <button onclick="show('agent')">🐻 Agent: work my games</button>
   <button onclick="show('computer')">💻 Connect to my computer</button>
+  <button onclick="show('github')">🐙 GitHub: my repos</button>
   <button onclick="run('daily briefing')">Daily briefing</button>
   <button onclick="run('what can you do')">What can you do?</button></div></section>
 </main>
@@ -284,6 +285,37 @@ on the same WiFi with no code again. Risky commands ask you first.</div>
 for you from the tablet. Lock and screenshot ask you to confirm first.</div>
 </div></section>
 
+<section class="view" id="view-github"><div class="panel"><h2>// 🐙 GITHUB — YOUR REPOS</h2>
+<div class="small">Connect <b>once</b>, Jarvis remembers you on this device. Your token is
+encrypted on this phone/tablet only — never in the app, never shown.
+Jarvis asks before merge or delete, always.</div>
+<div class="small" id="ghStatus" style="margin-top:6px">Not connected yet.</div>
+<label>1. Paste your GitHub token (masked)</label>
+<input id="ghToken" type="password" placeholder="github_pat_… or ghp_…" autocomplete="off">
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="ghConnect()">🐙 Connect GitHub</button>
+<button onclick="nativeCall('openUrl','https://github.com/settings/tokens?type=beta')">Get a token</button>
+<button onclick="ghDeviceStart()">Device sign-in</button>
+<button onclick="ghForget()" style="background:#7a1010">Forget GitHub</button></div>
+<label>Or device sign-in: OAuth App client id (one time)</label>
+<input id="ghClientId" placeholder="client id" autocomplete="off">
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="ghLoadRepos()">📂 My repos</button>
+<button onclick="ghActions()">⚙ Actions status</button>
+<button onclick="ghNewBranch()">🌿 New branch</button>
+<button onclick="ghOpenPr()">🔀 Open PR</button>
+<button onclick="ghMergePr()">⚠ Merge PR (asks first)</button></div>
+<div id="ghRepos" style="margin-top:8px"></div>
+<div class="small" id="ghRepoLine" style="margin-top:6px"></div>
+<div id="ghFiles" style="margin-top:6px"></div>
+<label>File editor</label>
+<textarea id="ghEditor" rows="10" placeholder="Open a file above, edit it here"></textarea>
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="ghCommit()">💾 Commit file</button>
+<button onclick="ghDeleteFile()" style="background:#7a1010">⚠ Delete file (asks first)</button></div>
+<div class="small" id="ghOut" style="margin-top:6px"></div>
+</div></section>
+
 <section class="view" id="view-store"><div class="panel"><h2>// 🐻 BEAR DEN STORE — EVERYTHING FREE</h2>
 <div class="small">Solo's personal store for your devices. Every game is free.
 Games you create with Jarvis are added here automatically.</div>
@@ -329,11 +361,11 @@ function copyText(t){if(nativeCall('copy',t)===null&&navigator.clipboard)navigat
 function shareText(t){if(nativeCall('share',t)===null&&navigator.share)navigator.share({text:t});}
 
 /* ---------- tabs / quick commands ---------- */
-const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['agent','🐻 Agent'],['computer','💻 Computer'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
+const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['agent','🐻 Agent'],['computer','💻 Computer'],['github','🐙 GitHub'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
 $('tabs').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" onclick="show(\''+v[0]+'\')">'+v[1]+'</button>').join('');
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='view-'+v));
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData(); if(v==='computer')pcRestore();}
+ if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData(); if(v==='computer')pcRestore(); if(v==='github')ghRestore();}
 const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store'];
 $('quick').innerHTML=QUICK.map(q=>'<button onclick="run(\''+q.toLowerCase()+'\')">'+q+'</button>').join('');
 
@@ -962,6 +994,146 @@ function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
    if(confirm(j.error))pcSend(true);else pcOut('Cancelled. Nothing ran on your computer.');}
   else if(j.ok){pcOut(j.reply||'Done on your computer.');}
   else pcOut(j.error||'That did not work on your computer.');});}
+
+
+/* ---------- GitHub connect: both mobile + PC, connect once, remembered ---------- */
+const GH_API='https://api.github.com';
+let ghState={repo:'',branch:'main',path:'',sha:'',login:''};
+function ghOut(t){$('ghOut').textContent=t;}
+function ghToken(){return nativeCall('ghLoadToken')||store.ghTokenFallback||'';}
+async function ghApi(method,path,body){
+ const tok=ghToken(); if(!tok)throw new Error('Connect GitHub first, Solo.');
+ const r=await fetch(GH_API+path,{method,headers:{'Authorization':'Bearer '+tok,
+  'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
+  body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error('GitHub said no ('+r.status+'). '+(j.message||''));
+ return j;}
+function ghSave(tok,login){
+ if(nativeCall('ghSaveToken',tok,login)===null){store.ghTokenFallback=tok;store.ghLogin=login;save();}
+ ghState.login=login;
+ $('ghStatus').textContent='Connected as '+login+' — remembered, connect once only.';
+ $('ghToken').value='';}
+function ghRestore(){
+ const login=nativeCall('ghLogin')||store.ghLogin||'';
+ if(login&&ghToken()){ghState.login=login;
+  $('ghStatus').textContent='Connected as '+login+' — remembered, no need to connect again.';}}
+async function ghConnect(){
+ const tok=$('ghToken').value.trim();
+ if(!tok){ghOut('Paste your GitHub token first, Solo. Tap Get a token if you need one.');return;}
+ try{ghOut('Checking with GitHub…');
+  const r=await fetch(GH_API+'/user',{headers:{'Authorization':'Bearer '+tok,
+   'Accept':'application/vnd.github+json'}});
+  const me=await r.json().catch(()=>({}));
+  if(!r.ok||!me.login)throw new Error('GitHub refused that token. Make a fresh one and try again.');
+  ghSave(tok,me.login);ghOut('Connected as '+me.login+'. Jarvis remembers you. Tap My repos.');
+  say('GitHub connected, Solo. I remember you now.');ghLoadRepos();
+ }catch(e){ghOut(e.message);}}
+async function ghDeviceStart(){
+ const cid=$('ghClientId').value.trim();
+ if(!cid){ghOut('Paste your OAuth App client id first, or use a token above.');return;}
+ try{
+  const r=await fetch('https://github.com/login/device/code',{method:'POST',
+   headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
+   body:new URLSearchParams({client_id:cid,scope:'repo workflow'})});
+  const d=await r.json();
+  if(!d.device_code)throw new Error('GitHub did not start device sign-in: '+(d.error_description||d.error||''));
+  ghOut('Type this code on GitHub: '+d.user_code+' — waiting for you to approve…');
+  nativeCall('openUrl',d.verification_uri||'https://github.com/login/device');
+  const iv=(d.interval||5)*1000;
+  for(let i=0;i<120;i++){await new Promise(res=>setTimeout(res,iv));
+   const tr=await fetch('https://github.com/login/oauth/access_token',{method:'POST',
+    headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:cid,device_code:d.device_code,
+     grant_type:'urn:ietf:params:oauth:grant-type:device_code'})});
+   const t=await tr.json();
+   if(t.access_token){$('ghToken').value=t.access_token;await ghConnect();return;}
+   if(t.error&&t.error!=='authorization_pending'&&t.error!=='slow_down')
+    throw new Error('Device sign-in stopped: '+(t.error_description||t.error));}
+  ghOut('Device sign-in timed out. Try again.');
+ }catch(e){ghOut(e.message);}}
+function ghForget(){
+ if(!confirm('Forget GitHub on this device? You would connect again next time.'))return;
+ nativeCall('ghForget');delete store.ghTokenFallback;delete store.ghLogin;save();
+ ghState={repo:'',branch:'main',path:'',sha:'',login:''};
+ $('ghStatus').textContent='Not connected yet.';$('ghRepos').innerHTML='';$('ghFiles').innerHTML='';
+ ghOut('Forgot GitHub on this device.');}
+async function ghLoadRepos(){
+ try{ghOut('Loading your repos…');
+  const repos=await ghApi('GET','/user/repos?per_page=100&sort=updated&affiliation=owner');
+  $('ghRepos').innerHTML=repos.map(r=>'<button style="display:block;width:100%;text-align:left;margin:3px 0" onclick="ghPickRepo(\''+r.full_name+'\',\''+(r.default_branch||'main')+'\')">📂 '+r.full_name+(r.private?' 🔒':'')+'</button>').join('');
+  ghOut(repos.length+' repos. Tap one to browse its files.');
+ }catch(e){ghOut(e.message);}}
+function ghPickRepo(repo,branch){ghState.repo=repo;ghState.branch=branch||'main';ghState.path='';ghBrowse('');}
+async function ghBrowse(path){
+ try{ghState.path=path||'';
+  $('ghRepoLine').textContent=ghState.repo+' @ '+ghState.branch+(path?'/'+path:'');
+  let out=await ghApi('GET','/repos/'+ghState.repo+'/contents/'+encodeURIComponent(path).replace(/%2F/g,'/')+'?ref='+encodeURIComponent(ghState.branch));
+  if(!Array.isArray(out))out=[out];
+  let h=path?'<button onclick="ghBrowse(\''+path.split('/').slice(0,-1).join('/')+'\')">⬆ ..</button> ':'';
+  h+=out.map(f=>'<button style="margin:3px" onclick="ghOpen(\''+f.path+'\',\''+f.type+'\')">'+(f.type==='dir'?'📁 ':'📄 ')+f.path+'</button>').join('');
+  $('ghFiles').innerHTML=h;
+ }catch(e){ghOut(e.message);}}
+async function ghOpen(path,type){
+ if(type==='dir'){ghBrowse(path);return;}
+ try{const f=await ghApi('GET','/repos/'+ghState.repo+'/contents/'+encodeURIComponent(path).replace(/%2F/g,'/')+'?ref='+encodeURIComponent(ghState.branch));
+  ghState.path=f.path;ghState.sha=f.sha;
+  $('ghEditor').value=decodeURIComponent(escape(atob((f.content||'').replace(/\n/g,''))));
+  ghOut('Editing '+f.path+' on '+ghState.branch+'. Make a branch first if this is main.');
+ }catch(e){ghOut(e.message);}}
+async function ghNewBranch(){
+ if(!ghState.repo){ghOut('Pick a repo first, Solo.');return;}
+ const name=prompt('New branch name:','jarvis-fix');if(!name)return;
+ try{const ref=await ghApi('GET','/repos/'+ghState.repo+'/git/ref/heads/'+ghState.branch);
+  await ghApi('POST','/repos/'+ghState.repo+'/git/refs',{ref:'refs/heads/'+name,sha:ref.object.sha});
+  ghState.branch=name;ghOut('Branch '+name+' made. Now edit + commit.');ghBrowse(ghState.path);
+ }catch(e){ghOut(e.message);}}
+async function ghCommit(){
+ if(!ghState.repo||!ghState.path){ghOut('Open a file first, Solo.');return;}
+ if((ghState.branch==='main'||ghState.branch==='master')&&
+    !confirm('Commit straight to '+ghState.branch+'? Safer: make a branch first. Commit anyway?'))return;
+ const msg=prompt('Commit message:','Jarvis update '+ghState.path);if(msg===null)return;
+ try{const body={message:msg,branch:ghState.branch,
+   content:btoa(unescape(encodeURIComponent($('ghEditor').value)))};
+  if(ghState.sha)body.sha=ghState.sha;
+  const out=await ghApi('PUT','/repos/'+ghState.repo+'/contents/'+encodeURIComponent(ghState.path).replace(/%2F/g,'/'),body);
+  if(out.content)ghState.sha=out.content.sha;
+  ghOut('Committed '+ghState.path+' to '+ghState.branch+'. Now open a PR.');
+ }catch(e){ghOut(e.message);}}
+async function ghOpenPr(){
+ if(!ghState.repo){ghOut('Pick a repo first, Solo.');return;}
+ const title=prompt('PR title:','Jarvis: '+ghState.branch);if(!title)return;
+ try{const pr=await ghApi('POST','/repos/'+ghState.repo+'/pulls',
+   {title,head:ghState.branch,base:'main',body:'Opened from Jarvis by Solo.'});
+  ghOut('PR #'+pr.number+' opened: '+pr.html_url);
+ }catch(e){ghOut(e.message);}}
+async function ghActions(){
+ if(!ghState.repo){ghOut('Pick a repo first, Solo.');return;}
+ try{const out=await ghApi('GET','/repos/'+ghState.repo+'/actions/runs?per_page=10');
+  const lines=(out.workflow_runs||[]).map(r=>r.name+' ['+r.head_branch+'] '+r.status+' '+(r.conclusion||''));
+  ghOut('Actions for '+ghState.repo+': '+(lines.join(' · ')||'no runs yet'));
+ }catch(e){ghOut(e.message);}}
+async function ghMergePr(){
+ if(!ghState.repo){ghOut('Pick a repo first, Solo.');return;}
+ try{const prs=await ghApi('GET','/repos/'+ghState.repo+'/pulls?state=open&per_page=30');
+  if(!prs.length){ghOut('No open PRs in '+ghState.repo+'.');return;}
+  const pick=prompt('Open PRs:\n'+prs.map(p=>'#'+p.number+' '+p.title+' ('+p.head.ref+')').join('\n')+'\n\nType the PR number to merge:');
+  if(!pick)return;
+  // Ask Solo first, always -- merge is risky.
+  if(!confirm('Merge PR #'+pick+' into main in '+ghState.repo+'? This changes your real repo.')){
+   ghOut('Merge cancelled. Nothing changed.');return;}
+  const out=await ghApi('PUT','/repos/'+ghState.repo+'/pulls/'+parseInt(pick,10)+'/merge',{});
+  ghOut('Merged: '+out.merged+' '+(out.message||''));
+ }catch(e){ghOut(e.message);}}
+async function ghDeleteFile(){
+ if(!ghState.repo||!ghState.path){ghOut('Open a file first, Solo.');return;}
+ // Ask Solo first, always -- delete is risky.
+ if(!confirm('Delete '+ghState.path+' from '+ghState.repo+' ('+ghState.branch+')?')){
+  ghOut('Delete cancelled. Nothing changed.');return;}
+ try{await ghApi('DELETE','/repos/'+ghState.repo+'/contents/'+encodeURIComponent(ghState.path).replace(/%2F/g,'/'),
+   {message:'Jarvis delete '+ghState.path,sha:ghState.sha,branch:ghState.branch});
+  ghOut('Deleted '+ghState.path+'.');$('ghEditor').value='';ghBrowse('');
+ }catch(e){ghOut(e.message);}}
 
 /* ---------- init ---------- */
 show('home');renderStore();renderLearned();renderPrefs();

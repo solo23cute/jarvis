@@ -151,3 +151,19 @@ the same preset via the **Voice style** button (Bear → Anime → Lilbear Playf
 - **Rewards mode 🎁:** **Claim my rewards** opens your reward app (Fetch,
   Mistplay, Swagbucks…) and taps Claim/Collect/Daily Bonus/Check-In for
   you. **Cashout/redeem/spend always asks you first; no purchases ever.**
+
+## 🐙 GitHub connect (mobile + PC)
+
+Jarvis connects to Solo's GitHub repos on **both** the phone/tablet and the PC.
+Connect **once** per device — Jarvis remembers you.
+
+1. Open the **🐙 GitHub** tab (mobile) or **Connect GitHub / My repos** (PC).
+2. Easiest: tap **Get a token**, sign in to GitHub, make a token that can
+   read/write your repos, copy it, paste it in Jarvis (masked box), tap
+   **Connect GitHub**. Or use **Device sign-in** with your OAuth App client id
+   and type the code GitHub shows.
+3. Tap **My repos**, pick one, browse/open files, **New branch**, edit,
+   **Commit file**, **Open PR**, check **Actions status**.
+4. **Merge** and **Delete** always ask Solo first. Nothing is hardcoded:
+   the token lives encrypted on the device only (AndroidKeyStore on mobile,
+   Windows DPAPI on PC). **Forget GitHub** removes it.

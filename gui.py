@@ -818,6 +818,19 @@ class JarvisWindow:
         self._button(buddyrow, "🐻 Cursor buddy", self.toggle_buddy).pack(side="right")
         self._button(buddyrow, "⏰ Start with Windows", self.toggle_autostart).pack(side="right")
         self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
+        ghrow = tk.Frame(self.root, bg=BG)
+        ghrow.pack(fill="x", padx=10, pady=(0, 10))
+        self.github_var = tk.StringVar(value="🐙 GitHub: not connected — connect once, Jarvis remembers you")
+        try:
+            import github_connect as _gh
+            _st = _gh.connection_status()
+            if _st["connected"]:
+                self.github_var.set("🐙 GitHub: connected as " + _st["login"] + " (remembered)")
+        except Exception:
+            pass
+        tk.Label(ghrow, textvariable=self.github_var, bg=BG, fg=MUTE,
+                 font=("Consolas", 9), anchor="w").pack(side="left", fill="x", expand=True)
+        self._button(ghrow, "🐙 Connect GitHub / My repos", self.open_github).pack(side="right")
 
     # ------------------------------------------------------------ chat
     def _append(self, who, text):
@@ -1455,6 +1468,300 @@ class JarvisWindow:
         except Exception:
             pass
         self._poll_link()
+
+
+    def open_github(self):
+        """GitHub window: connect once (remembered), repos, files, branch,
+        edit/commit, PR, Actions. Merge/delete always ask Solo first."""
+        tk = self.tk
+        import github_connect as gh
+        from tkinter import messagebox, simpledialog
+        win = tk.Toplevel(self.root)
+        win.title("Jarvis GitHub — your repos")
+        win.configure(bg=BG)
+        win.geometry("860x640")
+        state = {"repo": "", "branch": "main", "path": "", "sha": "", "prs": []}
+        status = tk.StringVar(value="")
+        tk.Label(win, textvariable=status, bg=BG, fg=TEXT,
+                 font=("Segoe UI", 11, "bold"), wraplength=820, justify="left").pack(
+                     anchor="w", padx=14, pady=(12, 4))
+
+        def refresh_status(msg=""):
+            st = gh.connection_status()
+            base = ("Connected as " + st["login"] + " — remembered, connect once only."
+                    if st["connected"] else
+                    "Not connected. " + gh.SETUP_STEPS)
+            status.set(base + (("\n" + msg) if msg else ""))
+            if hasattr(self, "github_var"):
+                self.github_var.set("🐙 GitHub: " + (
+                    "connected as " + st["login"] + " (remembered)"
+                    if st["connected"] else "not connected"))
+
+        def run_bg(fn, done):
+            def work():
+                try:
+                    out = fn()
+                    self.root.after(0, lambda: done(out, ""))
+                except Exception as exc:
+                    self.root.after(0, lambda e=exc: done(None, str(e)))
+            threading.Thread(target=work, daemon=True).start()
+
+        def client():
+            return gh.GitHubClient.from_saved()
+
+        # connect row
+        crow = tk.Frame(win, bg=BG); crow.pack(fill="x", padx=14, pady=4)
+        token_entry = tk.Entry(crow, show="•", bg=PANEL, fg=TEXT,
+                               insertbackground=TEXT, relief="flat", font=("Consolas", 11))
+        token_entry.pack(side="left", fill="x", expand=True, ipady=6)
+        tk.Label(crow, text=" token (masked) ", bg=BG, fg=MUTE).pack(side="left")
+
+        def connect_token():
+            tok = token_entry.get().strip()
+            if not tok:
+                refresh_status("Paste your GitHub token first, Solo.")
+                return
+            def done(out, err):
+                token_entry.delete(0, "end")
+                refresh_status(err or ("Connected as " + out["login"] +
+                                       ". Jarvis remembers you. Tap My repos."))
+                if not err:
+                    load_repos()
+            run_bg(lambda: gh.GitHubClient(tok).connect_and_remember(), done)
+
+        def device_signin():
+            cid = simpledialog.askstring(
+                "GitHub device sign-in",
+                "Paste your GitHub OAuth App client id (one time):", parent=win)
+            if not cid:
+                return
+            def started(out, err):
+                if err:
+                    refresh_status(err); return
+                webbrowser.open(out["verification_uri"])
+                refresh_status("Type this code on GitHub: " + out["user_code"] +
+                               " — waiting for you to approve…")
+                def poll():
+                    import time as _t
+                    for _ in range(120):
+                        _t.sleep(out["interval"])
+                        try:
+                            tok = gh.device_flow_poll(cid, out["device_code"])
+                        except Exception as exc:
+                            self.root.after(0, lambda e=exc: refresh_status(str(e)))
+                            return
+                        if tok:
+                            res = gh.GitHubClient(tok).connect_and_remember(client_id=cid)
+                            self.root.after(0, lambda: (refresh_status(
+                                "Connected as " + res["login"] + ". Remembered."), load_repos()))
+                            return
+                    self.root.after(0, lambda: refresh_status("Device sign-in timed out. Try again."))
+                threading.Thread(target=poll, daemon=True).start()
+            run_bg(lambda: gh.device_flow_start(cid), started)
+
+        self._button(crow, "Connect GitHub", connect_token).pack(side="left", padx=3)
+        self._button(crow, "Get a token", lambda: webbrowser.open(gh.TOKEN_PAGE)).pack(side="left", padx=3)
+        self._button(crow, "Device sign-in", device_signin).pack(side="left", padx=3)
+        self._button(crow, "Forget GitHub", lambda: (
+            gh.forget_connection(), refresh_status("Forgot GitHub on this PC."))).pack(side="left", padx=3)
+
+        # repos + files
+        mid = tk.Frame(win, bg=BG); mid.pack(fill="both", expand=True, padx=14, pady=6)
+        repo_list = tk.Listbox(mid, bg=PANEL, fg=TEXT, font=("Consolas", 10), width=34)
+        repo_list.pack(side="left", fill="y")
+        file_list = tk.Listbox(mid, bg=PANEL, fg=TEXT, font=("Consolas", 10), width=34)
+        file_list.pack(side="left", fill="y", padx=6)
+        editor = tk.Text(mid, bg=PANEL, fg=TEXT, insertbackground=TEXT,
+                         font=("Consolas", 10), wrap="none")
+        editor.pack(side="left", fill="both", expand=True)
+        repos, files = [], []
+
+        def load_repos():
+            def done(out, err):
+                nonlocal repos
+                if err:
+                    refresh_status(err); return
+                repos = out
+                repo_list.delete(0, "end")
+                for r in repos:
+                    repo_list.insert("end", r["full_name"] + (" 🔒" if r["private"] else ""))
+                refresh_status("%d repos. Tap one to browse its files." % len(repos))
+            run_bg(lambda: client().list_repos(), done)
+
+        def browse(path=""):
+            def done(out, err):
+                nonlocal files
+                if err:
+                    refresh_status(err); return
+                files = out
+                file_list.delete(0, "end")
+                if path:
+                    file_list.insert("end", "⬆ ..")
+                for f in files:
+                    file_list.insert("end", ("📁 " if f["type"] == "dir" else "📄 ") + f["path"])
+                refresh_status(state["repo"] + " @ " + state["branch"] +
+                               ("/" + path if path else ""))
+            run_bg(lambda: client().list_files(state["repo"], path, state["branch"]), done)
+
+        def on_repo(_e=None):
+            sel = repo_list.curselection()
+            if not sel:
+                return
+            r = repos[sel[0]]
+            state.update(repo=r["full_name"], branch=r["default_branch"], path="", sha="")
+            browse("")
+
+        def on_file(_e=None):
+            sel = file_list.curselection()
+            if not sel or not state["repo"]:
+                return
+            label = file_list.get(sel[0])
+            if label.startswith("⬆"):
+                parent = "/".join(state["path"].split("/")[:-1])
+                state["path"] = parent
+                browse(parent); return
+            f = files[sel[0] - (1 if state["path"] else 0)]
+            if f["type"] == "dir":
+                state["path"] = f["path"]; browse(f["path"]); return
+            def done(out, err):
+                if err:
+                    refresh_status(err); return
+                state.update(path=out["path"], sha=out["sha"])
+                editor.delete("1.0", "end"); editor.insert("1.0", out["text"])
+                refresh_status("Editing " + out["path"] + " on " + state["branch"] +
+                               ". Make a branch first if this is main.")
+            run_bg(lambda: client().read_file(state["repo"], f["path"], state["branch"]), done)
+
+        repo_list.bind("<<ListboxSelect>>", on_repo)
+        file_list.bind("<<ListboxSelect>>", on_file)
+
+        # actions row
+        arow = tk.Frame(win, bg=BG); arow.pack(fill="x", padx=14, pady=(2, 12))
+
+        def need_repo():
+            if not state["repo"]:
+                refresh_status("Pick a repo first, Solo.")
+                return False
+            return True
+
+        def make_branch():
+            if not need_repo():
+                return
+            name = simpledialog.askstring("New branch", "Branch name:",
+                                          initialvalue="jarvis-fix", parent=win)
+            if not name:
+                return
+            def done(out, err):
+                if err:
+                    refresh_status(err); return
+                state["branch"] = out["branch"]
+                refresh_status("Branch " + out["branch"] + " made from " + out["from"] +
+                               ". Now edit + commit.")
+                browse(state["path"])
+            run_bg(lambda: client().create_branch(state["repo"], name, state["branch"]), done)
+
+        def commit():
+            if not need_repo() or not state["path"]:
+                refresh_status("Open a file first, Solo.")
+                return
+            if state["branch"] in ("main", "master") and not messagebox.askyesno(
+                    "Commit to " + state["branch"] + "?",
+                    "This commits straight to " + state["branch"] +
+                    ". Safer: make a branch first. Commit anyway?", parent=win):
+                return
+            msg = simpledialog.askstring("Commit", "Commit message:",
+                                         initialvalue="Jarvis update " + state["path"],
+                                         parent=win)
+            if msg is None:
+                return
+            text = editor.get("1.0", "end-1c")
+            def done(out, err):
+                refresh_status(err or ("Committed " + out["path"] + " to " +
+                                       out["branch"] + ". Now open a PR."))
+            run_bg(lambda: client().commit_file(state["repo"], state["branch"],
+                                                state["path"], text, msg,
+                                                sha=state["sha"]), done)
+
+        def open_pr():
+            if not need_repo():
+                return
+            title = simpledialog.askstring("Pull request", "PR title:",
+                                           initialvalue="Jarvis: " + state["branch"],
+                                           parent=win)
+            if not title:
+                return
+            def done(out, err):
+                refresh_status(err or ("PR #%s opened: %s" % (out["number"], out["url"])))
+            run_bg(lambda: client().open_pull_request(state["repo"], state["branch"],
+                                                      title=title), done)
+
+        def actions():
+            if not need_repo():
+                return
+            def done(out, err):
+                if err:
+                    refresh_status(err); return
+                lines = ["%s [%s] %s %s" % (r["name"], r["branch"], r["status"],
+                                            r["conclusion"]) for r in out]
+                refresh_status("Actions for " + state["repo"] + ":\n" +
+                               ("\n".join(lines) or "no runs yet"))
+            run_bg(lambda: client().actions_status(state["repo"]), done)
+
+        def merge_pr():
+            if not need_repo():
+                return
+            def listed(out, err):
+                if err:
+                    refresh_status(err); return
+                if not out:
+                    refresh_status("No open PRs in " + state["repo"] + "."); return
+                pick = simpledialog.askstring(
+                    "Merge PR (risky)",
+                    "Open PRs:\n" + "\n".join("#%d %s (%s)" % (p["number"], p["title"], p["branch"]) for p in out) +
+                    "\n\nType the PR number to merge:", parent=win)
+                if not pick:
+                    return
+                # Ask Solo first, always -- merge is risky.
+                if not messagebox.askyesno(
+                        "Merge PR #" + pick + "?",
+                        "Merge PR #" + pick + " into main in " + state["repo"] +
+                        "? This changes your real repo.", parent=win):
+                    refresh_status("Merge cancelled. Nothing changed.")
+                    return
+                def done(res, err2):
+                    refresh_status(err2 or ("Merged: " + str(res["merged"]) + " " + res["message"]))
+                run_bg(lambda: client().merge_pull_request(
+                    state["repo"], int(pick), confirm=True), done)
+            run_bg(lambda: client().list_pull_requests(state["repo"]), listed)
+
+        def delete_file():
+            if not need_repo() or not state["path"]:
+                refresh_status("Open a file first, Solo.")
+                return
+            # Ask Solo first, always -- delete is risky.
+            if not messagebox.askyesno(
+                    "Delete file?",
+                    "Delete " + state["path"] + " from " + state["repo"] +
+                    " (" + state["branch"] + ")?", parent=win):
+                refresh_status("Delete cancelled. Nothing changed.")
+                return
+            def done(out, err):
+                refresh_status(err or ("Deleted " + out["deleted"] + "."))
+                if not err:
+                    browse("")
+            run_bg(lambda: client().delete_file(state["repo"], state["branch"],
+                                                state["path"], state["sha"],
+                                                confirm=True), done)
+
+        for label, fn in (("My repos", load_repos), ("🌿 New branch", make_branch),
+                          ("💾 Commit file", commit), ("🔀 Open PR", open_pr),
+                          ("⚙ Actions status", actions),
+                          ("⚠ Merge PR (asks first)", merge_pr),
+                          ("⚠ Delete file (asks first)", delete_file)):
+            self._button(arow, label, fn).pack(side="left", padx=3)
+        refresh_status()
+        if gh.connection_status()["connected"]:
+            load_repos()
 
     def open_settings(self):
         """Settings window inside Jarvis: your name, city, voice, always listen and a Call phone button."""
