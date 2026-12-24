@@ -33,6 +33,71 @@ def enable_crisp_dpi():
     except Exception:
         return False
 
+# ------------------------------------------------- holographic sphere math
+def _rotate_point(x, y, z, tilt, spin):
+    """Rotate a 3D point: spin around the vertical axis, then tilt forward."""
+    import math
+    cs, sn = math.cos(spin), math.sin(spin)
+    x, z = x * cs + z * sn, -x * sn + z * cs
+    ct, st = math.cos(tilt), math.sin(tilt)
+    y, z = y * ct - z * st, y * st + z * ct
+    return x, y, z
+
+
+def hologram_sphere_points(count=160, spin=0.0, tilt=0.42):
+    """Evenly spread points on a unit sphere, rotated for this frame.
+
+    Returns (x, y, depth) tuples; depth -1 is the far side, +1 the near
+    side, so the drawing can make near particles bigger and brighter.
+    """
+    import math
+    points = []
+    golden = math.pi * (3.0 - math.sqrt(5.0))
+    for i in range(count):
+        y = 1.0 - (i / max(count - 1, 1)) * 2.0
+        r = math.sqrt(max(0.0, 1.0 - y * y))
+        theta = golden * i
+        x, yy, z = _rotate_point(math.cos(theta) * r, y, math.sin(theta) * r, tilt, spin)
+        points.append((x, yy, z))
+    return points
+
+
+def hologram_wireframe(spin=0.0, tilt=0.42, latitudes=7, longitudes=10, segments=40):
+    """Latitude/longitude lines of a unit sphere as projected polylines.
+
+    Each line is a list of (x, y, depth) points, ready to scale and draw.
+    """
+    import math
+    lines = []
+    for i in range(1, latitudes + 1):
+        lat = -math.pi / 2 + math.pi * i / (latitudes + 1)
+        line = []
+        for j in range(segments + 1):
+            lon = math.pi * 2 * j / segments
+            line.append(_rotate_point(math.cos(lat) * math.cos(lon), math.sin(lat),
+                                      math.cos(lat) * math.sin(lon), tilt, spin))
+        lines.append(line)
+    for i in range(longitudes):
+        lon = math.pi * i / longitudes
+        line = []
+        for j in range(segments + 1):
+            lat = -math.pi / 2 + math.pi * j / segments
+            line.append(_rotate_point(math.cos(lat) * math.cos(lon), math.sin(lat),
+                                      math.cos(lat) * math.sin(lon), tilt, spin))
+        lines.append(line)
+    return lines
+
+
+def hologram_orbit_ring(spin=0.0, tilt=1.15, radius=1.45, segments=72):
+    """One tilted orbit ring around the sphere, as (x, y, depth) points."""
+    import math
+    ring = []
+    for j in range(segments + 1):
+        a = math.pi * 2 * j / segments
+        ring.append(_rotate_point(math.cos(a) * radius, 0.0, math.sin(a) * radius, tilt, spin))
+    return ring
+
+
 BG = "#010a14"
 PANEL = "#04263d"
 LINE = "#0e5a86"
@@ -513,55 +578,96 @@ class JarvisWindow:
 
     # ------------------------------------------------------------ animation
     def _animate(self):
-        """Original hologram look: glowing cyan rings around a bright core.
+        """Fully holographic animated ball: a real rotating 3D sphere.
 
-        Pulses faster/bigger while listening or speaking, spins while
+        Wireframe latitude/longitude lines and glowing particles wrap a
+        full sphere that spins in 3D (far side dim, near side bright),
+        with tilted orbit rings circling it, a bright core, and a scan
+        sweep. It pulses while listening/speaking, spins faster while
         thinking, and shows one big state word (READY / LISTENING /
         SPEAKING / THINKING) so it is easy to read at a glance.
         """
         import math
-        speeds = {"thinking": 0.30, "speaking": 0.22, "listening": 0.18}
-        self.phase += speeds.get(self.state, 0.08)
+        speeds = {"thinking": 0.16, "speaking": 0.11, "listening": 0.09}
+        self.phase += speeds.get(self.state, 0.045)
         c = self.canvas
         c.delete("all")
         W = max(c.winfo_width(), 380)
         H = max(c.winfo_height(), 320)
         cx, cy = W / 2, (H - 56) / 2
         S = max(0.7, min(W, H - 56) / 340.0)  # hologram scale, grows with window
-        pulse = 0.5 + 0.5 * math.sin(self.phase * 2)
+        pulse = 0.5 + 0.5 * math.sin(self.phase * 6)
         energy = {"listening": 0.8, "speaking": 1.0, "thinking": 0.55}.get(self.state, 0.3)
-        grow = energy * (6 + 10 * pulse) * S
-        # soft glow layers behind the core
-        for r, col in ((118 * S + grow, "#04263d"), (92 * S + grow * 0.8, "#06324d"), (68 * S + grow * 0.6, "#0a4d73"), (46 * S + grow * 0.4, "#1288bd")):
+        R = (106 + energy * 9 * pulse) * S  # sphere radius
+        spin = self.phase
+        tilt = 0.42 + 0.10 * math.sin(self.phase * 0.7)  # gentle wobble
+
+        def project(x, y, z, scale=R):
+            persp = 1.0 + 0.16 * z  # near side a little bigger: 3D feel
+            return cx + x * scale * persp, cy + y * scale * persp
+
+        # soft glow halo behind the ball
+        for r, col in ((R * 1.55, "#02182b"), (R * 1.32, "#04263d"), (R * 1.12, "#063a5c")):
             c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
-        core = (30 + energy * 8 * pulse) * S
-        c.create_oval(cx - core, cy - core, cx + core, cy + core, fill="#eafaff", outline="#9fe8ff", width=max(3, int(4 * S)))
-        # hologram rings: dashed arcs turning at different speeds
-        rings = ((104 * S + grow, "#27c4ff", max(4, int(6 * S)), (int(30 * S), int(16 * S)), self.phase * 28),
-                 (126 * S + grow * 1.2, "#19bfff", max(3, int(4 * S)), (max(4, int(6 * S)), int(18 * S)), -self.phase * 40),
-                 (146 * S + grow * 1.3, "#7fe3ff", max(5, int(8 * S)), (int(80 * S), int(34 * S), int(14 * S), int(34 * S)), self.phase * 18),
-                 (164 * S + grow * 1.4, "#0e7fb8", max(2, int(3 * S)), (int(10 * S), int(22 * S)), -self.phase * 12))
-        for r, col, width, dash, start in rings:
-            c.create_arc(cx - r, cy - r * 0.92, cx + r, cy + r * 0.92,
-                         start=start % 360, extent=359, style="arc",
-                         outline=col, width=width, dash=dash)
-        # tick marks like a hologram dial
-        for i in range(36):
-            a = (i / 36) * math.pi * 2 + self.phase * 0.15
-            r1, r2 = 176 * S, (196 if i % 3 == 0 else 186) * S
-            c.create_line(cx + math.cos(a) * r1, cy + math.sin(a) * r1 * 0.92,
-                          cx + math.cos(a) * r2, cy + math.sin(a) * r2 * 0.92,
-                          fill="#8ce6ff", width=max(3, int(4 * S)))
-        for i in range(14):  # orbiting hologram sparks
-            a = self.phase * (0.9 if i % 2 else -0.6) + i * (math.pi * 2 / 14)
-            rr = (116 + (i % 4) * 16) * S + grow
-            px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.92
-            pr = max(2.5, 4 * S)
+        # orbit rings behind the sphere first (far half), front half later
+        rings = [(spin * 1.4, 1.15, 1.42, "#27c4ff", 4), (-spin * 1.1, 1.95, 1.58, "#19bfff", 3),
+                 (spin * 0.8, 0.55, 1.74, "#0e7fb8", 2)]
+        ring_pts = []
+        for rspin, rtilt, rr, col, width in rings:
+            pts = [project(x, y, z) + (z,) for x, y, z in hologram_orbit_ring(rspin, rtilt, rr)]
+            ring_pts.append((pts, col, max(2, int(width * S))))
+            for (x1, y1, z1), (x2, y2, z2) in zip(pts, pts[1:]):
+                if z1 + z2 < 0:
+                    c.create_line(x1, y1, x2, y2, fill=col, width=max(2, int(width * S)))
+        # sphere body: translucent-looking layered disc + rim
+        c.create_oval(cx - R, cy - R, cx + R, cy + R, fill="#04334f", outline="#27c4ff",
+                      width=max(2, int(3 * S)))
+        c.create_oval(cx - R * 0.82, cy - R * 0.82, cx + R * 0.82, cy + R * 0.82,
+                      fill="#064a73", outline="")
+        c.create_oval(cx - R * 0.55, cy - R * 0.55, cx + R * 0.55, cy + R * 0.55,
+                      fill="#0a6aa8", outline="")
+        # wireframe: far side dim teal, near side bright cyan
+        for line in hologram_wireframe(spin, tilt):
+            pts = [project(x, y, z) + (z,) for x, y, z in line]
+            for (x1, y1, z1), (x2, y2, z2) in zip(pts, pts[1:]):
+                near = z1 + z2 >= 0
+                c.create_line(x1, y1, x2, y2,
+                              fill="#7fe3ff" if near else "#0e5a86",
+                              width=max(2, int((2.4 if near else 1.6) * S)))
+        # glowing particles riding the sphere surface
+        for x, y, z in hologram_sphere_points(170, spin * 1.0, tilt):
+            px, py = project(x, y, z)
+            pr = max(1.2, (1.6 + 2.6 * (z + 1) / 2) * S)
+            col = "#eafaff" if z > 0.45 else "#9fe8ff" if z > -0.2 else "#1288bd"
+            c.create_oval(px - pr, py - pr, px + pr, py + pr, fill=col, outline="")
+        # bright core with pulse
+        core = (14 + energy * 8 * pulse) * S
+        c.create_oval(cx - core * 1.9, cy - core * 1.9, cx + core * 1.9, cy + core * 1.9,
+                      fill="#27c4ff", outline="")
+        c.create_oval(cx - core, cy - core, cx + core, cy + core,
+                      fill="#eafaff", outline="#bff1ff", width=max(2, int(3 * S)))
+        # hologram scan sweep travelling down the ball
+        scan_y = cy - R + ((self.phase * 0.55) % 1.0) * 2 * R
+        half = math.sqrt(max(0.0, R * R - (scan_y - cy) ** 2))
+        if half > 4:
+            c.create_line(cx - half, scan_y, cx + half, scan_y, fill="#bff1ff",
+                          width=max(2, int(2.5 * S)))
+        # orbit rings: near half in front of the ball
+        for pts, col, width in ring_pts:
+            for (x1, y1, z1), (x2, y2, z2) in zip(pts, pts[1:]):
+                if z1 + z2 >= 0:
+                    c.create_line(x1, y1, x2, y2, fill=col, width=width)
+        # sparkles orbiting outside the ball
+        for i in range(18):
+            a = self.phase * (1.6 if i % 2 else -1.1) + i * (math.pi * 2 / 18)
+            rr = R * (1.55 + (i % 3) * 0.16)
+            px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.62
+            pr = max(2.0, 3.4 * S)
             c.create_oval(px - pr, py - pr, px + pr, py + pr, fill="#bff1ff", outline="")
         word = {"calm": "READY", "listening": "LISTENING",
                 "speaking": "SPEAKING", "thinking": "THINKING"}.get(self.state, "READY")
         c.create_text(cx, H - 28, text=word, fill="#eafaff", font=("Segoe UI", 28, "bold"))
-        self.root.after(60, self._animate)
+        self.root.after(50, self._animate)
 
 
 def run():

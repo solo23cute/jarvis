@@ -44,10 +44,45 @@ def _open(target):
     return True
 
 
+def coding_handle(text):
+    """Coding help, knowledge, email/calendar hooks. Raw text keeps code case."""
+    raw = str(text or "").strip()
+    low = raw.lower()
+    try:
+        import coding_help
+    except Exception:
+        return None
+    for prefix, fn in (("explain this code:", coding_help.explain_code),
+                       ("explain code:", coding_help.explain_code),
+                       ("fix this code:", coding_help.fix_code),
+                       ("fix code:", coding_help.fix_code),
+                       ("check this code:", coding_help.fix_code)):
+        if low.startswith(prefix):
+            return fn(raw[len(prefix):].strip())
+    m = re.match(r"(?:write|make|give me)(?: me)? (?:some )?code (?:for|to) (.+)$", low)
+    if m:
+        return coding_help.write_code(m.group(1))
+    if low in ("what can you do", "what can you do?", "your capabilities", "help me code"):
+        return coding_help.capabilities()
+    if any(p in low for p in ("check my email", "check email", "any new email", "read my email")):
+        return coding_help.check_email()
+    if any(p in low for p in ("check my calendar", "my calendar", "what is on my calendar", "what's on my calendar")):
+        return coding_help.check_calendar()
+    m = re.match(r"(?:what is|what's|who is|tell me about|explain) (?:an? |the )?(.+?)\??$", low)
+    if m and len(m.group(1).split()) <= 4:
+        answer = coding_help.knowledge_answer(raw)
+        if answer:
+            return answer
+    return None
+
+
 def handle(text, opener=None):
     t = " " + re.sub(r"[^a-z0-9 ]", " ", str(text or "").lower()).strip() + " "
     t = re.sub(r"\s+", " ", t)
     opener = opener or _open
+    coding = coding_handle(text)
+    if coding:
+        return coding
     drive = drive_handle(text, opener=opener)
     if drive:
         return drive
