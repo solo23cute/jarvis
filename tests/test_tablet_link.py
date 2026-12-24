@@ -147,3 +147,25 @@ class VoiceStyleTests(unittest.TestCase):
         long_text = "x" * 200
         self.assertEqual(voice.playful_reply(long_text), long_text)
         voice.set_voice_style("normal")
+
+
+class HumanAndCallTests(unittest.TestCase):
+    def test_human3d_game_embeds_real_models(self):
+        import games
+        self.assertIn("human3d", games.GENRES)
+        page = games.make_page("human3d", "Solo Human Game")
+        self.assertIn("JARVIS_HUMAN_MODELS", page)
+        self.assertIn("Real human characters", page)
+        self.assertIn("hgShoes", page)  # customize shoes/feet
+        self.assertGreater(len(page), 1000000)  # real models embedded
+
+    def test_call_controls_present(self):
+        gui_src = (Path(__file__).resolve().parents[1] / "gui.py").read_text()
+        for needle in ("Call Jarvis", "start_call", "end_call",
+                       "interrupt_call", "toggle_call_mute", "lilbear",
+                       "read_screen_aloud", "do_what_screen_says", "toggle_buddy",
+                       "teach_point", "drive_mode", "dictate_type", "hotkey_ask",
+                       "toggle_autostart"):
+            self.assertIn(needle, gui_src)
+        voice_src = (Path(__file__).resolve().parents[1] / "voice.py").read_text()
+        self.assertIn("def stop_speaking", voice_src)

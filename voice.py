@@ -190,6 +190,16 @@ def speak(text):
         print(f"(Speech output unavailable: {exc})")
 
 
+def stop_speaking():
+    """Interrupt Jarvis mid-sentence (call Interrupt / End call)."""
+    global _engine
+    try:
+        if _engine is not None:
+            _engine.stop()
+    except Exception:
+        pass
+
+
 def _vosk():
     global _vosk_model
     if _vosk_model is None:

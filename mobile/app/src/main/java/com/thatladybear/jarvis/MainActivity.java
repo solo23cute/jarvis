@@ -82,6 +82,12 @@ public class MainActivity extends Activity {
             web.loadUrl("file://" + gameFile);
             return;
         }
+        if (intent.getStringExtra("screen_read") != null)
+            js("window.readScreenAloud&&readScreenAloud()");
+        if (intent.getStringExtra("screen_point") != null)
+            js("window.pointAtScreen&&pointAtScreen()");
+        if (intent.getStringExtra("screen_do") != null)
+            js("window.doWhatScreenSays&&doWhatScreenSays()");
         String screenText = intent.getStringExtra("screen_text");
         if (screenText != null) js("window.jarvisScreenText&&jarvisScreenText(" + q(screenText)
                 + "," + q(String.valueOf(intent.getStringExtra("screen_package"))) + ")");
@@ -265,6 +271,21 @@ public class MainActivity extends Activity {
                     JarvisAutoplayService.instance.screenPackage())) return "BLOCKED_APP";
             return JarvisAutoplayService.instance.screenText();
         }
+        @JavascriptInterface public String annotateScreen(String label) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.annotate(label);
+        }
+        @JavascriptInterface public String typeOnScreen(String text) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.typeText(text);
+        }
+        @JavascriptInterface public String navigateScreen(String where) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: turn on Jarvis in Accessibility settings.";
+            return JarvisAutoplayService.instance.navigate(where);
+        }
         @JavascriptInterface public String agentStatus() {
             return JarvisAutoplayService.isReady() ? JarvisAutoplayService.instance.agentStatus()
                     : "Permission needed: turn on Jarvis in Accessibility settings.";
@@ -336,6 +357,20 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "Could not read the call log."; }
             return "Last calls: " + incoming + " incoming, " + outgoing + " outgoing, "
                     + missed + " missed. Talk time about " + (talkSeconds / 60) + " minutes. Recent: " + recent;
+        }
+
+        /** Read a bundled text asset (real-human character kit for created
+            games). Only human/ kit files, size-capped. */
+        @JavascriptInterface public String readAsset(String path) {
+            try {
+                if (path == null || !path.startsWith("human/") || path.contains("..")) return "";
+                java.io.InputStream in = getAssets().open(path);
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[65536]; int n, total = 0;
+                while ((n = in.read(buf)) > 0) { total += n; if (total > 3000000) return ""; out.write(buf, 0, n); }
+                in.close();
+                return out.toString("UTF-8");
+            } catch (Exception e) { return ""; }
         }
 
         /* ----- tablet-to-computer link: same WiFi only, pairing code ----- */

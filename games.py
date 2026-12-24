@@ -1,11 +1,12 @@
 """Game templates for Jarvis: one-file HTML5 games that play on phones and PCs.
 
-genres: platformer, runner, shooter, openworld, 3d (and topdown, built in tools.make_web_game).
+genres: platformer, runner, shooter, openworld, 3d, human3d (real human characters;
+and topdown, built in tools.make_web_game).
 Every game is an original, self-contained page with touch controls, so it also works as an Android APK.
 """
 import html as html_lib
 
-GENRES = ("topdown", "platformer", "runner", "shooter", "openworld", "3d")
+GENRES = ("topdown", "platformer", "runner", "shooter", "openworld", "3d", "human3d")
 
 _SHELL = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -668,9 +669,34 @@ TEMPLATES = {
 }
 
 
+def _human3d_page(title=""):
+    """Real human characters game: MakeHuman CC0 models (human_kit/),
+    customize skin/hair/clothes/shoes/body, Idle/Walk/Run, NPCs to talk to.
+    The kit is embedded so the created game is one self-contained file."""
+    import os
+    kit_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "human_kit")
+    parts = []
+    for name in ("three.min.js", "GLTFLoader.js", "SkeletonUtils.js",
+                 "pako.min.js", "human-woman.js", "human-man.js", "human_game.js"):
+        with open(os.path.join(kit_dir, name), encoding="utf-8") as fh:
+            parts.append("<script>" + fh.read().replace("</script>", "<\\/script>") + "</script>")
+    safe = html_lib.escape(title or "Jarvis real human game")
+    return ("<!DOCTYPE html><html><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>{safe}</title><style>body{{margin:0;background:#120202;"
+            "color:#ffe9e6;font-family:sans-serif;text-align:center}"
+            "button{background:#ff2a2a;color:#fff;border:0;padding:10px 14px;"
+            "border-radius:6px}canvas{max-width:96vw}</style></head><body>"
+            f"<h1>{safe}</h1><p>Real human characters (MakeHuman CC0) — "
+            "customize skin, hair, clothes, shoes and body. Made with Jarvis, "
+            "free in the Bear Den.</p>" + "".join(parts) + "</body></html>")
+
+
 def make_page(genre, title=""):
     """Return one complete HTML page for a game genre, or None for an unknown genre."""
     genre = (genre or "").strip().lower()
+    if genre in ("human3d", "human", "realistic", "city3d"):
+        return _human3d_page(title)
     if genre not in TEMPLATES:
         return None
     pads, js = TEMPLATES[genre]

@@ -49,7 +49,8 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 
  <section class="panel"><h2>// SESSION</h2><div class="big" id="clock2">--:--:--</div><div class="small" id="dateLine"></div>
   <h2 style="margin-top:14px">// DIRECTIVES</h2><div class="stack">
-  <button class="primary" onclick="talk()">🎙 Talk to Jarvis</button>
+  <button class="primary" onclick="startCall()">📞 Call Jarvis</button>
+  <button onclick="talk()">🎙 Talk to Jarvis</button>
   <button onclick="show('levels')">Design a level</button>
   <button onclick="show('code')">Help me code</button>
   <button onclick="show('games')">🎮 Autoplay a game</button>
@@ -58,6 +59,15 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
   <button onclick="run('daily briefing')">Daily briefing</button>
   <button onclick="run('what can you do')">What can you do?</button></div></section>
 </main>
+
+<section class="panel" id="callPanel" style="margin-top:8px;display:none"><h2>// 📞 CALL WITH JARVIS</h2>
+<div class="big" id="callTimer">00:00</div>
+<div class="small" id="callState">Calling…</div>
+<div class="btns" style="margin-top:8px">
+<button id="callMuteBtn" onclick="toggleCallMute()">🔇 Mute</button>
+<button onclick="interruptCall()">✋ Interrupt</button>
+<button onclick="endCall()" style="background:#7a1010">📴 End call</button></div>
+<div class="small">Continuous voice conversation, playful lilbear voice. Just talk — Jarvis listens, answers, then listens again. Interrupt any time.</div></section>
 
 <section class="panel" style="margin-top:8px"><h2>// QUICK COMMANDS</h2><div class="btns" id="quick"></div></section>
 
@@ -95,7 +105,8 @@ Jarvis builds a playable one-file game from a template. Play it here, then copy,
 <option value="shooter">Space shooter</option><option value="clicker">Clicker / tapper</option>
 <option value="catch">Catch the falling treats</option><option value="quiz">Quiz game</option>
 <option value="maze">Maze explorer</option>
-<option value="city3d">Humanized 3D city (Armyverse-style)</option></select>
+<option value="city3d">Humanized 3D city (Armyverse-style)</option>
+<option value="human3d">Real human characters 3D (customize skin/hair/clothes/shoes)</option></select>
 <div class="btns" style="margin-top:8px">
 <button onclick="voiceGameDesc()">🎙 Say my game idea</button>
 <button class="primary" onclick="createGame()">🛠 Create game</button>
@@ -181,6 +192,10 @@ No hidden screen watching: “ask about screen” only reads the visible words, 
 <div class="small">Works in a game or an app. Jarvis reads the visible words only — no screenshots, no hidden capture.</div>
 <label>Your question</label><input id="screenQ" placeholder="e.g. what level am I on? / what buttons are here?">
 <div class="btns" style="margin-top:8px"><button class="primary" onclick="askAboutScreen()">Ask about this screen</button>
+<button onclick="readScreenAloud()">🔊 Read my screen aloud</button>
+<button onclick="doWhatScreenSays()">✅ Do what the screen says</button>
+<button onclick="pointAtScreen()">👉 Point at something</button>
+<button onclick="dictateType()">🎙 Dictate: type anywhere</button>
 <button onclick="talk()">🎙 Hold-to-talk command</button></div>
 <div class="small" id="screenOut" style="margin-top:6px"></div>
 
@@ -363,8 +378,50 @@ function talk(){voiceTarget='command';setState('LISTENING');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}
  else{setState('READY');say('Voice input needs the Jarvis Android app. You can type instead.');}}
-window.jarvisHeard=function(text){setState('READY');if(!text)return;
+/* ---------- phone-call style: continuous voice conversation ---------- */
+let call={on:false,muted:false,started:0,timer:null,listenTimer:null,misses:0};
+function callUi(msg){$('callState').textContent=msg;}
+function startCall(){if(call.on)return;call.on=true;call.muted=false;call.misses=0;call.started=Date.now();
+ $('callPanel').style.display='block';$('callMuteBtn').textContent='🔇 Mute';
+ store.voiceStyle='lilbear';$('voiceStyle').value='lilbear';applyVoiceStyle(false);
+ call.timer=setInterval(()=>{const sec=Math.floor((Date.now()-call.started)/1000);
+  $('callTimer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');},500);
+ callUi('Connected — playful voice on. Say hi, Solo!');
+ say('Hi Solo, it is me! We are on a call now. Just talk to me, and tap End call when you are done.');
+ scheduleCallListen(4200);}
+function scheduleCallListen(ms){clearTimeout(call.listenTimer);
+ call.listenTimer=setTimeout(()=>{if(call.on&&!call.muted)callListen();},ms);}
+function callListen(){if(!call.on||call.muted)return;voiceTarget='call';setState('LISTENING');
+ callUi('Listening… talk to me, Solo.');
+ if(nativeCall('listen')!==null)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}
+ else{callUi('Voice input needs the Jarvis Android app.');}}
+function toggleCallMute(){call.muted=!call.muted;
+ $('callMuteBtn').textContent=call.muted?'🎙 Unmute':'🔇 Mute';
+ callUi(call.muted?'Muted — Jarvis is waiting quietly. Tap Unmute to talk.':'Unmuted — listening…');
+ if(call.muted)clearTimeout(call.listenTimer);else scheduleCallListen(300);}
+function interruptCall(){nativeCall('stopSpeaking');
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ callUi('Interrupted — I am listening, Solo.');scheduleCallListen(250);}
+function endCall(){if(!call.on)return;call.on=false;clearInterval(call.timer);clearTimeout(call.listenTimer);
+ nativeCall('stopSpeaking');if(window.speechSynthesis)speechSynthesis.cancel();
+ $('callPanel').style.display='none';setState('READY');
+ say('Call ended. Talk soon, Solo!');}
+window.jarvisHeard=function(text){setState('READY');
+ if(voiceTarget==='call'){if(!call.on)return;
+  if(!text){call.misses++;
+   if(call.misses>=3){call.misses=0;say('I did not hear you, Solo. I am still here — talk to me.');
+    scheduleCallListen(3600);}
+   else scheduleCallListen(600);
+   return;}
+  call.misses=0;log('You',text);
+  if(/\b(bye|goodbye|end call|hang up)\b/i.test(text)){endCall();return;}
+  handle(text);scheduleCallListen(5200);return;}
+ if(!text)return;
  if(voiceTarget==='gameDesc'){$('gameDesc').value=text;createGame();return;}
+ if(voiceTarget==='dictate'){voiceTarget='command';
+  say(nativeCall('typeOnScreen',text)||'Typing needs Accessibility permission on.');return;}
  log('You',text);handle(text);if($('always').checked)setTimeout(talk,2500);};
 function voiceGameDesc(){voiceTarget='gameDesc';setState('LISTENING');show('code');
  if(nativeCall('listen')!==null)return;talk();voiceTarget='gameDesc';}
@@ -397,6 +454,15 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  if(t.includes('twitch'))return openSite('Twitch','https://www.twitch.tv/thatladybears');
  if(t.includes('capsule')){show('agent');return done(nativeCall('showCapsule')||'Turn on Jarvis permission first, then the capsule floats over your games.');}
  if(t.includes('ask about')&&(t.includes('screen')||t.includes('game'))){show('agent');askAboutScreen();return;}
+ if(/read.*screen|what does.*screen say/.test(t)){show('agent');readScreenAloud();return;}
+ if(/do what.*(screen|it) says|follow.*screen|do it/.test(t)){show('agent');doWhatScreenSays();return;}
+ const pm=t.match(/(?:point at|show me|where is|highlight|circle)\s+(?:the\s+)?(.+)/);
+ if(pm){show('agent');say(nativeCall('annotateScreen',pm[1].trim())||'Pointing needs Accessibility permission on.');return;}
+ const cm=t.match(/^(?:click|tap|press)\s+(?:the\s+)?(.+)$/);
+ if(cm){show('agent');clickOnScreen(cm[1].trim());return;}
+ const tm=raw.match(/^type\s+(.+)$/i);
+ if(tm){say(nativeCall('typeOnScreen',tm[1])||'Typing needs Accessibility permission on.');return;}
+ if(/^(go )?(back|home|recents|notifications)$/.test(t)){say(nativeCall('navigateScreen',t)||'Navigation needs Accessibility permission on.');return;}
  if(/^(grind|collect|level up|work my game)/.test(t)){show('agent');return done('Game goals are in the Agent tab: pick the game, grind, collect or level, and how long. Single-player only, STOP any time.');}
  if(t.includes('bear den store')||t==='store'){show('store');return done('Bear Den Store open. Everything free, Solo.');}
  if(t.includes('design')&&t.includes('level')){show('levels');designLevel();return done('Level designed. It is in the Levels tab.');}
@@ -505,7 +571,8 @@ function gameKind(desc,chosen){if(chosen&&chosen!=='auto')return chosen;const d=
  if(/click|tap|idle|bear/.test(d))return 'clicker';
  if(/catch|fall|treat|fruit/.test(d))return 'catch';
  if(/quiz|question|trivia/.test(d))return 'quiz';
- if(/3d|city|armyverse|human|realistic|open world|gta|sims|life/.test(d))return 'city3d';
+ if(/human|realistic|real people|character creator/.test(d))return 'human3d';
+ if(/3d|city|armyverse|open world|gta|sims|life/.test(d))return 'city3d';
  if(/maze|explore|dungeon/.test(d))return 'maze';
  return 'runner';}
 function titleFrom(desc){const words=desc.replace(/^(create|make|build|a|an|the)\s+/gi,'').trim().split(/\s+/).slice(0,4);
@@ -529,6 +596,10 @@ function installCreatedGame(){if(!createdGameHtml){createGame();}
  const r=nativeCall('installCreatedGame',createdGameName,createdGameHtml);
  $('createdInfo').textContent=r?('Install: '+r):'Install needs the Jarvis Android app. Export the game file instead.';
  if(r)say('Installing '+createdGameName+'. Follow the Android prompt.');}
+function humanKitHtml(){const files=['three.min.js','GLTFLoader.js','SkeletonUtils.js','pako.min.js','human-woman.js','human-man.js','human_game.js'];
+ let out='';for(const f of files){const code=nativeCall('readAsset','human/'+f);
+  if(!code)return null;out+='<script>'+code.replace(/<\/script>/g,'<\\/script>')+'<\/script>';}
+ return '<p>Real human characters (MakeHuman CC0) — customize skin, hair, clothes, shoes and body. Feet/shoes included!</p>'+out;}
 function buildGame(kind,title,desc){
  const head='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title>'+
  '<style>body{margin:0;background:#120202;color:#ffe9e6;font-family:sans-serif;text-align:center}h1{color:#ff6b5e;font-size:22px}canvas{background:#1d0505;border:2px solid #7a1010;touch-action:none;max-width:96vw}button{background:#ff2a2a;color:#fff;border:0;padding:12px 18px;font-size:16px;border-radius:6px}</style>'+
@@ -574,6 +645,9 @@ function buildGame(kind,title,desc){
  +'if(near&&!inside){msg.textContent=near.name+": Hey Solo! Nice day in the Bear Den.";return}'
  +'inside=!inside;msg.textContent=inside?"You entered. People are hanging out inside.":"Back outside on the street."};'
  +'setInterval(draw,50);draw();<\/script>';
+ if(kind==='human3d'||kind==='city3d'){const kit=humanKitHtml();
+  if(kit)return head+kit;
+  return head+bodies.city3d+'<p>(Real human models need the Jarvis Android app; showing the city preview.)</p>';}
  return head+(bodies[kind]||bodies.runner);
 }
 /* ---------- Bear Den Store (personal, free, auto-adds created games) ---------- */
@@ -755,6 +829,48 @@ function askOwnModel(prompt,cb){if(!modelKeySession||!store.agent.modelUrl)retur
    ?j.choices[0].message.content:'Your model sent no answer.'))
   .catch(()=>cb('Could not reach your model endpoint.'));}
 
+
+/* ---------- read screen aloud / do what it says (accessibility) ---------- */
+function screenWords(){const t=nativeCall('askScreen');
+ if(t===null){agentMsg('Screen reading needs the Jarvis Android app with Accessibility permission on: Settings → Accessibility → Jarvis Games + Agent.');return null;}
+ if(t==='BLOCKED_APP'){say('That is a blocked banking or payment app, Solo. Jarvis will not read it.');return null;}
+ if(!t||!t.trim()){say('I cannot see words on this screen, Solo. It might be a picture-only game screen.');return null;}
+ return t.trim();}
+function readScreenAloud(){const t=screenWords();if(!t)return;
+ const clean=t.replace(/\s+/g,' ').slice(0,1200);
+ agentMsg('Reading your screen aloud: '+clean);
+ // read slowly, in small chunks, like lilbear reading a test
+ const chunks=clean.match(/[^.!?]+[.!?]?/g)||[clean];let i=0;
+ const next=()=>{if(i>=chunks.length){say('That is everything on the screen, Solo.');return;}
+  say(chunks[i].trim());i++;setTimeout(next,Math.min(7000,1200+chunks[i-1].length*55));};
+ say('Okay Solo, reading your screen slowly.');setTimeout(next,1800);}
+function doWhatScreenSays(){const t=screenWords();if(!t)return;
+ const m=t.match(/\b(?:tap|click|press|select|choose|open)\s+(?:the\s+)?([A-Za-z][A-Za-z0-9 ]{0,28}?)(?:\s+button|\s+to\b|[.!?,]|$)/i);
+ if(!m){say('The screen does not tell me a clear button to tap, Solo. I read it to you instead.');
+  readScreenAloud();return;}
+ const step=m[1].trim();
+ const risky=/buy|pay|send|delete|login|log in|password|purchase|install|uninstall/i.test(step);
+ if(!confirm('The screen says to tap "'+step+'".'+(risky?' That looks risky, Solo.':'')+' Should Jarvis do it?')){
+  say('Okay, I will not tap '+step+'.');return;}
+ agentMsg(nativeCall('runAgentTask','Do what the screen says: '+step,JSON.stringify([step]),5,risky)
+  ||'That needs the Jarvis Android app with Accessibility permission on.');
+ say('Doing what the screen says: tapping '+step+'. Tap STOP any time.');}
+
+function pointAtScreen(){const label=prompt('What should Jarvis point at? e.g. Play, Settings, Search');
+ if(!label)return;say(nativeCall('annotateScreen',label.trim())
+  ||'Pointing needs the Jarvis Android app with Accessibility permission on.');}
+function clickOnScreen(label){const risky=/buy|pay|send|delete|login|log in|password|purchase|install|uninstall/i.test(label);
+ if(!confirm('Jarvis will tap "'+label+'" on your screen.'+(risky?' That looks risky, Solo.':'')+' OK?')){
+  say('Okay, I will not tap '+label+'.');return;}
+ nativeCall('annotateScreen',label);
+ agentMsg(nativeCall('runAgentTask','Tap '+label,JSON.stringify([label]),3,risky)
+  ||'Tapping needs Accessibility permission on.');
+ say('Tapping '+label+', Solo. Tap STOP any time.');}
+function dictateType(){say('Tap the text box you want, then talk — Jarvis will type it. Password boxes are never typed in.');
+ voiceTarget='dictate';setState('LISTENING');
+ if(nativeCall('listen')!==null)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}}
 
 /* ---------- tablet to computer (same WiFi, pairing code, no cloud) ---------- */
 store.pc=store.pc||{ip:'',session:''};

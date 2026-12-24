@@ -545,6 +545,11 @@ class JarvisWindow:
         self.voice_on = True
         self.listening = False
         self.hf_on = False
+        self.call_on = False
+        self.buddy_on = False
+        self.buddy_win = None
+        self.drive_on = False
+        self.call_muted = False
         self.phase = 0.0
         self.turn_lock = threading.Lock()
         self.call_pending = False
@@ -778,6 +783,8 @@ class JarvisWindow:
                               highlightcolor=self._t("accent2"))
         self.entry.pack(side="left", fill="x", expand=True, ipady=8)
         self.entry.bind("<Return>", lambda event: self._send_entry())
+        self.root.bind_all("<Control-Alt-j>", lambda event: self.hotkey_ask())
+        self.root.bind_all("<Escape>", lambda event: self.stop_drive("Stopped with Esc, Solo. You have control back."))
         self._button(row, "SEND", self._send_entry, bg=self._t("send"), fg=self._t("text")).pack(side="left", padx=(8, 0))
         self._button(row, "🎙 TALK", self.talk, bg=self._t("talk")).pack(side="left", padx=(6, 0))
         self.hf_var = tk.BooleanVar(value=False)
@@ -789,6 +796,27 @@ class JarvisWindow:
         tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(
             side="left", fill="x", expand=True)
         self._button(linkrow, "Forget tablets", self.forget_tablets).pack(side="right")
+        callrow = tk.Frame(self.root, bg=BG)
+        callrow.pack(fill="x", padx=10, pady=(0, 10))
+        self.call_var = tk.StringVar(value="Phone-call style: tap Call Jarvis, then just talk.")
+        tk.Label(callrow, textvariable=self.call_var, bg=BG, fg=MUTE,
+                 font=("Consolas", 9), anchor="w").pack(side="left", fill="x", expand=True)
+        self._button(callrow, "📴 End call", self.end_call).pack(side="right")
+        self._button(callrow, "✋ Interrupt", self.interrupt_call).pack(side="right")
+        self.call_mute_btn = self._button(callrow, "🔇 Mute", self.toggle_call_mute)
+        self.call_mute_btn.pack(side="right")
+        self._button(callrow, "📞 Call Jarvis", self.start_call).pack(side="right")
+        self._button(callrow, "✅ Do what screen says", self.do_what_screen_says).pack(side="right")
+        self._button(callrow, "🔊 Read screen", self.read_screen_aloud).pack(side="right")
+        buddyrow = tk.Frame(self.root, bg=BG)
+        buddyrow.pack(fill="x", padx=10, pady=(0, 10))
+        tk.Label(buddyrow, text="🐻 Cursor buddy (Ctrl+Alt+J asks Jarvis) — screenshot only when you ask",
+                 bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(side="left", fill="x", expand=True)
+        self._button(buddyrow, "🎙 Dictate type", self.dictate_type).pack(side="right")
+        self._button(buddyrow, "🚗 Drive mode", self.drive_mode).pack(side="right")
+        self._button(buddyrow, "👉 Teach / point", self.teach_point).pack(side="right")
+        self._button(buddyrow, "🐻 Cursor buddy", self.toggle_buddy).pack(side="right")
+        self._button(buddyrow, "⏰ Start with Windows", self.toggle_autostart).pack(side="right")
         self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
 
     # ------------------------------------------------------------ chat
@@ -975,6 +1003,362 @@ class JarvisWindow:
             self.send(heard)
         else:
             self.status_var.set("I did not hear anything. Tap Talk and try again.")
+
+    # ------------------------------------------------------------ phone call
+    def start_call(self):
+        """Phone-call style like lilbear: continuous voice conversation,
+        playful voice, mute / interrupt / end call."""
+        if self.call_on:
+            return
+        if not self._voice_ready():
+            self._append("Jarvis", "I cannot reach a microphone for a call. Type here instead.")
+            return
+        try:
+            import voice
+            voice.set_voice_style("lilbear")
+        except Exception:
+            pass
+        self.call_on = True
+        self.call_muted = False
+        self.call_var.set("📞 On call with Jarvis — just talk. Mute / Interrupt / End call anytime.")
+        self._append("Jarvis", "Call connected, playful voice on. Just talk to me, Solo.")
+        threading.Thread(target=self._call_loop, daemon=True).start()
+
+    def _call_loop(self):
+        import voice
+        try:
+            voice.speak("Hi Solo, it is me! We are on a call now. Just talk to me.")
+        except Exception:
+            pass
+        misses = 0
+        while self.call_on:
+            if self.call_muted:
+                time.sleep(0.4)
+                continue
+            self.root.after(0, lambda: self.call_var.set("📞 Listening… talk to me, Solo."))
+            try:
+                heard = voice.listen(timeout=10)
+            except Exception:
+                heard = ""
+            if not self.call_on:
+                break
+            heard = str(heard or "").strip()
+            if not heard:
+                misses += 1
+                if misses >= 3:
+                    misses = 0
+                    try:
+                        voice.speak("I did not hear you, Solo. I am still here.")
+                    except Exception:
+                        pass
+                continue
+            misses = 0
+            low = heard.lower()
+            if any(w in low for w in ("bye", "goodbye", "end call", "hang up")):
+                self.root.after(0, self.end_call)
+                break
+            self.root.after(0, lambda h=heard: self._append("You", h))
+            reply = ""
+            try:
+                import quick_commands
+                reply = quick_commands.system_handle(heard) or quick_commands.handle(heard) or ""
+            except Exception:
+                reply = ""
+            if not reply:
+                try:
+                    from agent import run_turn
+                    chunks = []
+                    run_turn(heard, self.history, chunks.append)
+                    reply = " ".join(chunks).strip()
+                except Exception:
+                    reply = "Hehe, my brain hiccuped. Say that again, Solo?"
+            if reply and self.call_on:
+                self.root.after(0, lambda r=reply: self._append("Jarvis", r))
+                try:
+                    voice.speak(reply[:1200])
+                except Exception:
+                    pass
+        self.root.after(0, lambda: self.call_var.set(
+            "Phone-call style: tap Call Jarvis, then just talk."))
+
+    def toggle_call_mute(self):
+        self.call_muted = not self.call_muted
+        self.call_mute_btn.configure(text="🎙 Unmute" if self.call_muted else "🔇 Mute")
+        self.call_var.set("📞 Muted — Jarvis is waiting quietly." if self.call_muted
+                          else "📞 Listening… talk to me, Solo.")
+
+    def interrupt_call(self):
+        try:
+            import voice
+            voice.stop_speaking()
+        except Exception:
+            pass
+        self.call_muted = False
+        self.call_var.set("📞 Interrupted — I am listening, Solo.")
+
+    def end_call(self):
+        if not self.call_on:
+            return
+        self.call_on = False
+        self.call_muted = False
+        try:
+            import voice
+            voice.stop_speaking()
+        except Exception:
+            pass
+        self.call_var.set("Phone-call style: tap Call Jarvis, then just talk.")
+        self._append("Jarvis", "Call ended. Talk soon, Solo!")
+
+    # ------------------------------------------------------------ read screen
+    def _screen_text(self):
+        """OCR the screen if pytesseract+Pillow are installed; else None."""
+        try:
+            import pytesseract
+            from PIL import ImageGrab
+            return pytesseract.image_to_string(ImageGrab.grab()).strip()
+        except Exception:
+            return None
+
+    def read_screen_aloud(self):
+        """Read on-screen text aloud slowly (accessibility, like lilbear)."""
+        def work():
+            text = self._screen_text()
+            if not text:
+                msg = ("I cannot read this screen yet, Solo. Desktop screen "
+                       "reading needs OCR installed; on your tablet, Jarvis "
+                       "Mobile reads screens with Accessibility permission.")
+                self.root.after(0, lambda: self._append("Jarvis", msg))
+                self._speak(msg)
+                return
+            clean = " ".join(text.split())[:1200]
+            self.root.after(0, lambda: self._append("Jarvis", "Reading your screen: " + clean))
+            try:
+                import voice
+                voice.set_voice_style("lilbear")
+                voice.speak("Okay Solo, reading your screen slowly. " + clean)
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
+
+    def do_what_screen_says(self):
+        """Follow a clear on-screen instruction, asking before risky steps."""
+        def work():
+            import re
+            text = self._screen_text() or ""
+            m = re.search(r"\b(?:tap|click|press|select|choose|open)\s+"
+                          r"(?:the\s+)?([A-Za-z][A-Za-z0-9 ]{0,28}?)(?:\s+button|\s+to\b|[.!?,]|$)",
+                          text, re.I)
+            if not m:
+                msg = "The screen does not tell me a clear step, Solo. I will read it instead."
+                self.root.after(0, lambda: self._append("Jarvis", msg))
+                self.read_screen_aloud()
+                return
+            step = m.group(1).strip()
+            risky = bool(re.search(r"buy|pay|send|delete|login|password|install",
+                                   step, re.I))
+            def ask():
+                from tkinter import messagebox
+                ok = messagebox.askyesno(
+                    "Jarvis",
+                    'The screen says: "' + step + '".'
+                    + (" That looks risky, Solo." if risky else "")
+                    + " Should Jarvis do it?")
+                if not ok:
+                    self._append("Jarvis", "Okay, I will not do that step.")
+                    return
+                self.send("open " + step)
+            self.root.after(0, ask)
+        threading.Thread(target=work, daemon=True).start()
+
+    # ------------------------------------------------ cursor buddy / drive
+    def hotkey_ask(self):
+        """Ctrl+Alt+J: ask Jarvis by voice (screenshot only if you ask)."""
+        self.entry.focus_set()
+        self.talk()
+
+    def toggle_buddy(self):
+        """Red/black bear buddy that sits next to your cursor."""
+        if self.buddy_on:
+            self.buddy_on = False
+            if self.buddy_win is not None:
+                try:
+                    self.buddy_win.destroy()
+                except Exception:
+                    pass
+                self.buddy_win = None
+            self.status_var.set("Cursor buddy off.")
+            return
+        tk = self.tk
+        win = tk.Toplevel(self.root)
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        try:
+            win.attributes("-transparentcolor", "magenta")
+            bg = "magenta"
+        except Exception:
+            bg = "#120202"
+        label = tk.Label(win, text="🐻", font=("Segoe UI Emoji", 22), bg=bg, fg="#ff2a2a")
+        label.pack()
+        self.buddy_win = win
+        self.buddy_on = True
+        self.status_var.set("Cursor buddy on — it follows your mouse. Ctrl+Alt+J asks Jarvis.")
+        self._buddy_follow()
+
+    def _buddy_follow(self):
+        if not self.buddy_on or self.buddy_win is None:
+            return
+        try:
+            x = self.root.winfo_pointerx()
+            y = self.root.winfo_pointery()
+            self.buddy_win.geometry("+%d+%d" % (x + 18, y + 14))
+        except Exception:
+            pass
+        self.root.after(60, self._buddy_follow)
+
+    def _find_on_screen(self, label):
+        """OCR-locate a word on screen. Screenshot taken only when asked."""
+        try:
+            import pytesseract
+            from PIL import ImageGrab
+            img = ImageGrab.grab()
+            data = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)
+            wanted = label.lower().strip()
+            for i, word in enumerate(data.get("text", [])):
+                if wanted in str(word).lower():
+                    return (data["left"][i] + data["width"][i] // 2,
+                            data["top"][i] + data["height"][i] // 2,
+                            data["left"][i], data["top"][i],
+                            data["width"][i], data["height"][i])
+        except Exception:
+            return None
+        return None
+
+    def _annotate(self, box, label):
+        """Circle + arrow + label overlay pointing at a screen spot."""
+        tk = self.tk
+        cx, cy, left, top, w, h = box
+        win = tk.Toplevel(self.root)
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        try:
+            win.attributes("-transparentcolor", "magenta")
+            bg = "magenta"
+        except Exception:
+            bg = "#120202"
+        size = max(w, h) + 90
+        win.geometry("%dx%d+%d+%d" % (size, size, left - 45, top - 45))
+        canvas = tk.Canvas(win, width=size, height=size, bg=bg, highlightthickness=0)
+        canvas.pack()
+        canvas.create_oval(28, 28, size - 28, size - 28, outline="#ff2a2a", width=5)
+        canvas.create_line(8, 8, 42, 42, fill="#ff2a2a", width=6, arrow="last")
+        canvas.create_text(size // 2, 16, text="🐻 " + label, fill="#ffffff",
+                           font=("Consolas", 12, "bold"))
+        self.root.after(6000, win.destroy)
+
+    def teach_point(self):
+        """Step-by-step teach: point at it, wait for Solo to click."""
+        from tkinter import simpledialog
+        label = simpledialog.askstring("Jarvis teach", "What should Jarvis point at?")
+        if not label:
+            return
+        def work():
+            box = self._find_on_screen(label)
+            if not box:
+                msg = ("I could not find \u201c" + label + "\u201d on screen, Solo. "
+                       "Desktop pointing needs OCR installed; tablet Jarvis points with Accessibility.")
+                self.root.after(0, lambda: self._append("Jarvis", msg))
+                self._speak(msg)
+                return
+            self.root.after(0, lambda: self._annotate(box, label))
+            msg = "See the red circle, Solo? Click " + label + " when you are ready. I will wait."
+            self.root.after(0, lambda: self._append("Jarvis", msg))
+            self._speak(msg)
+        threading.Thread(target=work, daemon=True).start()
+
+    def drive_mode(self):
+        """Drive mode: with Solo's OK, Jarvis moves the mouse / types.
+        Esc or moving the mouse yourself takes control back instantly."""
+        from tkinter import messagebox, simpledialog
+        label = simpledialog.askstring("Jarvis drive", "What should Jarvis click? (words on screen)")
+        if not label:
+            return
+        risky = any(w in label.lower() for w in
+                    ("buy", "pay", "send", "delete", "login", "password", "install"))
+        if not messagebox.askyesno("Jarvis drive",
+                'Jarvis will move your mouse and click "' + label + '".'
+                + (" That looks risky, Solo." if risky else "")
+                + " Esc or moving your mouse takes control back. OK?"):
+            self._append("Jarvis", "Okay, I will not drive.")
+            return
+        def work():
+            box = self._find_on_screen(label)
+            if not box:
+                self.root.after(0, lambda: self._append(
+                    "Jarvis", "I could not find that on screen, Solo."))
+                return
+            try:
+                import pyautogui
+            except Exception:
+                self.root.after(0, lambda: self._append(
+                    "Jarvis", "Drive mode needs pyautogui installed on this computer, Solo."))
+                return
+            self.drive_on = True
+            self.root.after(0, lambda: self._annotate(box, label))
+            start = pyautogui.position()
+            steps = 24
+            for i in range(1, steps + 1):
+                if not self.drive_on:
+                    return
+                now = pyautogui.position()
+                expected = (start[0] + (box[0] - start[0]) * (i - 1) / steps,
+                            start[1] + (box[1] - start[1]) * (i - 1) / steps)
+                if i > 2 and (abs(now[0] - expected[0]) > 60 or abs(now[1] - expected[1]) > 60):
+                    self.stop_drive("You moved the mouse, Solo — control is yours again.")
+                    return
+                pyautogui.moveTo(start[0] + (box[0] - start[0]) * i / steps,
+                                 start[1] + (box[1] - start[1]) * i / steps, duration=0.03)
+            if self.drive_on:
+                pyautogui.click()
+                self.drive_on = False
+                self.root.after(0, lambda: self._append("Jarvis", "Clicked " + label + ", Solo."))
+        threading.Thread(target=work, daemon=True).start()
+
+    def stop_drive(self, message):
+        if self.drive_on:
+            self.drive_on = False
+            self._append("Jarvis", message)
+            self.status_var.set(message)
+
+    def dictate_type(self):
+        """Dictation: talk, Jarvis types it where your cursor is."""
+        def work():
+            try:
+                import voice
+                heard = voice.listen(timeout=10)
+            except Exception:
+                heard = ""
+            heard = str(heard or "").strip()
+            if not heard:
+                self.root.after(0, lambda: self._append("Jarvis", "I did not hear dictation, Solo."))
+                return
+            try:
+                import pyautogui
+                pyautogui.typewrite(heard, interval=0.01)
+                msg = "Typed: " + heard
+            except Exception:
+                msg = "Dictation heard: " + heard + " (typing needs pyautogui on this computer)"
+            self.root.after(0, lambda: self._append("Jarvis", msg))
+        self._append("Jarvis", "Dictation on — click where text should go, then talk.")
+        threading.Thread(target=work, daemon=True).start()
+
+    def toggle_autostart(self):
+        try:
+            import standalone
+            msg = standalone.set_autostart(not standalone.autostart_enabled())
+        except Exception:
+            msg = "Autostart works in the standalone Jarvis app on Windows, Solo."
+        self._append("Jarvis", msg)
+        self.status_var.set(msg)
 
     def toggle_hands_free(self):
         if self.hf_var.get():

@@ -317,6 +317,15 @@ public class JarvisAutoplayService extends AccessibilityService {
         Button ask = capsuleButton("Ask screen");
         ask.setOnClickListener(v -> askAboutScreen());
         ask.setTag("extra"); capsule.addView(ask);
+        Button read = capsuleButton("🔊 Read");
+        read.setOnClickListener(v -> openJarvis("screen_read", "1"));
+        read.setTag("extra"); capsule.addView(read);
+        Button doit = capsuleButton("✅ Do it");
+        doit.setOnClickListener(v -> openJarvis("screen_do", "1"));
+        doit.setTag("extra"); capsule.addView(doit);
+        Button point = capsuleButton("👉 Point");
+        point.setOnClickListener(v -> openJarvis("screen_point", "1"));
+        point.setTag("extra"); capsule.addView(point);
         Button talk = capsuleButton("🎙 Hold");
         talk.setTag("extra");
         talk.setOnTouchListener((v, e) -> {
@@ -459,6 +468,92 @@ public class JarvisAutoplayService extends AccessibilityService {
         AgentStore.addHistory(this, "app", agentGoal, message);
         setCapsuleStatus(message);
     }
+    /* ----- screen buddy: point/circle/arrow annotations, type, navigate.
+       Screenshot/reading only when Solo asks; sensitive taps ask first in
+       the Jarvis UI; blocked banking/payment apps are never operated. ----- */
+    private android.view.View annotationView;
+    String annotate(String label) {
+        if (isBlockedPackage(currentPackage))
+            return "Blocked app — Jarvis will not point at or operate this screen.";
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+        collect(root, nodes);
+        String wanted = (label == null ? "" : label).toLowerCase(Locale.ROOT).trim();
+        AccessibilityNodeInfo found = null;
+        for (AccessibilityNodeInfo n : nodes) {
+            CharSequence cs = n.getText() != null ? n.getText() : n.getContentDescription();
+            if (cs != null && cs.toString().toLowerCase(Locale.ROOT).contains(wanted)) { found = n; break; }
+        }
+        if (found == null) return "I cannot find \u201c" + label + "\u201d on this screen, Solo.";
+        android.graphics.Rect r = new android.graphics.Rect();
+        found.getBoundsInScreen(r);
+        showAnnotation(r, label);
+        setCapsuleStatus("👉 " + label);
+        return "Pointing at \u201c" + label + "\u201d — see the red circle and arrow, Solo.";
+    }
+    private void showAnnotation(final android.graphics.Rect target, final String label) {
+        hideAnnotation();
+        annotationView = new android.view.View(this) {
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                super.onDraw(c);
+                android.graphics.Paint ring = new android.graphics.Paint();
+                ring.setStyle(android.graphics.Paint.Style.STROKE);
+                ring.setStrokeWidth(10f); ring.setColor(0xFFFF2A2A); ring.setAntiAlias(true);
+                c.drawRoundRect(new android.graphics.RectF(target.left - 14, target.top - 14,
+                        target.right + 14, target.bottom + 14), 36f, 36f, ring);
+                android.graphics.Paint arrow = new android.graphics.Paint();
+                arrow.setStrokeWidth(12f); arrow.setColor(0xFFFF2A2A); arrow.setAntiAlias(true);
+                float ax = Math.max(30, target.left - 130), ay = Math.max(60, target.top - 130);
+                c.drawLine(ax, ay, target.left - 18, target.top - 18, arrow);
+                c.drawLine(target.left - 18, target.top - 18, target.left - 62, target.top - 24, arrow);
+                c.drawLine(target.left - 18, target.top - 18, target.left - 24, target.top - 62, arrow);
+                android.graphics.Paint text = new android.graphics.Paint();
+                text.setColor(0xFFFFFFFF); text.setTextSize(44f); text.setAntiAlias(true);
+                text.setShadowLayer(6f, 0, 0, 0xFF000000);
+                c.drawText("🐻 " + label, ax, Math.max(48, ay - 16), text);
+            }
+        };
+        int type = Build.VERSION.SDK_INT >= 26
+                ? WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        try { wm.addView(annotationView, lp); } catch (Exception ignored) { annotationView = null; }
+        handler.postDelayed(this::hideAnnotation, 6000);
+    }
+    void hideAnnotation() {
+        if (annotationView != null && wm != null) {
+            try { wm.removeView(annotationView); } catch (Exception ignored) { }
+            annotationView = null;
+        }
+    }
+    /** Dictation: type into the focused text field (never passwords). */
+    String typeText(String text) {
+        if (isBlockedPackage(currentPackage))
+            return "Blocked app — Jarvis will not type here.";
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        AccessibilityNodeInfo focused = root == null ? null
+                : root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (focused == null) return "Tap a text box first, Solo, then tell Jarvis what to type.";
+        if (focused.isPassword()) return "That is a password box — Jarvis never types passwords.";
+        android.os.Bundle args = new android.os.Bundle();
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                text == null ? "" : text);
+        boolean ok = focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+        return ok ? "Typed it for you, Solo." : "I could not type in that box, Solo.";
+    }
+    String navigate(String where) {
+        String w = (where == null ? "" : where).toLowerCase(Locale.ROOT);
+        int action = w.contains("back") ? GLOBAL_ACTION_BACK
+                : w.contains("recent") ? GLOBAL_ACTION_RECENTS
+                : w.contains("notification") ? GLOBAL_ACTION_NOTIFICATIONS
+                : GLOBAL_ACTION_HOME;
+        return performGlobalAction(action) ? "Done, Solo." : "I could not do that, Solo.";
+    }
+
     String agentStatus() {
         if (running) return "Playing a game now (" + taps + " taps). ■ STOP on screen ends it.";
         if (agentRunning) return "Working: " + agentGoal + " — step " + agentStepIndex + "/" + agentSteps.size() + ".";
