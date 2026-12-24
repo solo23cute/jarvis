@@ -147,3 +147,7 @@ the same preset via the **Voice style** button (Bear → Anime → Lilbear Playf
   Resume/Play so you can watch; **⏭ Next episode**, **⏸ Pause**, say
   "next episode" / "pause drama" / "resume drama". Never buys/unlocks —
   pay screens stop and ask you. Needs Accessibility permission.
+
+- **Rewards mode 🎁:** **Claim my rewards** opens your reward app (Fetch,
+  Mistplay, Swagbucks…) and taps Claim/Collect/Daily Bonus/Check-In for
+  you. **Cashout/redeem/spend always asks you first; no purchases ever.**
