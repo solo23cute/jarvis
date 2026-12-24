@@ -109,3 +109,19 @@ Permissions Solo turns on: microphone (talk), notifications (reminders/tasks),
 voice-style list (or say "voice style lilbear"). Original pitch/speed preset
 plus playful reply flavour; Jarvis remembers your choice. Desktop Jarvis has
 the same preset via the **Voice style** button (Bear → Anime → Lilbear Playful).
+
+## 📞 Call Jarvis + 👤 real humans + 🔊 read screen (v1.3.0)
+
+- **Call Jarvis:** tap **📞 Call Jarvis** for a continuous phone-call-style
+  voice conversation in the playful lilbear voice — talk, Jarvis answers,
+  then listens again. **Mute**, **✋ Interrupt** and **📴 End call** controls;
+  say "bye" to hang up. Desktop Jarvis has the same Call/Mute/Interrupt/End.
+- **Real human characters in created games:** pick **Real human characters
+  3D** (or ask for a human/realistic game) — real rigged woman/man models
+  (MakeHuman **CC0**, see `human_kit/ASSETS-LICENSE.md`), customize skin,
+  hair, top, shoes/feet and body/height, Idle/Walk/Run, NPCs to talk to.
+  Desktop `games.make_page("human3d", ...)` embeds the same kit.
+- **Read my screen / do what it says:** Agent tab or capsule **🔊 Read**
+  reads visible screen words aloud slowly; **✅ Do it** follows a clear
+  on-screen "tap X" instruction only after asking you (risky steps flagged),
+  never in blocked banking/payment apps. Needs Accessibility permission.

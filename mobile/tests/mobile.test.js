@@ -84,9 +84,11 @@ test('tablet to computer + lilbear playful voice', () => {
     'Lilbear Playful', 'lilbear:[1.15,1.05]', 'playfulReply',
     'Jarvis remembers this tablet', 'no code needed', 'pcForget',
     'Forget this computer', 'Disconnect (remember me)', '/api/tablet/forget',
-    'pcStatus(true)'])
+    'pcStatus(true)', 'readScreenAloud', 'doWhatScreenSays', 'Read my screen aloud', 'Call Jarvis', 'startCall', 'endCall', 'interruptCall',
+    'toggleCallMute', 'human3d', 'Real human characters', 'humanKitHtml'])
     assert.ok(html.includes(s), s);
   assert.match(main, /pcRequest/);
+  assert.match(main, /readAsset/);
   assert.match(main, /isPrivateLanIp/);
-  assert.match(gradle, /versionName '1.2.1'/);
+  assert.match(gradle, /versionName '1.3.0'/);
 });

@@ -317,6 +317,12 @@ public class JarvisAutoplayService extends AccessibilityService {
         Button ask = capsuleButton("Ask screen");
         ask.setOnClickListener(v -> askAboutScreen());
         ask.setTag("extra"); capsule.addView(ask);
+        Button read = capsuleButton("🔊 Read");
+        read.setOnClickListener(v -> openJarvis("screen_read", "1"));
+        read.setTag("extra"); capsule.addView(read);
+        Button doit = capsuleButton("✅ Do it");
+        doit.setOnClickListener(v -> openJarvis("screen_do", "1"));
+        doit.setTag("extra"); capsule.addView(doit);
         Button talk = capsuleButton("🎙 Hold");
         talk.setTag("extra");
         talk.setOnTouchListener((v, e) -> {
