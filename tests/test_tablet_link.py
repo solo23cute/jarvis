@@ -1,4 +1,6 @@
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,7 +10,9 @@ import tablet_link
 
 class TabletLinkTests(unittest.TestCase):
     def setUp(self):
-        tablet_link.reset_for_tests()
+        fd, self.store = tempfile.mkstemp(suffix=".json")
+        os.close(fd); os.unlink(self.store)
+        tablet_link.reset_for_tests(self.store)
 
     def pair(self):
         code = tablet_link.pairing_code()
@@ -47,10 +51,37 @@ class TabletLinkTests(unittest.TestCase):
             handler=lambda cmd: seen.append(cmd) or "Opening youtube.")
         self.assertTrue(result["ok"])
         self.assertEqual(seen, ["open youtube"])
-        self.assertTrue(tablet_link.disconnect("192.168.1.20", token)["ok"])
+        # Disconnect is temporary: pairing is remembered, no code to return.
+        disc = tablet_link.disconnect("192.168.1.20", token)
+        self.assertTrue(disc["ok"]); self.assertTrue(disc["remembered"])
+        self.assertTrue(tablet_link.status("192.168.1.20", token)["connected"])
+        # Forget unpairs for good.
+        self.assertTrue(tablet_link.forget("192.168.1.20", token)["ok"])
         self.assertFalse(tablet_link.status("192.168.1.20", token)["connected"])
         self.assertFalse(tablet_link.execute(
             "192.168.1.20", token, "open youtube", handler=lambda c: "x")["ok"])
+
+    def test_remembered_across_restart_no_code_again(self):
+        token = self.pair()
+        # Simulate Jarvis/computer restart: in-memory state cleared,
+        # remembered pairing reloads from disk. No pairing code needed.
+        tablet_link.reset_for_tests(self.store)
+        st = tablet_link.status("192.168.1.99", token)  # even a new DHCP IP
+        self.assertTrue(st["connected"]); self.assertTrue(st["remembered"])
+        self.assertEqual(tablet_link.remembered_devices(), ["Solo tablet"])
+        result = tablet_link.execute("192.168.1.99", token, "open youtube",
+                                     handler=lambda c: "Opening youtube.")
+        self.assertTrue(result["ok"])
+        # Raw token is never stored on disk, only its hash.
+        with open(self.store, encoding="utf-8") as fh:
+            self.assertNotIn(token, fh.read())
+        # New pairing code does not kick remembered tablets off.
+        tablet_link.reset_pairing_code()
+        self.assertTrue(tablet_link.status("192.168.1.99", token)["connected"])
+        # Desktop Forget tablets revokes everything, across restarts too.
+        self.assertEqual(tablet_link.forget_all(), 1)
+        tablet_link.reset_for_tests(self.store)
+        self.assertFalse(tablet_link.status("192.168.1.99", token)["connected"])
 
     def test_risky_needs_confirmation_and_refused_never_runs(self):
         token = self.pair()
