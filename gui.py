@@ -545,6 +545,8 @@ class JarvisWindow:
         self.voice_on = True
         self.listening = False
         self.hf_on = False
+        self.call_on = False
+        self.call_muted = False
         self.phase = 0.0
         self.turn_lock = threading.Lock()
         self.call_pending = False
@@ -789,6 +791,18 @@ class JarvisWindow:
         tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(
             side="left", fill="x", expand=True)
         self._button(linkrow, "Forget tablets", self.forget_tablets).pack(side="right")
+        callrow = tk.Frame(self.root, bg=BG)
+        callrow.pack(fill="x", padx=10, pady=(0, 10))
+        self.call_var = tk.StringVar(value="Phone-call style: tap Call Jarvis, then just talk.")
+        tk.Label(callrow, textvariable=self.call_var, bg=BG, fg=MUTE,
+                 font=("Consolas", 9), anchor="w").pack(side="left", fill="x", expand=True)
+        self._button(callrow, "📴 End call", self.end_call).pack(side="right")
+        self._button(callrow, "✋ Interrupt", self.interrupt_call).pack(side="right")
+        self.call_mute_btn = self._button(callrow, "🔇 Mute", self.toggle_call_mute)
+        self.call_mute_btn.pack(side="right")
+        self._button(callrow, "📞 Call Jarvis", self.start_call).pack(side="right")
+        self._button(callrow, "✅ Do what screen says", self.do_what_screen_says).pack(side="right")
+        self._button(callrow, "🔊 Read screen", self.read_screen_aloud).pack(side="right")
         self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
 
     # ------------------------------------------------------------ chat
@@ -975,6 +989,172 @@ class JarvisWindow:
             self.send(heard)
         else:
             self.status_var.set("I did not hear anything. Tap Talk and try again.")
+
+    # ------------------------------------------------------------ phone call
+    def start_call(self):
+        """Phone-call style like lilbear: continuous voice conversation,
+        playful voice, mute / interrupt / end call."""
+        if self.call_on:
+            return
+        if not self._voice_ready():
+            self._append("Jarvis", "I cannot reach a microphone for a call. Type here instead.")
+            return
+        try:
+            import voice
+            voice.set_voice_style("lilbear")
+        except Exception:
+            pass
+        self.call_on = True
+        self.call_muted = False
+        self.call_var.set("📞 On call with Jarvis — just talk. Mute / Interrupt / End call anytime.")
+        self._append("Jarvis", "Call connected, playful voice on. Just talk to me, Solo.")
+        threading.Thread(target=self._call_loop, daemon=True).start()
+
+    def _call_loop(self):
+        import voice
+        try:
+            voice.speak("Hi Solo, it is me! We are on a call now. Just talk to me.")
+        except Exception:
+            pass
+        misses = 0
+        while self.call_on:
+            if self.call_muted:
+                time.sleep(0.4)
+                continue
+            self.root.after(0, lambda: self.call_var.set("📞 Listening… talk to me, Solo."))
+            try:
+                heard = voice.listen(timeout=10)
+            except Exception:
+                heard = ""
+            if not self.call_on:
+                break
+            heard = str(heard or "").strip()
+            if not heard:
+                misses += 1
+                if misses >= 3:
+                    misses = 0
+                    try:
+                        voice.speak("I did not hear you, Solo. I am still here.")
+                    except Exception:
+                        pass
+                continue
+            misses = 0
+            low = heard.lower()
+            if any(w in low for w in ("bye", "goodbye", "end call", "hang up")):
+                self.root.after(0, self.end_call)
+                break
+            self.root.after(0, lambda h=heard: self._append("You", h))
+            reply = ""
+            try:
+                import quick_commands
+                reply = quick_commands.system_handle(heard) or quick_commands.handle(heard) or ""
+            except Exception:
+                reply = ""
+            if not reply:
+                try:
+                    from agent import run_turn
+                    chunks = []
+                    run_turn(heard, self.history, chunks.append)
+                    reply = " ".join(chunks).strip()
+                except Exception:
+                    reply = "Hehe, my brain hiccuped. Say that again, Solo?"
+            if reply and self.call_on:
+                self.root.after(0, lambda r=reply: self._append("Jarvis", r))
+                try:
+                    voice.speak(reply[:1200])
+                except Exception:
+                    pass
+        self.root.after(0, lambda: self.call_var.set(
+            "Phone-call style: tap Call Jarvis, then just talk."))
+
+    def toggle_call_mute(self):
+        self.call_muted = not self.call_muted
+        self.call_mute_btn.configure(text="🎙 Unmute" if self.call_muted else "🔇 Mute")
+        self.call_var.set("📞 Muted — Jarvis is waiting quietly." if self.call_muted
+                          else "📞 Listening… talk to me, Solo.")
+
+    def interrupt_call(self):
+        try:
+            import voice
+            voice.stop_speaking()
+        except Exception:
+            pass
+        self.call_muted = False
+        self.call_var.set("📞 Interrupted — I am listening, Solo.")
+
+    def end_call(self):
+        if not self.call_on:
+            return
+        self.call_on = False
+        self.call_muted = False
+        try:
+            import voice
+            voice.stop_speaking()
+        except Exception:
+            pass
+        self.call_var.set("Phone-call style: tap Call Jarvis, then just talk.")
+        self._append("Jarvis", "Call ended. Talk soon, Solo!")
+
+    # ------------------------------------------------------------ read screen
+    def _screen_text(self):
+        """OCR the screen if pytesseract+Pillow are installed; else None."""
+        try:
+            import pytesseract
+            from PIL import ImageGrab
+            return pytesseract.image_to_string(ImageGrab.grab()).strip()
+        except Exception:
+            return None
+
+    def read_screen_aloud(self):
+        """Read on-screen text aloud slowly (accessibility, like lilbear)."""
+        def work():
+            text = self._screen_text()
+            if not text:
+                msg = ("I cannot read this screen yet, Solo. Desktop screen "
+                       "reading needs OCR installed; on your tablet, Jarvis "
+                       "Mobile reads screens with Accessibility permission.")
+                self.root.after(0, lambda: self._append("Jarvis", msg))
+                self._speak(msg)
+                return
+            clean = " ".join(text.split())[:1200]
+            self.root.after(0, lambda: self._append("Jarvis", "Reading your screen: " + clean))
+            try:
+                import voice
+                voice.set_voice_style("lilbear")
+                voice.speak("Okay Solo, reading your screen slowly. " + clean)
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
+
+    def do_what_screen_says(self):
+        """Follow a clear on-screen instruction, asking before risky steps."""
+        def work():
+            import re
+            text = self._screen_text() or ""
+            m = re.search(r"\b(?:tap|click|press|select|choose|open)\s+"
+                          r"(?:the\s+)?([A-Za-z][A-Za-z0-9 ]{0,28}?)(?:\s+button|\s+to\b|[.!?,]|$)",
+                          text, re.I)
+            if not m:
+                msg = "The screen does not tell me a clear step, Solo. I will read it instead."
+                self.root.after(0, lambda: self._append("Jarvis", msg))
+                self.read_screen_aloud()
+                return
+            step = m.group(1).strip()
+            risky = bool(re.search(r"buy|pay|send|delete|login|password|install",
+                                   step, re.I))
+            def ask():
+                from tkinter import messagebox
+                ok = messagebox.askyesno(
+                    "Jarvis",
+                    'The screen says: "' + step + '".'
+                    + (" That looks risky, Solo." if risky else "")
+                    + " Should Jarvis do it?")
+                if not ok:
+                    self._append("Jarvis", "Okay, I will not do that step.")
+                    return
+                self.send("open " + step)
+            self.root.after(0, ask)
+        threading.Thread(target=work, daemon=True).start()
 
     def toggle_hands_free(self):
         if self.hf_var.get():
