@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="accessibility_label">Jarvis Autoplay</string>
+    <string name="accessibility_description">Lets Jarvis autoplay single-player games you choose, for a length you choose, with a STOP button on screen. It learns each game\'s buttons. It does not play online, multiplayer, ranked or competitive games, and never taps buy, pay, delete or login buttons. Turn it off any time in Accessibility settings.</string>
+</resources>

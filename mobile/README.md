@@ -1,0 +1,58 @@
+# Jarvis Mobile 🐻
+
+Solo's Jarvis on the phone — the **same Bear Red/Black cockpit HUD** as the desktop app
+(top bar, // SYSTEM, // SUBSYSTEMS, glowing orb with 72-bar waveform, // SESSION,
+ // DIRECTIVES, // QUICK COMMANDS, // DIALOGUE TERMINAL), rebuilt for touch.
+Theme button cycles Bear Red/Black → Classic Cyan → Violet, like desktop.
+
+**Android 7–16** (`minSdk 24`, `targetSdk 35`), phones and tablets incl. Tab 3 / A14 / A17 / Tab A9.
+Pure Java + one bundled HTML asset. No dependencies, no accounts, no API keys.
+
+## What it does
+
+- **Voice + typing** — Android speech recognition and text-to-speech, big Talk button.
+- **Commands** — time, date, joke, coin, dice, calculator, battery, flashlight, vibrate,
+  weather, news, YouTube/Twitch, search, maps, open apps by name, dialer / SMS / email
+  drafts (you press send/call), phone settings pages, alarms, reminders with notifications.
+- **Memory** — remember / todo / note, daily briefing, stored on the phone only.
+- **Coding help** — explain code in plain words, fix hints, write starter code. Never runs your code.
+- **Create games by voice** — say “create a candy runner game”. Templates: endless runner,
+  space shooter, clicker, catch, quiz, maze, and a **humanized 3D city** (Armyverse-style:
+  streets, textured enterable buildings, cars, walking people with faces/hair/clothes you can
+  talk to — stylized, original code, not photoreal). Play in-app, copy/share code, **export**
+  the game file, or **install** it: Jarvis asks your permission, saves the game, and Android
+  prompts to pin it to your home screen with its own icon. “Allow installs…” opens Android's
+  install-permission screen. (On-phone APK re-signing is not faked; export gives you the file
+  to package/share.)
+- **Level designer — all genres** — 28 genres/types (runner, platformer, puzzle, racing, RPG,
+  open world/life sim, shooter, tower defense, strategy, horror, stealth, sports, rhythm,
+  tycoon, farming, pet care, board/card, quiz, maze, fighting, survival, sandbox, educational,
+  boss, time trial, collectathon, story…) × 16 themes, in-level designs with a secret route.
+- **🎮 Game autoplay (single-player only)** — turn on the **Jarvis Autoplay** accessibility
+  service (Android asks your permission; turn it off any time). Pick a game, a play style,
+  and a session length **from 1 minute to 2 hours — you choose** (always over 45 seconds).
+  Jarvis **learns each game**: visible words, buttons that worked, safe tap spots; profiles
+  persist per game. A red **STOP** button overlays the game for the whole session.
+  Jarvis **refuses online / multiplayer / ranked / competitive** play (no cheating) and never
+  taps buy / pay / delete / login / password controls.
+- **🐻 Bear Den Store inside Jarvis** — Solo's personal free store for your devices:
+  Puffle Rush, Candy Rush, SpriteHollow, Armyverse, PolyForge, Jarvis — all FREE with
+  download links — and **every game you create is auto-added** to your store to play/install.
+
+## Build
+
+Open `mobile/` in Android Studio, or with Gradle 8.9 + JDK 17:
+
+```
+cd mobile && gradle assembleDebug
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`. Install it, allow the microphone,
+and (only if you want autoplay) turn on **Settings → Accessibility → Jarvis Autoplay**.
+
+## Honest limits
+
+- Autoplay reads screen words/buttons; games drawn entirely as canvas/WebGL with no
+  accessibility labels get gentle exploration taps/swipes instead of smart play.
+- Created games are single-file HTML games; install pins them as home-screen apps.
+- Weather/news/search open the web; the brain itself works offline.
