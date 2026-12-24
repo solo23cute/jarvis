@@ -86,7 +86,7 @@ Permissions Solo turns on: microphone (talk), notifications (reminders/tasks),
 **Accessibility → Jarvis Games + Agent** (capsule/autoplay/app tasks), call log
 (only for call summary), install permission (only for created games).
 
-## 💻 Tablet to computer + 🐻💅 Lilbear Playful voice (v1.2.0)
+## 💻 Tablet to computer + 🐻💅 Lilbear Playful voice (v1.2.0, remembered pairing v1.2.1)
 
 **Connect tablet → computer (same WiFi only, no cloud):**
 1. Open Jarvis on the computer. At the bottom it shows
@@ -96,8 +96,14 @@ Permissions Solo turns on: microphone (talk), notifications (reminders/tasks),
 4. Send commands: open YouTube/Twitch/notepad, volume up/down, mute, next song,
    pause music, screenshot, computer status, or "say hello".
    Lock/screenshot ask you to confirm first; shutdown/delete/buy/pay/login and
-   type/click control are refused from the tablet. **Disconnect** ends the session.
-   The desktop **New pairing code** button disconnects old tablets.
+   type/click control are refused from the tablet.
+5. **Connect only once — Jarvis remembers you (v1.2.1):** after pairing, the
+   computer saves a hash of the tablet's token and the tablet saves the
+   connection, so Jarvis Mobile auto-reconnects on the same WiFi with **no
+   code again**, even after Jarvis/the computer restarts. **Disconnect
+   (remember me)** is temporary. **Forget this computer** (tablet) or
+   **Forget tablets** (desktop) unpairs for good; the desktop **New pairing
+   code** button only changes the code for pairing new tablets.
 
 **Voice style:** pick **🐻💅 Lilbear Playful — warm, upbeat, sassy** in the
 voice-style list (or say "voice style lilbear"). Original pitch/speed preset

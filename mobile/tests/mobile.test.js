@@ -81,9 +81,12 @@ test('agent: games first, capsule, ask screen, goals, safety gates', () => {
 test('tablet to computer + lilbear playful voice', () => {
   for (const s of ['TABLET TO COMPUTER', 'Connect to my computer', 'Pairing code',
     'Same WiFi only, no cloud', 'pcPair', 'pcDisconnect', 'SEND TO PC',
-    'Lilbear Playful', 'lilbear:[1.15,1.05]', 'playfulReply'])
+    'Lilbear Playful', 'lilbear:[1.15,1.05]', 'playfulReply',
+    'Jarvis remembers this tablet', 'no code needed', 'pcForget',
+    'Forget this computer', 'Disconnect (remember me)', '/api/tablet/forget',
+    'pcStatus(true)'])
     assert.ok(html.includes(s), s);
   assert.match(main, /pcRequest/);
   assert.match(main, /isPrivateLanIp/);
-  assert.match(gradle, /versionName '1.2.0'/);
+  assert.match(gradle, /versionName '1.2.1'/);
 });

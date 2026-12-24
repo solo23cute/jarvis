@@ -323,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect"):
+        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget"):
             # Tablet link: same WiFi only + pairing code / session token.
             length = int(self.headers.get("Content-Length", 0))
             if length > 8000:
@@ -341,6 +341,8 @@ class Handler(BaseHTTPRequestHandler):
             token = self.headers.get("X-Jarvis-Session", "") or str(data.get("session", ""))
             if path == "/api/tablet/disconnect":
                 return self._json(200, tablet_link.disconnect(ip, token))
+            if path == "/api/tablet/forget":
+                return self._json(200, tablet_link.forget(ip, token))
             result = tablet_link.execute(ip, token, data.get("text", ""),
                                          confirmed=bool(data.get("confirmed")))
             code = 200 if result.get("ok") or result.get("needsConfirmation") else 401
@@ -522,7 +524,7 @@ def main():
         print("Note: phone microphone and 'Add to Home Screen' need HTTPS. See README for Tailscale.")
     print("Keep this token private. Press Ctrl+C to stop.")
     print(f"Tablet link (same WiFi): enter IP {shown_host} and pairing code "
-          f"{tablet_link.pairing_code()} in Jarvis Mobile > Computer tab.")
+          f"{tablet_link.pairing_code()} in Jarvis Mobile > Computer tab (once — Jarvis remembers your tablet).")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

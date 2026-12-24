@@ -788,6 +788,7 @@ class JarvisWindow:
         linkrow.pack(fill="x", padx=10, pady=(0, 10))
         tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(
             side="left", fill="x", expand=True)
+        self._button(linkrow, "Forget tablets", self.forget_tablets).pack(side="right")
         self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
 
     # ------------------------------------------------------------ chat
@@ -1032,11 +1033,14 @@ class JarvisWindow:
                 try:
                     import tablet_link
                     devices = tablet_link.connected_devices()
+                    remembered = tablet_link.remembered_devices()
+                    note = ("Connected: " + ", ".join(devices)) if devices else (
+                        ("Remembered: " + ", ".join(remembered) +
+                         " (auto-reconnects, no code)") if remembered
+                        else "Jarvis Mobile > Computer tab (pair once)")
                     self.link_var.set(
                         "Tablet link (same WiFi): IP %s   Pairing code: %s   %s"
-                        % (host, tablet_link.pairing_code(),
-                           ("Connected: " + ", ".join(devices)) if devices
-                           else "Jarvis Mobile > Computer tab"))
+                        % (host, tablet_link.pairing_code(), note))
                 except Exception:
                     self.link_var.set("Phone link: " + url)
         except Exception:
@@ -1044,13 +1048,26 @@ class JarvisWindow:
         self.root.after(2000, self._poll_link)
 
     def new_pairing_code(self):
-        """New tablet pairing code; old tablet sessions are disconnected."""
+        """New code for pairing new tablets; remembered tablets stay paired."""
         try:
             import tablet_link
             code = tablet_link.reset_pairing_code()
             self.status_var.set("New tablet pairing code: " + code)
             self._append("Jarvis", "New tablet pairing code: " + code +
-                         ". Old tablets were disconnected. Same WiFi only.")
+                         ". Tablets Jarvis already remembers stay connected. "
+                         "Use Forget tablets to unpair them. Same WiFi only.")
+        except Exception:
+            pass
+        self._poll_link()
+
+    def forget_tablets(self):
+        """Revoke every remembered tablet pairing (unpair for good)."""
+        try:
+            import tablet_link
+            count = tablet_link.forget_all()
+            self.status_var.set("Forgot %d remembered tablet(s)." % count)
+            self._append("Jarvis", "Forgot %d remembered tablet(s). "
+                         "They will need the pairing code to connect again." % count)
         except Exception:
             pass
         self._poll_link()

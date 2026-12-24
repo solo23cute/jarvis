@@ -234,7 +234,8 @@ are remembered, but your <b>key is never saved</b> — it lives only until you c
 
 <section class="view" id="view-computer"><div class="panel"><h2>// 💻 TABLET TO COMPUTER</h2>
 <div class="small">Control Jarvis on your computer from this tablet. <b>Same WiFi only, no cloud.</b>
-A pairing code is required, and risky commands ask you first.</div>
+Pair <b>once</b> with the code — Jarvis remembers this tablet and auto-reconnects
+on the same WiFi with no code again. Risky commands ask you first.</div>
 <label>1. Computer IP address (shown at the bottom of Jarvis on your computer)</label>
 <input id="pcIp" placeholder="e.g. 192.168.1.20" inputmode="decimal">
 <label>2. Pairing code (6 numbers shown on your computer)</label>
@@ -242,7 +243,8 @@ A pairing code is required, and risky commands ask you first.</div>
 <div class="btns" style="margin-top:8px">
 <button class="primary" onclick="pcPair()">🔗 Connect to computer</button>
 <button onclick="pcStatus()">Check connection</button>
-<button onclick="pcDisconnect()" style="background:#7a1010">Disconnect</button></div>
+<button onclick="pcDisconnect()">Disconnect (remember me)</button>
+<button onclick="pcForget()" style="background:#7a1010">Forget this computer</button></div>
 <div class="small" id="pcOut" style="margin-top:8px">Not connected yet.</div>
 <label>Command for your computer</label>
 <div class="inputRow"><input id="pcCmd" placeholder="e.g. open youtube / volume up / say hello">
@@ -759,8 +761,8 @@ store.pc=store.pc||{ip:'',session:''};
 let pcPending={},pcSeq=0;
 function pcOut(m){$('pcOut').textContent=m;log('Jarvis',m);}
 function pcRestore(){$('pcIp').value=store.pc.ip||'';
- if(store.pc.session)pcOut('Saved connection to '+(store.pc.ip||'your computer')+'. Tap Check connection.');
- else pcOut('Not connected yet. Enter the IP and pairing code from Jarvis on your computer.');}
+ if(store.pc.session&&store.pc.ip){pcOut('Jarvis remembers your computer — reconnecting, no code needed…');pcStatus(true);}
+ else pcOut('Not connected yet. Enter the IP and pairing code once — Jarvis will remember this tablet.');}
 function pcCall(path,body,cb){
  if(!window.JarvisNative||!JarvisNative.pcRequest){cb({ok:false,error:'Computer link needs the Jarvis Android app.'});return;}
  const id='pc'+(++pcSeq);pcPending[id]=cb;
@@ -775,18 +777,25 @@ function pcPair(){const ip=$('pcIp').value.trim(),code=$('pcCode').value.trim();
  store.pc.ip=ip;store.pc.session='';save();pcOut('Connecting to your computer…');
  pcCall('/api/tablet/pair',{code:code,device:'Solo tablet'},j=>{
   if(j.ok&&j.session){store.pc.session=j.session;save();$('pcCode').value='';
-   pcOut('Connected to Jarvis on your computer! Try: open youtube');say('Connected to your computer, Solo.');}
+   pcOut('Connected! Jarvis remembers this tablet — next time it reconnects by itself, no code. Try: open youtube');
+   say('Connected to your computer, Solo. I will remember you.');}
   else pcOut(j.error||'Could not connect. Check the IP and code.');});}
-function pcStatus(){if(!store.pc.session){pcOut('Not connected yet. Connect with the pairing code first.');return;}
- pcCall('/api/tablet/status',null,j=>pcOut(j.ok
-  ?('Connected: '+(j.devices||[]).join(', ')+'. '+(j.message||''))
-  :(j.error||'Not connected. Pair again with the code on your computer.')));}
+function pcStatus(auto){if(!store.pc.session){pcOut('Not connected yet. Pair once with the code — Jarvis remembers you after that.');return;}
+ pcCall('/api/tablet/status',null,j=>{
+  if(j.ok)pcOut('Connected (remembered, no code needed): '+((j.devices||[]).join(', ')||j.device||'Solo tablet')+'.');
+  else if(/Not connected|Pair once/.test(j.error||'')){store.pc.session='';save();
+   pcOut('Your computer forgot this tablet. Pair once more with the code shown on it.');}
+  else pcOut(auto?'Could not reach your computer yet. Same WiFi? Jarvis open on the computer? I will keep your saved connection.'
+   :(j.error||'Could not reach your computer. Same WiFi? Jarvis open on the computer?'));});}
 function pcDisconnect(){pcCall('/api/tablet/disconnect',{},j=>{
- store.pc.session='';save();pcOut('Disconnected from your computer.');});}
+ pcOut('Disconnected for now. Jarvis remembers this tablet, so reconnecting needs no code — tap Check connection.');});}
+function pcForget(){if(!confirm('Forget this computer? You will need the pairing code to connect again.'))return;
+ pcCall('/api/tablet/forget',{},j=>{store.pc.session='';store.pc.ip='';save();
+  $('pcIp').value='';$('pcCode').value='';pcOut('Forgotten. Pair with the code again whenever you want.');});}
 function pcQuick(cmd){$('pcCmd').value=cmd;pcSend();}
 function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
  if(!cmd){pcOut('Type a command first, like: open youtube');return;}
- if(!store.pc.session){pcOut('Connect to your computer first with the IP and pairing code.');return;}
+ if(!store.pc.session){pcOut('Pair once with the IP and code first — Jarvis remembers you after that.');return;}
  const risky=/\b(lock|screenshot|capture|brightness)\b/i.test(cmd);
  if(risky&&!confirmed){
   if(!confirm('Run "'+cmd+'" on your computer?')){pcOut('Cancelled. Nothing ran on your computer.');return;}
@@ -802,6 +811,7 @@ function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
 show('home');renderStore();renderLearned();renderPrefs();
 $('modelUrl').value=store.agent.modelUrl||'';$('modelName').value=store.agent.modelName||'';
 $('voiceStyle').value=store.voiceStyle;applyVoiceStyle(false);
+if(store.pc.session&&store.pc.ip)pcStatus(true);
 log('Jarvis','Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store.');
 
 </script>
