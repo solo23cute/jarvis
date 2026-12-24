@@ -1182,11 +1182,12 @@ TOOLS = {
 # Personal assistant, PC control, smart home and plugin tools.
 import assistant  # noqa: E402
 import coding_help  # noqa: E402
+import level_designer  # noqa: E402
 import integrations  # noqa: E402
 import phone  # noqa: E402
 import system_control  # noqa: E402
 
-for _module in (assistant, coding_help, system_control, integrations, phone):
+for _module in (assistant, coding_help, level_designer, system_control, integrations, phone):
     TOOLS.update(_module.TOOLS)
 TOOLS.update(integrations.load_plugins())
 
