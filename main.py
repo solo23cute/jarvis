@@ -9,6 +9,7 @@ import threading
 import time
 
 import assistant
+import commands
 import brain
 import tools
 import voice
@@ -17,9 +18,9 @@ from agent import run_turn
 from brain import BrainOffline, chat, parse_reply
 
 MAX_STEPS = 5          # how many tool calls one request may chain together
-EXIT_WORDS = ("goodbye", "shut down", "exit", "quit", "stop jarvis")
-DESKTOP_PREFIXES = ("on my computer", "control my computer", "drive my computer")
-YES_WORDS = ("yes", "yeah", "yep", "sure", "do it", "go ahead", "okay", "confirm")
+EXIT_WORDS = commands.phrases("exit")
+DESKTOP_PREFIXES = commands.prefixes("desktop_task")
+YES_WORDS = commands.phrases("yes")
 
 
 class IO:
@@ -48,7 +49,7 @@ class IO:
         return any(word in answer for word in YES_WORDS)
 
 
-SCREEN_HELPER_WORDS = ("vision", "screen helper", "start screen helper", "open screen helper", "start vision", "open vision")
+SCREEN_HELPER_WORDS = commands.phrases("screen_helper")
 
 
 def handle(user_text, history, io):
@@ -135,7 +136,10 @@ def self_check():
         print("NOT REACHABLE. Jarvis tried Ollama, the local model and the free online brain. "
               "Check the internet connection, or run: python get_model.py (or install Ollama and run: ollama pull " + OLLAMA_MODEL + ")")
     print("2) Tools:", tools.list_projects())
-    print("3) Voice input:", "available" if voice.available() else "not installed (typing mode)")
+    print("3) Voice input (microphone):", "ready - Jarvis can hear you" if voice.available() else "not ready - typing mode still works")
+    print("4) Commands Jarvis knows:")
+    for line in commands.help_lines():
+        print("  ", line)
 
 
 def reminder_watcher(io):
