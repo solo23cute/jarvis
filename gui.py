@@ -102,13 +102,127 @@ def hologram_orbit_ring(spin=0.0, tilt=1.15, radius=1.45, segments=72):
 # Solo asked for the look other Jarvis builds use: not a wireframe globe,
 # but a smooth glowing orb with segmented rings turning around it and a
 # circular voice waveform. Original drawing code, no copied assets.
-ORB_STATE_STYLE = {
-    # state: (core, mid, edge, ring, energy)
-    "calm":      ((235, 252, 255), (64, 196, 255), (4, 52, 96),   (56, 200, 255), 0.30),
-    "listening": ((240, 255, 248), (52, 230, 190), (3, 70, 66),   (64, 240, 200), 0.85),
-    "speaking":  ((245, 253, 255), (80, 205, 255), (6, 58, 120),  (110, 220, 255), 1.00),
-    "thinking":  ((248, 244, 255), (150, 130, 255), (38, 28, 96), (170, 150, 255), 0.60),
+# ------------------------------------------------- colour themes
+# Solo chose red and black, like her bears, as the default look.
+# The Theme button in the header cycles Bear -> Classic -> Violet,
+# and the choice is remembered for next time.
+THEMES = {
+    "bear": {
+        "label": "🐻 Bear Red/Black",
+        "bg": "#0a0103", "panel": "#1c0509", "line": "#c81e2b",
+        "text": "#fff1f2", "mute": "#f0a6b0", "accent": "#ff2a3c",
+        "accent2": "#ff6a5e", "ok": "#ff9a8a", "bright": "#ffd7db",
+        "deep": "#4a060d", "mid": "#8f0f1d", "terminal": "#120204",
+        "active": "#5c0a14", "send": "#c81e2b", "talk": "#5c0a14",
+        "orb": {
+            "calm":      ((255, 235, 236), (255, 42, 60),  (74, 6, 13),   (255, 60, 72),  0.30),
+            "listening": ((255, 244, 230), (255, 122, 64), (80, 24, 4),   (255, 150, 80), 0.85),
+            "speaking":  ((255, 240, 240), (255, 70, 80),  (96, 8, 18),   (255, 110, 110), 1.00),
+            "thinking":  ((252, 232, 255), (200, 60, 120), (56, 8, 40),   (230, 90, 150), 0.60),
+        },
+    },
+    "classic": {
+        "label": "Classic Cyan",
+        "bg": "#010a14", "panel": "#03182b", "line": "#1288c4",
+        "text": "#eafaff", "mute": "#9fd8f2", "accent": "#19bfff",
+        "accent2": "#27c4ff", "ok": "#34e6be", "bright": "#bff1ff",
+        "deep": "#04263d", "mid": "#0a6aa8", "terminal": "#020f1c",
+        "active": "#0a4a73", "send": "#0a6aa8", "talk": "#0a4a73",
+        "orb": {
+            "calm":      ((235, 252, 255), (64, 196, 255), (4, 52, 96),   (56, 200, 255), 0.30),
+            "listening": ((240, 255, 248), (52, 230, 190), (3, 70, 66),   (64, 240, 200), 0.85),
+            "speaking":  ((245, 253, 255), (80, 205, 255), (6, 58, 120),  (110, 220, 255), 1.00),
+            "thinking":  ((248, 244, 255), (150, 130, 255), (38, 28, 96), (170, 150, 255), 0.60),
+        },
+    },
+    "violet": {
+        "label": "Violet",
+        "bg": "#0d0318", "panel": "#1d0a33", "line": "#8b5cf6",
+        "text": "#f5efff", "mute": "#c4aef0", "accent": "#a855f7",
+        "accent2": "#c084fc", "ok": "#e9b8ff", "bright": "#e9d5ff",
+        "deep": "#2e1065", "mid": "#6d28d9", "terminal": "#140826",
+        "active": "#4c1d95", "send": "#7c3aed", "talk": "#4c1d95",
+        "orb": {
+            "calm":      ((248, 240, 255), (168, 85, 247), (46, 16, 101), (192, 132, 252), 0.30),
+            "listening": ((255, 240, 252), (232, 121, 249), (74, 4, 78),  (240, 171, 252), 0.85),
+            "speaking":  ((245, 243, 255), (139, 92, 246), (59, 7, 100),  (196, 181, 253), 1.00),
+            "thinking":  ((238, 242, 255), (99, 102, 241), (30, 27, 75),  (165, 180, 252), 0.60),
+        },
+    },
 }
+THEME_ORDER = ["bear", "classic", "violet"]
+DEFAULT_THEME = "bear"
+_active_theme = DEFAULT_THEME
+
+
+def theme_names():
+    return list(THEME_ORDER)
+
+
+def get_theme(name=None):
+    return THEMES.get(name or _active_theme, THEMES[DEFAULT_THEME])
+
+
+def active_theme_name():
+    return _active_theme
+
+
+def next_theme_name(name=None):
+    cur = name or _active_theme
+    i = THEME_ORDER.index(cur) if cur in THEME_ORDER else -1
+    return THEME_ORDER[(i + 1) % len(THEME_ORDER)]
+
+
+def _theme_file():
+    import os
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    return os.path.join(base, "Jarvis", "theme.txt")
+
+
+def load_saved_theme():
+    try:
+        with open(_theme_file()) as fh:
+            name = fh.read().strip().lower()
+        if name in THEMES:
+            return name
+    except Exception:
+        pass
+    return DEFAULT_THEME
+
+
+def save_theme(name):
+    try:
+        import os
+        path = _theme_file()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write(name)
+        return True
+    except Exception:
+        return False
+
+
+def set_active_theme(name):
+    """Switch the palette globals + orb colours. Returns theme dict."""
+    global _active_theme, BG, PANEL, LINE, TEXT, MUTE, PURPLE, BLUE, ORB_STATE_STYLE
+    if name not in THEMES:
+        name = DEFAULT_THEME
+    _active_theme = name
+    t = THEMES[name]
+    BG, PANEL, LINE = t["bg"], t["panel"], t["line"]
+    TEXT, MUTE = t["text"], t["mute"]
+    PURPLE, BLUE = t["accent"], t["accent2"]
+    ORB_STATE_STYLE = t["orb"]
+    _ORB_BASE_CACHE.clear()
+    return t
+
+
+def _hex_rgb(value):
+    v = value.lstrip("#")
+    return tuple(int(v[i:i + 2], 16) for i in (0, 2, 4))
+
+
+ORB_STATE_STYLE = THEMES[DEFAULT_THEME]["orb"]
 
 
 def orb_waveform_bars(count=72, phase=0.0, energy=0.3):
@@ -156,7 +270,7 @@ def _lerp(c1, c2, t):
     return tuple(int(a + (b - a) * t) for a, b in zip(c1, c2))
 
 
-def render_orb_frame(width, height, phase=0.0, state="calm"):
+def render_orb_frame(width, height, phase=0.0, state="calm", theme=None):
     """Render one smooth glowing-orb frame as a PIL Image (or None).
 
     Soft radial-gradient orb with a bright core and glass highlight,
@@ -170,21 +284,23 @@ def render_orb_frame(width, height, phase=0.0, state="calm"):
         from PIL import Image, ImageDraw, ImageFilter, ImageFont
     except Exception:
         return None
-    core_c, mid_c, edge_c, ring_c, energy = ORB_STATE_STYLE.get(state, ORB_STATE_STYLE["calm"])
+    _t = get_theme(theme)
+    _orb = _t["orb"]
+    core_c, mid_c, edge_c, ring_c, energy = _orb.get(state, _orb["calm"])
     SS = 1.5  # supersample for smooth edges
     W, H = int(width * SS), int(height * SS)
     cx, cy = W / 2, (H - 64 * SS) / 2
     pulse = 0.5 + 0.5 * math.sin(phase * 6)
     R = min(W, H - 64 * SS) * 0.285
-    cache_key = (W, H, state)
+    cache_key = (W, H, state, theme or _active_theme)
     cached = _ORB_BASE_CACHE.get(cache_key)
     if cached is not None:
         img = cached.copy()
         d = ImageDraw.Draw(img, "RGBA")
         _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
-        _draw_orb_word(d, W, H, cx, SS, state, ImageFont)
+        _draw_orb_word(d, W, H, cx, SS, state, ImageFont, _hex_rgb(_t["text"]))
         return img.convert("RGB").resize((int(width), int(height)), Image.BILINEAR)
-    img = Image.new("RGB", (W, H), (1, 8, 16))
+    img = Image.new("RGB", (W, H), _hex_rgb(_t["bg"]))
     # --- HUD backdrop: blueprint grid, scanlines, corner brackets
     bgd = ImageDraw.Draw(img, "RGBA")
     step = int(42 * SS)
@@ -236,7 +352,7 @@ def render_orb_frame(width, height, phase=0.0, state="calm"):
 
     _ORB_BASE_CACHE[cache_key] = img.copy()
     _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
-    _draw_orb_word(d, W, H, cx, SS, state, ImageFont)
+    _draw_orb_word(d, W, H, cx, SS, state, ImageFont, _hex_rgb(_t["text"]))
     return img.convert("RGB").resize((int(width), int(height)), Image.BILINEAR)
 
 
@@ -319,7 +435,7 @@ def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
         d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(235, 252, 255, 255))
 
 
-def _draw_orb_word(d, W, H, cx, SS, state, ImageFont):
+def _draw_orb_word(d, W, H, cx, SS, state, ImageFont, colour=(234, 250, 255)):
     word = {"calm": "READY", "listening": "LISTENING",
             "speaking": "SPEAKING", "thinking": "THINKING"}.get(state, "READY")
     font = None
@@ -337,7 +453,7 @@ def _draw_orb_word(d, W, H, cx, SS, state, ImageFont):
     spaced = " ".join(word)
     bbox = d.textbbox((0, 0), spaced, font=font)
     d.text((cx - (bbox[2] - bbox[0]) / 2, H - 52 * SS), spaced,
-           font=font, fill=(234, 250, 255, 255))
+           font=font, fill=colour + (255,))
 
 
 def system_stats():
@@ -407,13 +523,13 @@ def gauge_text(label, value):
     return "%-4s [%s] %3d%%" % (label, bar, round(value))
 
 
-BG = "#010a14"
-PANEL = "#03182b"
-LINE = "#1288c4"
-TEXT = "#eafaff"
-MUTE = "#9fd8f2"
-PURPLE = "#19bfff"  # hologram cyan
-BLUE = "#27c4ff"
+BG = THEMES[DEFAULT_THEME]["bg"]
+PANEL = THEMES[DEFAULT_THEME]["panel"]
+LINE = THEMES[DEFAULT_THEME]["line"]
+TEXT = THEMES[DEFAULT_THEME]["text"]
+MUTE = THEMES[DEFAULT_THEME]["mute"]
+PURPLE = THEMES[DEFAULT_THEME]["accent"]
+BLUE = THEMES[DEFAULT_THEME]["accent2"]
 RED = "#ef4444"
 AMBER = "#f59e0b"
 
@@ -443,6 +559,8 @@ class JarvisWindow:
         self.ram_var = tk.StringVar(value=gauge_text("RAM", None))
         self.disk_var = tk.StringVar(value=gauge_text("DISK", None))
         self._tick = 0
+        set_active_theme(load_saved_theme())
+        self.theme_name = active_theme_name()
         root.title("Jarvis")
         root.configure(bg=BG)
         root.geometry("1320x880")
@@ -466,25 +584,72 @@ class JarvisWindow:
                                (" My Jarvis PC number is " + pc_num + "." if pc_num else ""))
 
     # ------------------------------------------------------------ layout
-    def _button(self, parent, text, command, bg=PANEL, fg=TEXT):
+    def _button(self, parent, text, command, bg=None, fg=None):
         tk = self.tk
-        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg, activebackground="#0a4a73",
-                         activeforeground=TEXT, relief="flat", padx=10, pady=5, cursor="hand2",
+        return tk.Button(parent, text=text, command=command,
+                         bg=bg or self._t("panel"), fg=fg or self._t("text"),
+                         activebackground=self._t("active"),
+                         activeforeground=self._t("text"), relief="flat", padx=10, pady=5, cursor="hand2",
                          font=("Consolas", 10, "bold"), highlightthickness=1,
-                         highlightbackground=LINE, highlightcolor="#7fe3ff", bd=0)
+                         highlightbackground=self._t("line"), highlightcolor=self._t("accent2"), bd=0)
+
+
+    def _t(self, key):
+        return get_theme(self.theme_name)[key]
+
+    def cycle_theme(self):
+        """Theme switcher: Bear Red/Black -> Classic Cyan -> Violet."""
+        old = get_theme(self.theme_name)
+        self.theme_name = next_theme_name(self.theme_name)
+        new = set_active_theme(self.theme_name)
+        save_theme(self.theme_name)
+        # recolour every widget: map each old palette colour to the new one
+        mapping = {}
+        for key in ("bg", "panel", "line", "text", "mute", "accent",
+                    "accent2", "ok", "bright", "deep", "mid", "terminal",
+                    "active", "send", "talk"):
+            mapping[old[key].lower()] = new[key]
+        # extra hard-coded shades used in the layout
+        mapping.update({"#7fe3ff": new["accent2"], "#9fe8c8": new["ok"],
+                        "#ffffff": new["text"], "#fff": new["text"]})
+        def walk(widget):
+            for opt in ("bg", "fg", "activebackground", "activeforeground",
+                        "highlightbackground", "highlightcolor",
+                        "insertbackground", "selectcolor"):
+                try:
+                    cur = str(widget.cget(opt)).lower()
+                except Exception:
+                    continue
+                if cur in mapping:
+                    try:
+                        widget.configure(**{opt: mapping[cur]})
+                    except Exception:
+                        pass
+            for child in widget.winfo_children():
+                walk(child)
+        walk(self.root)
+        try:
+            self.chat.tag_config("me", foreground=new["accent2"])
+            self.chat.tag_config("jarvis", foreground=new["ok"])
+            self.chat.tag_config("body", foreground=new["text"])
+        except Exception:
+            pass
+        self.theme_btn.configure(text="Theme: " + new["label"])
+        self.status_var.set("Theme: " + new["label"])
+        self._append("Jarvis", "Theme changed to " + new["label"] + ".")
 
     def _panel(self, parent, title):
         tk = self.tk
         frame = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
-        tk.Label(frame, text=title, bg=PANEL, fg="#7fe3ff", font=("Consolas", 11, "bold"),
+        tk.Label(frame, text=title, bg=PANEL, fg=self._t("accent2"), font=("Consolas", 11, "bold"),
                  anchor="w").pack(fill="x", padx=10, pady=(8, 2))
         tk.Frame(frame, bg=LINE, height=1).pack(fill="x", padx=10, pady=(0, 6))
         return frame
 
-    def _hud_label(self, parent, text=None, var=None, size=10, fg=TEXT, bold=False, pady=1):
+    def _hud_label(self, parent, text=None, var=None, size=10, fg=None, bold=False, pady=1):
         tk = self.tk
         kw = {"textvariable": var} if var is not None else {"text": text}
-        lbl = tk.Label(parent, bg=PANEL, fg=fg, anchor="w", justify="left",
+        lbl = tk.Label(parent, bg=self._t("panel"), fg=fg or self._t("text"), anchor="w", justify="left",
                        font=("Consolas", size, "bold" if bold else "normal"), **kw)
         lbl.pack(fill="x", padx=10, pady=pady)
         return lbl
@@ -494,17 +659,19 @@ class JarvisWindow:
         # ---- top HUD bar
         header = tk.Frame(self.root, bg=BG, highlightthickness=1, highlightbackground=LINE)
         header.pack(fill="x", padx=10, pady=(10, 6))
-        tk.Label(header, text="J . A . R . V . I . S", bg=BG, fg="#bff1ff",
+        tk.Label(header, text="J . A . R . V . I . S", bg=BG, fg=self._t("bright"),
                  font=("Segoe UI", 26, "bold")).pack(side="left", padx=(14, 6), pady=6)
-        tk.Label(header, text="●", bg=BG, fg="#34e6be", font=("Segoe UI", 14)).pack(side="left")
+        tk.Label(header, text="●", bg=BG, fg=self._t("ok"), font=("Segoe UI", 14)).pack(side="left")
         tk.Label(header, textvariable=self.status_var, bg=BG, fg=MUTE,
                  font=("Consolas", 12, "bold")).pack(side="left", padx=6)
+        self.theme_btn = self._button(header, "Theme: " + get_theme(self.theme_name)["label"], self.cycle_theme)
+        self.theme_btn.pack(side="right", padx=(3, 12), pady=8)
         self.voice_btn = self._button(header, "Voice: On", self.toggle_voice)
         self.voice_btn.pack(side="right", padx=(3, 12), pady=8)
         self._button(header, "Full app", self.open_app).pack(side="right", padx=3, pady=8)
         self._button(header, "Settings", self.open_settings).pack(side="right", padx=3, pady=8)
         self._button(header, "Call phone", self.call_phone_dialog).pack(side="right", padx=3, pady=8)
-        tk.Label(header, textvariable=self.clock_var, bg=BG, fg="#7fe3ff",
+        tk.Label(header, textvariable=self.clock_var, bg=BG, fg=self._t("accent2"),
                  font=("Consolas", 16, "bold")).pack(side="right", padx=14)
         self.call_var = tk.StringVar(value="")
         self.call_banner = tk.Label(self.root, textvariable=self.call_var, bg="#5b1220", fg="#fecdd3",
@@ -523,16 +690,16 @@ class JarvisWindow:
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
         sys_panel = self._panel(left, "// SYSTEM")
         sys_panel.pack(fill="x", pady=(0, 6))
-        self._hud_label(sys_panel, var=self.cpu_var, fg="#bff1ff")
-        self._hud_label(sys_panel, var=self.ram_var, fg="#bff1ff")
-        self._hud_label(sys_panel, var=self.disk_var, fg="#bff1ff")
+        self._hud_label(sys_panel, var=self.cpu_var, fg=self._t("bright"))
+        self._hud_label(sys_panel, var=self.ram_var, fg=self._t("bright"))
+        self._hud_label(sys_panel, var=self.disk_var, fg=self._t("bright"))
         self._hud_label(sys_panel, text="", pady=2)
         sub_panel = self._panel(left, "// SUBSYSTEMS")
         sub_panel.pack(fill="x", pady=(0, 6))
         for name in ("VOICE CORE", "BRAIN", "MEMORY", "LEVEL DESIGNER", "CODING HELP"):
-            self._hud_label(sub_panel, text="●  " + name + "  ONLINE", fg="#9fe8c8", size=9)
+            self._hud_label(sub_panel, text="●  " + name + "  ONLINE", fg=self._t("ok"), size=9)
         self.phone_state_var = tk.StringVar(value="●  PHONE LINK  STARTING")
-        self._hud_label(sub_panel, var=self.phone_state_var, fg="#9fe8c8", size=9)
+        self._hud_label(sub_panel, var=self.phone_state_var, fg=self._t("ok"), size=9)
         self._hud_label(sub_panel, text="", pady=2)
         cmd_panel = self._panel(left, "// QUICK COMMANDS")
         cmd_panel.pack(fill="both", expand=True)
@@ -558,10 +725,10 @@ class JarvisWindow:
         right.grid(row=0, column=2, sticky="nsew", padx=(6, 0))
         ses_panel = self._panel(right, "// SESSION")
         ses_panel.pack(fill="x", pady=(0, 6))
-        self._hud_label(ses_panel, var=self.clock_var, size=22, fg="#ffffff", bold=True, pady=2)
+        self._hud_label(ses_panel, var=self.clock_var, size=22, fg=self._t("text"), bold=True, pady=2)
         self._hud_label(ses_panel, var=self.date_var, size=10, fg=MUTE)
-        self._hud_label(ses_panel, text="STATE", size=9, fg="#7fe3ff", bold=True, pady=(8, 0))
-        self._hud_label(ses_panel, var=self.session_state_var, size=16, fg="#34e6be", bold=True)
+        self._hud_label(ses_panel, text="STATE", size=9, fg=self._t("accent2"), bold=True, pady=(8, 0))
+        self._hud_label(ses_panel, var=self.session_state_var, size=16, fg=self._t("ok"), bold=True)
         self._hud_label(ses_panel, text="Say 'Jarvis' or tap Talk.", size=9, fg=MUTE, pady=(4, 8))
         dir_panel = self._panel(right, "// DIRECTIVES")
         dir_panel.pack(fill="x", pady=(0, 6))
@@ -571,7 +738,7 @@ class JarvisWindow:
                            ("Daily briefing", "daily briefing"),
                            ("What can you do?", "what can you do")):
             if cmd is None:
-                btn = self._button(dir_panel, label, self.talk, bg="#0a4a73")
+                btn = self._button(dir_panel, label, self.talk, bg=self._t("talk"))
             else:
                 btn = self._button(dir_panel, label, lambda c=cmd: self.send(c))
             btn.pack(fill="x", padx=8, pady=2)
@@ -585,26 +752,26 @@ class JarvisWindow:
         # ---- dialogue terminal
         term = tk.Frame(self.root, bg=BG, highlightthickness=1, highlightbackground=LINE)
         term.pack(fill="x", padx=10, pady=(6, 4))
-        tk.Label(term, text="// DIALOGUE TERMINAL", bg=BG, fg="#7fe3ff",
+        tk.Label(term, text="// DIALOGUE TERMINAL", bg=BG, fg=self._t("accent2"),
                  font=("Consolas", 10, "bold"), anchor="w").pack(fill="x", padx=10, pady=(6, 2))
         self.chat = scrolledtext.ScrolledText(
-            term, height=7, bg="#020f1c", fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word",
+            term, height=7, bg=self._t("terminal"), fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word",
             font=("Consolas", 11), padx=10, pady=8, highlightthickness=0)
-        self.chat.tag_config("me", foreground="#7fe3ff", font=("Consolas", 11, "bold"))
-        self.chat.tag_config("jarvis", foreground="#34e6be", font=("Consolas", 11, "bold"))
+        self.chat.tag_config("me", foreground=self._t("accent2"), font=("Consolas", 11, "bold"))
+        self.chat.tag_config("jarvis", foreground=self._t("ok"), font=("Consolas", 11, "bold"))
         self.chat.tag_config("body", foreground=TEXT, font=("Consolas", 11))
         self.chat.configure(state="disabled")
         self.chat.pack(fill="x", padx=8, pady=(0, 8))
         row = tk.Frame(self.root, bg=BG)
         row.pack(fill="x", padx=10, pady=4)
-        tk.Label(row, text=">", bg=BG, fg="#34e6be", font=("Consolas", 16, "bold")).pack(side="left", padx=(4, 6))
-        self.entry = tk.Entry(row, bg="#020f1c", fg=TEXT, insertbackground="#34e6be", relief="flat",
+        tk.Label(row, text=">", bg=BG, fg=self._t("ok"), font=("Consolas", 16, "bold")).pack(side="left", padx=(4, 6))
+        self.entry = tk.Entry(row, bg=self._t("terminal"), fg=TEXT, insertbackground=self._t("ok"), relief="flat",
                               font=("Consolas", 13), highlightthickness=1, highlightbackground=LINE,
-                              highlightcolor="#7fe3ff")
+                              highlightcolor=self._t("accent2"))
         self.entry.pack(side="left", fill="x", expand=True, ipady=8)
         self.entry.bind("<Return>", lambda event: self._send_entry())
-        self._button(row, "SEND", self._send_entry, bg="#0a6aa8", fg="#ffffff").pack(side="left", padx=(8, 0))
-        self._button(row, "🎙 TALK", self.talk, bg="#0a4a73").pack(side="left", padx=(6, 0))
+        self._button(row, "SEND", self._send_entry, bg=self._t("send"), fg=self._t("text")).pack(side="left", padx=(8, 0))
+        self._button(row, "🎙 TALK", self.talk, bg=self._t("talk")).pack(side="left", padx=(6, 0))
         self.hf_var = tk.BooleanVar(value=False)
         tk.Checkbutton(row, text="Always listen", variable=self.hf_var, command=self.toggle_hands_free,
                        bg=BG, fg=MUTE, selectcolor=PANEL, activebackground=BG, activeforeground=TEXT,
@@ -927,7 +1094,7 @@ class JarvisWindow:
 
         row = tk.Frame(win, bg=BG)
         row.pack(fill="x", padx=18, pady=12)
-        self._button(row, "Save", save, bg=PURPLE, fg="#ffffff").pack(side="left")
+        self._button(row, "Save", save, bg=PURPLE, fg=self._t("text")).pack(side="left")
         self._button(row, "Call my phone", lambda: self.call_phone_dialog(win)).pack(side="left", padx=8)
         self._button(row, "Close", win.destroy).pack(side="right")
 
@@ -1015,7 +1182,7 @@ class JarvisWindow:
         c = self.canvas
         W = max(c.winfo_width(), 380)
         H = max(c.winfo_height(), 320)
-        frame = render_orb_frame(W, H, self.phase, self.state)
+        frame = render_orb_frame(W, H, self.phase, self.state, theme=self.theme_name)
         c.delete("all")
         if frame is not None:
             try:
@@ -1030,8 +1197,8 @@ class JarvisWindow:
         import math
         cx, cy = W / 2, (H - 64) / 2
         R = min(W, H - 64) * 0.285
-        for f, col in ((1.6, "#04263d"), (1.3, "#063a5c"), (1.0, "#0a6aa8"),
-                       (0.7, "#27c4ff"), (0.38, "#bff1ff"), (0.2, "#ffffff")):
+        for f, col in ((1.6, self._t("deep")), (1.3, self._t("deep")), (1.0, self._t("mid")),
+                       (0.7, self._t("accent2")), (0.38, self._t("bright")), (0.2, "#ffffff")):
             r = R * f
             c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
         for radius_f, spans, _w in orb_ring_segments(self.phase):
@@ -1039,10 +1206,10 @@ class JarvisWindow:
             for start, end in spans:
                 c.create_arc(cx - rr, cy - rr, cx + rr, cy + rr,
                              start=-start, extent=-(end - start),
-                             style="arc", outline="#56c8ff", width=4)
+                             style="arc", outline=self._t("accent2"), width=4)
         word = {"calm": "READY", "listening": "LISTENING",
                 "speaking": "SPEAKING", "thinking": "THINKING"}.get(self.state, "READY")
-        c.create_text(cx, H - 28, text=word, fill="#eafaff", font=("Segoe UI", 28, "bold"))
+        c.create_text(cx, H - 28, text=word, fill=self._t("text"), font=("Segoe UI", 28, "bold"))
         self.root.after(50, self._animate)
 
 
