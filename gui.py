@@ -98,6 +98,203 @@ def hologram_orbit_ring(spin=0.0, tilt=1.15, radius=1.45, segments=72):
     return ring
 
 
+# ------------------------------------------------- smooth glowing orb (arc-reactor style)
+# Solo asked for the look other Jarvis builds use: not a wireframe globe,
+# but a smooth glowing orb with segmented rings turning around it and a
+# circular voice waveform. Original drawing code, no copied assets.
+ORB_STATE_STYLE = {
+    # state: (core, mid, edge, ring, energy)
+    "calm":      ((235, 252, 255), (64, 196, 255), (4, 52, 96),   (56, 200, 255), 0.30),
+    "listening": ((240, 255, 248), (52, 230, 190), (3, 70, 66),   (64, 240, 200), 0.85),
+    "speaking":  ((245, 253, 255), (80, 205, 255), (6, 58, 120),  (110, 220, 255), 1.00),
+    "thinking":  ((248, 244, 255), (150, 130, 255), (38, 28, 96), (170, 150, 255), 0.60),
+}
+
+
+def orb_waveform_bars(count=72, phase=0.0, energy=0.3):
+    """Circular voice waveform: (angle_radians, height_0_to_1) per bar.
+
+    Layered sines make it move like a voice without needing the mic level;
+    `energy` (how active Jarvis is) controls how tall the bars dance.
+    """
+    import math
+    bars = []
+    for i in range(count):
+        a = math.pi * 2 * i / count
+        v = (0.55 * math.sin(3 * a + phase * 5.0)
+             + 0.30 * math.sin(7 * a - phase * 8.0)
+             + 0.20 * math.sin(13 * a + phase * 13.0)
+             + 0.15 * math.sin(23 * a - phase * 19.0))
+        h = 0.12 + energy * max(0.0, 0.5 + 0.5 * v) ** 1.5
+        bars.append((a, max(0.05, min(1.0, h))))
+    return bars
+
+
+def orb_ring_segments(phase=0.0):
+    """Segmented HUD rings around the orb.
+
+    Returns [(radius_factor, [(start_deg, end_deg), ...], width_factor)]
+    with rings turning in opposite directions at different speeds, the
+    classic arc-reactor dial look.
+    """
+    import math
+    def segs(offset, spans):
+        out = []
+        for start, length in spans:
+            a = (start + offset) % 360
+            out.append((a, a + length))
+        return out
+    d = math.degrees(phase)
+    return [
+        (1.28, segs(d * 22, [(0, 86), (104, 52), (176, 118), (316, 30)]), 0.030),
+        (1.42, segs(-d * 14, [(10, 38), (66, 96), (186, 44), (252, 82)]), 0.018),
+        (1.58, segs(d * 8, [(0, 150), (180, 60), (262, 74)]), 0.012),
+    ]
+
+
+def _lerp(c1, c2, t):
+    return tuple(int(a + (b - a) * t) for a, b in zip(c1, c2))
+
+
+def render_orb_frame(width, height, phase=0.0, state="calm"):
+    """Render one smooth glowing-orb frame as a PIL Image (or None).
+
+    Soft radial-gradient orb with a bright core and glass highlight,
+    swirling energy arcs inside, segmented rings + tick dial around it,
+    and a circular waveform that dances with Jarvis's state. Rendered
+    supersampled with a blurred glow layer, then shrunk, so edges look
+    smooth instead of jagged. Returns None if Pillow is unavailable.
+    """
+    import math
+    try:
+        from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    except Exception:
+        return None
+    core_c, mid_c, edge_c, ring_c, energy = ORB_STATE_STYLE.get(state, ORB_STATE_STYLE["calm"])
+    SS = 1.5  # supersample for smooth edges
+    W, H = int(width * SS), int(height * SS)
+    cx, cy = W / 2, (H - 56 * SS) / 2
+    pulse = 0.5 + 0.5 * math.sin(phase * 6)
+    R = min(W, H - 56 * SS) * 0.30
+    cache_key = (W, H, state)
+    cached = _ORB_BASE_CACHE.get(cache_key)
+    if cached is not None:
+        img = cached.copy()
+        d = ImageDraw.Draw(img, "RGBA")
+        _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
+        _draw_orb_word(d, W, H, cx, SS, state, ImageFont)
+        return img.convert("RGB").resize((int(width), int(height)), Image.BILINEAR)
+    img = Image.new("RGB", (W, H), (1, 10, 20))
+
+    # --- soft glow (drawn small, blurred, scaled up = cheap and smooth)
+    glow = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gcx, gcy, gR = cx / 2, cy / 2, R / 2
+    for f, alpha in ((2.05, 26), (1.7, 40), (1.38, 62), (1.12, 90)):
+        r = gR * f
+        gd.ellipse([gcx - r, gcy - r, gcx + r, gcy + r], fill=ring_c + (alpha,))
+    glow = glow.filter(ImageFilter.GaussianBlur(18)).resize((W, H), Image.BILINEAR)
+    img = Image.alpha_composite(img.convert("RGBA"), glow)
+    d = ImageDraw.Draw(img, "RGBA")
+
+    # --- the orb itself: smooth radial gradient, light from upper-left
+    steps = 90
+    for i in range(steps, 0, -1):
+        t = i / steps  # 1 at rim -> 0 at centre
+        r = R * t
+        if t > 0.45:
+            col = _lerp(mid_c, edge_c, (t - 0.45) / 0.55)
+        else:
+            col = _lerp(core_c, mid_c, t / 0.45)
+        ox = -R * 0.16 * (1 - t)  # centre drifts toward the light
+        oy = -R * 0.20 * (1 - t)
+        d.ellipse([cx + ox - r, cy + oy - r, cx + ox + r, cy + oy + r], fill=col + (255,))
+
+    _ORB_BASE_CACHE[cache_key] = img.copy()
+    _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
+    _draw_orb_word(d, W, H, cx, SS, state, ImageFont)
+    return img.convert("RGB").resize((int(width), int(height)), Image.BILINEAR)
+
+
+_ORB_BASE_CACHE = {}
+
+
+def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
+    """The moving parts: swirl arcs, core pulse, waveform, rings, ticks."""
+    import math
+    # swirling energy arcs inside the orb
+    for k in range(7):
+        rr = R * (0.34 + 0.09 * k)
+        start = math.degrees(phase) * (26 + 7 * k) * (1 if k % 2 else -1) + k * 57
+        d.arc([cx - rr, cy - rr, cx + rr, cy + rr], start, start + 105 + 18 * k,
+              fill=(225, 250, 255, 78), width=max(2, int(3.2 * SS)))
+    # bright core pulse + glass highlight
+    core_r = R * (0.20 + 0.05 * energy * pulse)
+    d.ellipse([cx - core_r, cy - core_r, cx + core_r, cy + core_r], fill=(248, 254, 255, 255))
+    hx, hy, hr = cx - R * 0.40, cy - R * 0.48, R * 0.13
+    d.ellipse([hx - hr, hy - hr * 0.55, hx + hr, hy + hr * 0.55], fill=(255, 255, 255, 62))
+    # circular voice waveform just outside the orb
+    wave_r = R * 1.10
+    for a, h in orb_waveform_bars(72, phase, energy):
+        r2 = wave_r + h * R * 0.38
+        x1, y1 = cx + math.cos(a) * wave_r, cy + math.sin(a) * wave_r
+        x2, y2 = cx + math.cos(a) * r2, cy + math.sin(a) * r2
+        alpha = int(90 + 150 * h)
+        d.line([x1, y1, x2, y2], fill=ring_c + (alpha,), width=max(2, int(4 * SS)))
+        cap = max(1.5, 1.7 * SS)
+        d.ellipse([x2 - cap, y2 - cap, x2 + cap, y2 + cap], fill=(220, 248, 255, alpha))
+    # segmented rings turning around the orb
+    for radius_f, spans, width_f in orb_ring_segments(phase):
+        rr = R * radius_f
+        wdt = max(2, int(R * width_f))
+        for start, end in spans:
+            d.arc([cx - rr, cy - rr, cx + rr, cy + rr], start, end,
+                  fill=ring_c + (235,), width=wdt)
+            for ang in (start, end):
+                a = math.radians(ang)
+                px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr
+                cap = wdt / 2
+                d.ellipse([px - cap, py - cap, px + cap, py + cap], fill=ring_c + (235,))
+    # tick dial + orbiting nodes
+    tick_r = R * 1.50
+    for i in range(72):
+        a = math.pi * 2 * i / 72 + phase * 0.35
+        long_tick = (i % 6 == 0)
+        r1 = tick_r - R * (0.055 if long_tick else 0.028)
+        d.line([cx + math.cos(a) * r1, cy + math.sin(a) * r1,
+                cx + math.cos(a) * tick_r, cy + math.sin(a) * tick_r],
+               fill=ring_c + (200 if long_tick else 110,), width=max(2, int(2 * SS)))
+    for i in range(5):
+        a = phase * (1.1 if i % 2 else -0.8) + i * (math.pi * 2 / 5)
+        rr = R * (1.42 if i % 2 else 1.28)
+        px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr
+        pr = R * 0.028
+        d.ellipse([px - pr * 2.2, py - pr * 2.2, px + pr * 2.2, py + pr * 2.2],
+                  fill=ring_c + (70,))
+        d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(235, 252, 255, 255))
+
+
+def _draw_orb_word(d, W, H, cx, SS, state, ImageFont):
+    word = {"calm": "READY", "listening": "LISTENING",
+            "speaking": "SPEAKING", "thinking": "THINKING"}.get(state, "READY")
+    font = None
+    for name in ("segoeuib.ttf", "DejaVuSans-Bold.ttf", "arialbd.ttf"):
+        try:
+            font = ImageFont.truetype(name, int(30 * SS))
+            break
+        except Exception:
+            continue
+    if font is None:
+        try:
+            font = ImageFont.load_default(size=int(30 * SS))
+        except Exception:
+            font = ImageFont.load_default()
+    spaced = " ".join(word)
+    bbox = d.textbbox((0, 0), spaced, font=font)
+    d.text((cx - (bbox[2] - bbox[0]) / 2, H - 52 * SS), spaced,
+           font=font, fill=(234, 250, 255, 255))
+
+
 BG = "#010a14"
 PANEL = "#04263d"
 LINE = "#0e5a86"
@@ -578,92 +775,43 @@ class JarvisWindow:
 
     # ------------------------------------------------------------ animation
     def _animate(self):
-        """Fully holographic animated ball: a real rotating 3D sphere.
+        """Smooth glowing orb, like the other Jarvis builds.
 
-        Wireframe latitude/longitude lines and glowing particles wrap a
-        full sphere that spins in 3D (far side dim, near side bright),
-        with tilted orbit rings circling it, a bright core, and a scan
-        sweep. It pulses while listening/speaking, spins faster while
-        thinking, and shows one big state word (READY / LISTENING /
-        SPEAKING / THINKING) so it is easy to read at a glance.
+        A soft glass orb with a bright core, segmented rings turning
+        around it, a tick dial, and a circular waveform that dances
+        while Jarvis listens/speaks/thinks. One big state word under it
+        (READY / LISTENING / SPEAKING / THINKING) stays easy to read.
         """
-        import math
         speeds = {"thinking": 0.16, "speaking": 0.11, "listening": 0.09}
         self.phase += speeds.get(self.state, 0.045)
         c = self.canvas
-        c.delete("all")
         W = max(c.winfo_width(), 380)
         H = max(c.winfo_height(), 320)
+        frame = render_orb_frame(W, H, self.phase, self.state)
+        c.delete("all")
+        if frame is not None:
+            try:
+                from PIL import ImageTk
+                self._orb_photo = ImageTk.PhotoImage(frame)
+                c.create_image(0, 0, anchor="nw", image=self._orb_photo)
+                self.root.after(50, self._animate)
+                return
+            except Exception:
+                pass
+        # Fallback if Pillow is missing: simple smooth circles + word.
+        import math
         cx, cy = W / 2, (H - 56) / 2
-        S = max(0.7, min(W, H - 56) / 340.0)  # hologram scale, grows with window
-        pulse = 0.5 + 0.5 * math.sin(self.phase * 6)
-        energy = {"listening": 0.8, "speaking": 1.0, "thinking": 0.55}.get(self.state, 0.3)
-        R = (106 + energy * 9 * pulse) * S  # sphere radius
-        spin = self.phase
-        tilt = 0.42 + 0.10 * math.sin(self.phase * 0.7)  # gentle wobble
-
-        def project(x, y, z, scale=R):
-            persp = 1.0 + 0.16 * z  # near side a little bigger: 3D feel
-            return cx + x * scale * persp, cy + y * scale * persp
-
-        # soft glow halo behind the ball
-        for r, col in ((R * 1.55, "#02182b"), (R * 1.32, "#04263d"), (R * 1.12, "#063a5c")):
+        R = min(W, H - 56) * 0.30
+        for f, col in ((1.6, "#04263d"), (1.3, "#063a5c"), (1.0, "#0a6aa8"),
+                       (0.7, "#27c4ff"), (0.38, "#bff1ff"), (0.2, "#ffffff")):
+            r = R * f
             c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
-        # orbit rings behind the sphere first (far half), front half later
-        rings = [(spin * 1.4, 1.15, 1.42, "#27c4ff", 4), (-spin * 1.1, 1.95, 1.58, "#19bfff", 3),
-                 (spin * 0.8, 0.55, 1.74, "#0e7fb8", 2)]
-        ring_pts = []
-        for rspin, rtilt, rr, col, width in rings:
-            pts = [project(x, y, z) + (z,) for x, y, z in hologram_orbit_ring(rspin, rtilt, rr)]
-            ring_pts.append((pts, col, max(2, int(width * S))))
-            for (x1, y1, z1), (x2, y2, z2) in zip(pts, pts[1:]):
-                if z1 + z2 < 0:
-                    c.create_line(x1, y1, x2, y2, fill=col, width=max(2, int(width * S)))
-        # sphere body: translucent-looking layered disc + rim
-        c.create_oval(cx - R, cy - R, cx + R, cy + R, fill="#04334f", outline="#27c4ff",
-                      width=max(2, int(3 * S)))
-        c.create_oval(cx - R * 0.82, cy - R * 0.82, cx + R * 0.82, cy + R * 0.82,
-                      fill="#064a73", outline="")
-        c.create_oval(cx - R * 0.55, cy - R * 0.55, cx + R * 0.55, cy + R * 0.55,
-                      fill="#0a6aa8", outline="")
-        # wireframe: far side dim teal, near side bright cyan
-        for line in hologram_wireframe(spin, tilt):
-            pts = [project(x, y, z) + (z,) for x, y, z in line]
-            for (x1, y1, z1), (x2, y2, z2) in zip(pts, pts[1:]):
-                near = z1 + z2 >= 0
-                c.create_line(x1, y1, x2, y2,
-                              fill="#7fe3ff" if near else "#0e5a86",
-                              width=max(2, int((2.4 if near else 1.6) * S)))
-        # glowing particles riding the sphere surface
-        for x, y, z in hologram_sphere_points(170, spin * 1.0, tilt):
-            px, py = project(x, y, z)
-            pr = max(1.2, (1.6 + 2.6 * (z + 1) / 2) * S)
-            col = "#eafaff" if z > 0.45 else "#9fe8ff" if z > -0.2 else "#1288bd"
-            c.create_oval(px - pr, py - pr, px + pr, py + pr, fill=col, outline="")
-        # bright core with pulse
-        core = (14 + energy * 8 * pulse) * S
-        c.create_oval(cx - core * 1.9, cy - core * 1.9, cx + core * 1.9, cy + core * 1.9,
-                      fill="#27c4ff", outline="")
-        c.create_oval(cx - core, cy - core, cx + core, cy + core,
-                      fill="#eafaff", outline="#bff1ff", width=max(2, int(3 * S)))
-        # hologram scan sweep travelling down the ball
-        scan_y = cy - R + ((self.phase * 0.55) % 1.0) * 2 * R
-        half = math.sqrt(max(0.0, R * R - (scan_y - cy) ** 2))
-        if half > 4:
-            c.create_line(cx - half, scan_y, cx + half, scan_y, fill="#bff1ff",
-                          width=max(2, int(2.5 * S)))
-        # orbit rings: near half in front of the ball
-        for pts, col, width in ring_pts:
-            for (x1, y1, z1), (x2, y2, z2) in zip(pts, pts[1:]):
-                if z1 + z2 >= 0:
-                    c.create_line(x1, y1, x2, y2, fill=col, width=width)
-        # sparkles orbiting outside the ball
-        for i in range(18):
-            a = self.phase * (1.6 if i % 2 else -1.1) + i * (math.pi * 2 / 18)
-            rr = R * (1.55 + (i % 3) * 0.16)
-            px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.62
-            pr = max(2.0, 3.4 * S)
-            c.create_oval(px - pr, py - pr, px + pr, py + pr, fill="#bff1ff", outline="")
+        for radius_f, spans, _w in orb_ring_segments(self.phase):
+            rr = R * radius_f
+            for start, end in spans:
+                c.create_arc(cx - rr, cy - rr, cx + rr, cy + rr,
+                             start=-start, extent=-(end - start),
+                             style="arc", outline="#56c8ff", width=4)
         word = {"calm": "READY", "listening": "LISTENING",
                 "speaking": "SPEAKING", "thinking": "THINKING"}.get(self.state, "READY")
         c.create_text(cx, H - 28, text=word, fill="#eafaff", font=("Segoe UI", 28, "bold"))
