@@ -30,6 +30,11 @@ COMMANDS = (
         "prefixes": ("on my computer", "control my computer", "drive my computer"),
     },
     {
+        "name": "quick",
+        "does": "Instant answers: time, date, joke, flip a coin, open notepad/calculator/YouTube/Twitch, weather, news, search, reminders, remember.",
+        "phrases": ("what time is it", "tell me a joke", "open notepad", "weather", "news"),
+    },
+    {
         "name": "yes",
         "does": "Say yes when Jarvis asks for approval.",
         "phrases": ("yes", "yeah", "yep", "sure", "do it", "go ahead", "okay", "confirm"),
