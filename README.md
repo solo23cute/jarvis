@@ -16,7 +16,7 @@ python main.py --check
 No GitHub clone? Use the green **Code > Download ZIP** button, unzip it, and run the same commands.
 The repository is public and open source under the MIT License. You can read, change, share and sell it freely.
 
-**Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small.
+**Windows program:** download [Jarvis.exe](https://github.com/solo23cute/jarvis/releases/latest/download/Jarvis.exe) from the latest GitHub Release. It is not stored in the git repo, so the repo stays small. Plain-words step-by-step: [docs/WINDOWS-SETUP.md](docs/WINDOWS-SETUP.md).
 
 **Android app:** download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v5.2/Jarvis.apk) from the latest GitHub Release. It talks, listens, controls your phone, installs game APKs and plays your games. See section 15 and `android/README.md`.
 

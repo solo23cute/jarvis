@@ -7,13 +7,13 @@ import threading
 import time
 import webbrowser
 
-BG = "#07090d"
-PANEL = "#101827"
-LINE = "#24304a"
-TEXT = "#e8eef9"
-MUTE = "#8a97ad"
-PURPLE = "#8b5cf6"
-BLUE = "#3b82f6"
+BG = "#010a14"
+PANEL = "#04263d"
+LINE = "#0e5a86"
+TEXT = "#eafaff"
+MUTE = "#9fd8f2"
+PURPLE = "#19bfff"  # hologram cyan
+BLUE = "#27c4ff"
 RED = "#ef4444"
 AMBER = "#f59e0b"
 
@@ -38,7 +38,7 @@ class JarvisWindow:
         self.status_var = tk.StringVar(value="Ready")
         root.title("Jarvis")
         root.configure(bg=BG)
-        root.geometry("820x700")
+        root.geometry("880x820")
         root.minsize(640, 580)
         self._build(scrolledtext)
         self._animate()
@@ -68,8 +68,8 @@ class JarvisWindow:
         tk = self.tk
         header = tk.Frame(self.root, bg=BG)
         header.pack(fill="x", padx=14, pady=(12, 4))
-        tk.Label(header, text="Jarvis", bg=BG, fg=TEXT, font=("Segoe UI", 20, "bold")).pack(side="left")
-        tk.Label(header, textvariable=self.status_var, bg=BG, fg=MUTE, font=("Segoe UI", 10)).pack(side="left", padx=12)
+        tk.Label(header, text="Jarvis", bg=BG, fg=TEXT, font=("Segoe UI", 30, "bold")).pack(side="left")
+        tk.Label(header, textvariable=self.status_var, bg=BG, fg=MUTE, font=("Segoe UI", 14)).pack(side="left", padx=12)
         self.voice_btn = self._button(header, "Voice: On", self.toggle_voice)
         self.voice_btn.pack(side="right", padx=3)
         self._button(header, "Full app", self.open_app).pack(side="right", padx=3)
@@ -78,11 +78,11 @@ class JarvisWindow:
         self.call_var = tk.StringVar(value="")
         self.call_banner = tk.Label(self.root, textvariable=self.call_var, bg="#5b1220", fg="#fecdd3",
                                     font=("Segoe UI", 10, "bold"), pady=4, wraplength=760)
-        self.canvas = tk.Canvas(self.root, width=260, height=200, bg=BG, highlightthickness=0)
+        self.canvas = tk.Canvas(self.root, width=380, height=320, bg=BG, highlightthickness=0)
         self.canvas.pack(pady=(0, 2))
         self.chat = scrolledtext.ScrolledText(
             self.root, height=14, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word",
-            font=("Segoe UI", 11), padx=10, pady=10)
+            font=("Segoe UI", 13), padx=10, pady=10)
         self.chat.tag_config("me", foreground="#93c5fd", font=("Segoe UI", 11, "bold"))
         self.chat.tag_config("jarvis", foreground="#c4b5fd", font=("Segoe UI", 11, "bold"))
         self.chat.tag_config("body", foreground=TEXT, font=("Segoe UI", 11))
@@ -90,7 +90,7 @@ class JarvisWindow:
         self.chat.pack(fill="both", expand=True, padx=14, pady=4)
         row = tk.Frame(self.root, bg=BG)
         row.pack(fill="x", padx=14, pady=6)
-        self.entry = tk.Entry(row, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 12))
+        self.entry = tk.Entry(row, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 14))
         self.entry.pack(side="left", fill="x", expand=True, ipady=8)
         self.entry.bind("<Return>", lambda event: self._send_entry())
         self._button(row, "Send", self._send_entry, bg=PURPLE, fg="#ffffff").pack(side="left", padx=(8, 0))
@@ -469,37 +469,44 @@ class JarvisWindow:
 
     # ------------------------------------------------------------ animation
     def _animate(self):
+        """Original hologram look: glowing cyan rings around a bright core.
+
+        Pulses faster/bigger while listening or speaking, spins while
+        thinking, and shows one big state word (READY / LISTENING /
+        SPEAKING / THINKING) so it is easy to read at a glance.
+        """
         import math
-        self.phase += 0.28 if self.state == "thinking" else 0.12
+        speeds = {"thinking": 0.30, "speaking": 0.22, "listening": 0.18}
+        self.phase += speeds.get(self.state, 0.08)
         c = self.canvas
         c.delete("all")
-        cx, cy = 130, 100
-        if self.state in ("speaking", "listening"):
-            c1, c2, c3 = RED, PURPLE, BLUE
-        elif self.state == "thinking":
-            c1, c2, c3 = BLUE, PURPLE, AMBER
-        else:
-            c1, c2, c3 = PURPLE, BLUE, RED
-        pulse = 0.5 + 0.5 * math.sin(self.phase)
-        r = 76 + 8 * pulse
-        c.create_oval(cx - r, cy - r * 0.82, cx + r, cy + r * 0.82, fill=c1, outline="")
-        r2 = 58 + 7 * (1 - pulse)
-        c.create_oval(cx - r2, cy - r2 * 0.8, cx + r2, cy + r2 * 0.8, fill=c2, outline="")
-        r3 = 42 + 5 * pulse
-        c.create_oval(cx - r3, cy - r3, cx + r3, cy + r3, fill=c3, outline="")
-        c.create_oval(cx - 34, cy - 34, cx + 34, cy + 34, fill="#141028", outline="#a78bfa", width=3)
-        for i in range(7):
-            if self.state == "speaking":
-                height = 18 + 46 * abs(math.sin(self.phase * 1.7 + i * 0.75))
-            elif self.state == "listening":
-                height = 14 + 34 * abs(math.sin(self.phase * 1.3 + i * 0.6))
-            else:
-                height = 12 + 26 * abs(math.sin(self.phase + i * 0.7))
-            x = cx - 3 * 14 - 6 + i * 14
-            c.create_rectangle(x, cy - height / 2, x + 8, cy + height / 2, fill="#ffffff", outline="")
-        # Outer sound ring
-        ring = 80 + 10 * (0.5 + 0.5 * math.sin(self.phase * 0.7))
-        c.create_oval(cx - ring, cy - ring * 0.72, cx + ring, cy + ring * 0.72, outline=c3, width=2)
+        cx, cy = 190, 142
+        pulse = 0.5 + 0.5 * math.sin(self.phase * 2)
+        energy = {"listening": 0.8, "speaking": 1.0, "thinking": 0.55}.get(self.state, 0.3)
+        grow = energy * (6 + 10 * pulse)
+        # soft glow layers behind the core
+        for r, col in ((86 + grow, "#06324d"), (64 + grow * 0.7, "#0a4d73"), (44 + grow * 0.4, "#1288bd")):
+            c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
+        core = 30 + energy * 8 * pulse
+        c.create_oval(cx - core, cy - core, cx + core, cy + core, fill="#eafaff", outline="#9fe8ff", width=3)
+        # hologram rings: dashed arcs turning at different speeds
+        rings = ((102 + grow, "#27c4ff", 4, (26, 14), self.phase * 28),
+                 (122 + grow * 1.2, "#19bfff", 2, (4, 16), -self.phase * 40),
+                 (140 + grow * 1.3, "#7fe3ff", 5, (70, 30, 12, 30), self.phase * 18))
+        for r, col, width, dash, start in rings:
+            c.create_arc(cx - r, cy - r * 0.92, cx + r, cy + r * 0.92,
+                         start=start % 360, extent=359, style="arc",
+                         outline=col, width=width, dash=dash)
+        # tick marks like a hologram dial
+        for i in range(36):
+            a = (i / 36) * math.pi * 2 + self.phase * 0.15
+            r1, r2 = 152, 168 if i % 3 == 0 else 160
+            c.create_line(cx + math.cos(a) * r1, cy + math.sin(a) * r1 * 0.92,
+                          cx + math.cos(a) * r2, cy + math.sin(a) * r2 * 0.92,
+                          fill="#8ce6ff", width=3)
+        word = {"calm": "READY", "listening": "LISTENING",
+                "speaking": "SPEAKING", "thinking": "THINKING"}.get(self.state, "READY")
+        c.create_text(cx, 302, text=word, fill="#eafaff", font=("Segoe UI", 22, "bold"))
         self.root.after(60, self._animate)
 
 
