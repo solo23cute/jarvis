@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>J.A.R.V.I.S Mobile</title>
+<style>
+:root{--bg:#050000;--panel:#120202;--line:#7a1010;--red:#ff2a2a;--hot:#ff6b5e;--text:#ffe9e6;--muted:#d89a92;--accent:#ff2a2a}
+body.cyan{--bg:#00070a;--panel:#02141c;--line:#0e5a73;--red:#22d3ee;--hot:#a5f3fc;--text:#e6fbff;--muted:#8fc7d4;--accent:#22d3ee}
+body.violet{--bg:#07000f;--panel:#150324;--line:#5b21b6;--red:#a855f7;--hot:#e9d5ff;--text:#f5eaff;--muted:#c4a6e8;--accent:#a855f7}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace}
+body{padding:8px;max-width:980px;margin:auto}
+.top{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px;background:var(--panel)}
+.logo{font-size:22px;letter-spacing:4px;font-weight:800}.dot{color:var(--red)}
+#clock{margin-left:auto;color:var(--hot);font-weight:700}
+button{background:#1a0303;color:var(--text);border:1px solid var(--line);padding:9px 10px;font:inherit;font-size:13px;cursor:pointer;border-radius:3px}
+body.cyan button,body.violet button{background:var(--panel)}
+button:active,button.primary{background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-top:8px}
+.panel{border:1px solid var(--line);background:var(--panel);padding:9px;min-height:0}
+.panel h2{margin:0 0 8px;font-size:13px;color:var(--hot);letter-spacing:1px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.small{font-size:12px;color:var(--muted);line-height:1.55}.big{font-size:26px;font-weight:800}
+#orbWrap{position:relative;text-align:center;background:radial-gradient(circle at 50% 42%,#3d0505 0,#120202 55%,#050000 100%);overflow:hidden}
+body.cyan #orbWrap,body.violet #orbWrap{background:var(--panel)}
+#orb{width:min(88vw,430px);height:min(88vw,430px)}
+#state{font-size:30px;letter-spacing:10px;font-weight:800;margin:2px 0 6px}
+.corner{position:absolute;color:var(--hot);font-size:11px;text-align:left}.tl{top:8px;left:10px}.tr{top:8px;right:10px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}.stack{display:grid;gap:6px}
+#terminal{height:190px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.5}
+#terminal b{color:var(--hot)}
+.inputRow{display:flex;gap:6px;margin-top:8px}
+input,select,textarea{flex:1;min-width:0;background:#0a0101;color:var(--text);border:1px solid var(--line);padding:10px;font:inherit}
+body.cyan input,body.violet input,body.cyan textarea,body.violet textarea{background:var(--bg)}
+textarea{width:100%;min-height:110px}
+.tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tabs button.on{background:var(--accent);color:#fff}
+.view{display:none;margin-top:8px}.view.on{display:block}
+label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.orbCell{grid-column:1/-1;order:-1}.logo{font-size:17px;letter-spacing:2px}#terminal{height:170px}}
+</style></head><body>
+<header class="top"><div class="logo">J.A.R.V.I.S <span class="dot">●</span></div><div id="ready" class="small">Ready</div>
+<div id="clock">--:--:--</div><button id="themeBtn" title="Theme">🐻 Bear</button></header>
+
+<main class="grid">
+ <section class="panel"><h2>// SYSTEM</h2><div class="small" id="sysInfo">Battery …<br>Device …</div>
+  <h2 style="margin-top:14px">// SUBSYSTEMS</h2><div class="small">
+  ● VOICE CORE ONLINE<br>● BRAIN ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span></div></section>
+
+ <section class="panel orbCell" id="orbWrap"><div class="corner tl">VOICE CORE // ONLINE<br>WAVEFORM 72-BAR</div>
+  <div class="corner tr">SYS.CALM</div><canvas id="orb" width="640" height="640"></canvas><div id="state">READY</div>
+  <div class="small">Say “Jarvis” commands, or tap Talk.</div></section>
+
+ <section class="panel"><h2>// SESSION</h2><div class="big" id="clock2">--:--:--</div><div class="small" id="dateLine"></div>
+  <h2 style="margin-top:14px">// DIRECTIVES</h2><div class="stack">
+  <button class="primary" onclick="talk()">🎙 Talk to Jarvis</button>
+  <button onclick="show('levels')">Design a level</button>
+  <button onclick="show('code')">Help me code</button>
+  <button onclick="show('games')">🎮 Autoplay a game</button>
+  <button onclick="run('daily briefing')">Daily briefing</button>
+  <button onclick="run('what can you do')">What can you do?</button></div></section>
+</main>
+
+<section class="panel" style="margin-top:8px"><h2>// QUICK COMMANDS</h2><div class="btns" id="quick"></div></section>
+
+<nav class="tabs" id="tabs"></nav>
+
+<section class="view on" id="view-home"><div class="panel"><h2>// DIALOGUE TERMINAL</h2>
+<div id="terminal"></div>
+<div class="inputRow"><span style="align-self:center">&gt;</span><input id="cmd" placeholder="Type a command… e.g. design a candy level" autocomplete="off">
+<button class="primary" onclick="sendCmd()">SEND</button><button onclick="talk()">🎙 TALK</button></div>
+<label><input type="checkbox" id="voiceOn" checked style="flex:none"> Voice answers &nbsp; <input type="checkbox" id="always" style="flex:none"> Always listen (tap Talk each turn on Android)</label>
+<label>Voice style (original anime-inspired — not a clone of any actor)</label>
+<select id="voiceStyle" onchange="applyVoiceStyle(true)">
+<option value="bear">🐻 Bear Jarvis (default)</option>
+<option value="hero">✨ Bright Hero — upbeat &amp; brave</option>
+<option value="sweet">🌸 Soft &amp; Sweet — gentle &amp; warm</option>
+<option value="rival">⚡ Cool Rival — calm &amp; confident</option>
+<option value="sidekick">🎈 Cheerful Sidekick — bouncy &amp; fun</option>
+<option value="narrator">📖 Calm Narrator — slow &amp; clear</option></select>
+</div></section>
+
+<section class="view" id="view-code"><div class="panel"><h2>// CODING HELP</h2>
+<div class="small">Paste code, then Explain or Fix. Or describe what to write. Jarvis never runs your code.</div>
+<textarea id="codeBox" placeholder="Paste code here, or: a button that counts clicks"></textarea>
+<div class="btns" style="margin-top:6px"><button onclick="codeHelp('explain')">Explain this code</button>
+<button onclick="codeHelp('fix')">Fix this code</button><button onclick="codeHelp('write')">Write code for me</button>
+<button onclick="copyText(document.getElementById('codeOut').textContent)">Copy result</button></div>
+<pre id="codeOut" class="small" style="white-space:pre-wrap"></pre>
+<h2 style="margin-top:14px">// CREATE A GAME BY VOICE</h2>
+<div class="small">Say or type: “create a candy runner game”, “make a space shooter”, “build a bear clicker”.
+Jarvis builds a playable one-file game from a template. Play it here, then copy, share or export the file.</div>
+<label>Describe your game</label><input id="gameDesc" placeholder="e.g. a crystal puffle runner in a candy forest">
+<label>Template</label><select id="gameTemplate">
+<option value="auto">Auto — pick from my description</option><option value="runner">Endless runner</option>
+<option value="shooter">Space shooter</option><option value="clicker">Clicker / tapper</option>
+<option value="catch">Catch the falling treats</option><option value="quiz">Quiz game</option>
+<option value="maze">Maze explorer</option>
+<option value="city3d">Humanized 3D city (Armyverse-style)</option></select>
+<div class="btns" style="margin-top:8px">
+<button onclick="voiceGameDesc()">🎙 Say my game idea</button>
+<button class="primary" onclick="createGame()">🛠 Create game</button>
+<button onclick="playCreatedGame()">▶ Play it here</button>
+<button onclick="exportGame()">⬇ Export game file</button>
+<button onclick="copyText(createdGameHtml)">Copy game code</button>
+<button onclick="shareText(createdGameHtml)">Share game code</button>
+<button class="primary" onclick="installCreatedGame()">📲 Install game</button>
+<button onclick="nativeCall('requestInstallPermission')">Allow installs…</button></div>
+<div class="small">Install asks your permission first, saves the game, and pins it to your home screen
+with its own icon so it opens like an app. Export saves the game file to share or package as an APK.</div>
+<div class="small" id="createdInfo" style="margin-top:6px">No game created yet.</div>
+<iframe id="gameFrame" title="Your created game" style="display:none;width:100%;height:460px;border:1px solid var(--line);background:#000;margin-top:8px"></iframe>
+</div></section>
+
+<section class="view" id="view-levels"><div class="panel"><h2>// LEVEL DESIGNER</h2>
+<label>Game</label><select id="lvlGame"><option>Candy Rush</option><option>Puffle Rush</option><option>Armyverse</option><option>SpriteHollow</option></select>
+<label>Theme</label><select id="lvlTheme"></select>
+<label>Genre / level type</label><select id="lvlGenre"></select>
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="designLevel()">Design level</button>
+<button onclick="copyText(document.getElementById('lvlOut').textContent)">Copy design</button>
+<button onclick="shareText(document.getElementById('lvlOut').textContent)">Share design</button>
+<button onclick="designLevel(true)">Random theme</button></div>
+<pre id="lvlOut" class="small" style="white-space:pre-wrap"></pre></div></section>
+
+<section class="view" id="view-games"><div class="panel"><h2>// GAME AUTOPLAY — SINGLE-PLAYER ONLY</h2>
+<div class="small">Jarvis learns each game as it plays: it reads visible words, remembers which buttons worked,
+and saves a profile per game. Sessions run <b>over 45 seconds, up to 2 hours — you choose</b>.
+A red <b>STOP</b> button stays on screen the whole session. Jarvis will <b>not</b> autoplay online,
+multiplayer, ranked or competitive games, and never taps buy / pay / delete / login buttons.</div>
+<label>Game app name (as it shows on your phone)</label><input id="gameName" placeholder="e.g. Candy Rush">
+<label>Session length</label><select id="gameMins">
+<option value="1">1 minute</option><option value="5">5 minutes</option><option value="15" selected>15 minutes</option>
+<option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option>
+<option value="90">1½ hours</option><option value="120">2 hours</option></select>
+<label>Play style</label><select id="gameStyle"><option value="gentle">Gentle — menus &amp; simple taps</option>
+<option value="active" selected>Active — taps, swipes &amp; exploring</option><option value="learn">Learn first — watch &amp; map buttons, then play</option></select>
+<div class="btns" style="margin-top:8px">
+<button onclick="nativeCall('openAccessibilitySettings')">1. Turn on permission</button>
+<button onclick="checkAutoplay()">2. Check permission</button>
+<button class="primary" onclick="startAutoplay()">▶ Start autoplay</button>
+<button onclick="stopAutoplay()" style="background:#7a1010">■ STOP autoplay</button></div>
+<div class="small" id="gameStatus" style="margin-top:8px">Permission not checked yet.</div>
+<h2 style="margin-top:14px">// LEARNED GAMES</h2><div class="small" id="learned">No games learned yet.</div>
+</div></section>
+
+<section class="view" id="view-store"><div class="panel"><h2>// 🐻 BEAR DEN STORE — EVERYTHING FREE</h2>
+<div class="small">Solo's personal store for your devices. Every game is free.
+Games you create with Jarvis are added here automatically.</div>
+<div class="inputRow"><input id="storeSearch" placeholder="Search games…" oninput="renderStore()"></div>
+<div id="storeList" style="margin-top:8px"></div>
+</div></section>
+
+<section class="view" id="view-memory"><div class="panel"><h2>// MEMORY · TO-DO · NOTES</h2>
+<div class="small" id="memOut"></div>
+<div class="inputRow"><input id="memInput" placeholder="remember … / todo … / note …"><button onclick="memAdd()">ADD</button></div>
+<div class="btns" style="margin-top:6px"><button onclick="run('daily briefing')">Daily briefing</button>
+<button onclick="if(confirm('Clear Jarvis memory on this phone?')){localStorage.removeItem('jarvisMobile');location.reload()}">Reset memory</button></div>
+</div></section>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const store=JSON.parse(localStorage.getItem('jarvisMobile')||'{}');
+store.memory=store.memory||[];store.todos=store.todos||[];store.notes=store.notes||[];store.theme=store.theme||'bear';store.games=store.games||{};
+const save=()=>localStorage.setItem('jarvisMobile',JSON.stringify(store));
+let state='READY';
+function setState(s){state=s;$('state').textContent=s;$('ready').textContent=s.charAt(0)+s.slice(1).toLowerCase();}
+function log(who,text){const t=$('terminal');t.innerHTML+='<b>'+who+':</b> '+text.replace(/</g,'&lt;')+'\n';t.scrollTop=t.scrollHeight;}
+const VOICE_STYLES={bear:[1,1],hero:[1.25,1.08],sweet:[1.4,.92],rival:[.85,.95],sidekick:[1.55,1.18],narrator:[.95,.82]};
+store.voiceStyle=store.voiceStyle||'bear';
+function applyVoiceStyle(preview){store.voiceStyle=$('voiceStyle').value;save();
+ const s=VOICE_STYLES[store.voiceStyle]||VOICE_STYLES.bear;
+ nativeCall('setVoiceStyle',s[0],s[1]);
+ if(preview)say('Hi Solo, this is my new voice style.');}
+function speak(text){if(!$('voiceOn').checked)return;setState('SPEAKING');
+ if(window.JarvisNative&&JarvisNative.speak)JarvisNative.speak(text);
+ else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);
+  const s=VOICE_STYLES[store.voiceStyle]||VOICE_STYLES.bear;u.pitch=s[0];u.rate=s[1];speechSynthesis.speak(u);}
+ setTimeout(()=>setState('READY'),Math.min(6000,900+text.length*45));}
+function say(text){log('Jarvis',text);speak(text);}
+function nativeCall(name,...args){if(window.JarvisNative&&JarvisNative[name])return JarvisNative[name](...args);return null;}
+function copyText(t){if(nativeCall('copy',t)===null&&navigator.clipboard)navigator.clipboard.writeText(t);log('Jarvis','Copied.');}
+function shareText(t){if(nativeCall('share',t)===null&&navigator.share)navigator.share({text:t});}
+
+/* ---------- tabs / quick commands ---------- */
+const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
+$('tabs').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" onclick="show(\''+v[0]+'\')">'+v[1]+'</button>').join('');
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='view-'+v));
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned();}
+const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store'];
+$('quick').innerHTML=QUICK.map(q=>'<button onclick="run(\''+q.toLowerCase()+'\')">'+q+'</button>').join('');
+
+/* ---------- clock / system / orb ---------- */
+function tick(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+ const t=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+ $('clock').textContent=t;$('clock2').textContent=t;
+ $('dateLine').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+setInterval(tick,500);tick();
+function refreshSys(){const b=nativeCall('battery'),d=nativeCall('deviceInfo');
+ $('sysInfo').innerHTML='Battery '+(b||'—')+'<br>'+(d||'Web preview')+'<br>Android 7–16 ready';}
+refreshSys();setInterval(refreshSys,30000);
+const cv=$('orb'),ctx=cv.getContext('2d');let frame=0;
+function drawOrb(){frame++;const c=320,R=250;ctx.clearRect(0,0,640,640);
+ const col=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff2a2a';
+ const speed=state==='SPEAKING'?3:state==='LISTENING'?2.2:state==='THINKING'?2.6:1;
+ ctx.strokeStyle=col;ctx.globalAlpha=.25;
+ for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(c,c,R-i*34,0,7);ctx.stroke();}
+ ctx.globalAlpha=1;
+ for(let ring=0;ring<3;ring++){const r=R-ring*42,dir=ring%2?-1:1,off=frame*.008*speed*dir;
+  for(let i=0;i<24;i++){const a=off+i/24*Math.PI*2,len=(i%3?14:26)*(state==='SPEAKING'?1.5:1);
+   ctx.lineWidth=i%3?5:8;ctx.beginPath();
+   ctx.moveTo(c+Math.cos(a)*r,c+Math.sin(a)*r);ctx.lineTo(c+Math.cos(a)*(r-len),c+Math.sin(a)*(r-len));ctx.stroke();}}
+ for(let i=0;i<72;i++){const a=i/72*Math.PI*2,h=8+Math.abs(Math.sin(frame*.05*speed+i))*(state==='READY'?10:30);
+  ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(c+Math.cos(a)*128,c+Math.sin(a)*128);
+  ctx.lineTo(c+Math.cos(a)*(128+h),c+Math.sin(a)*(128+h));ctx.stroke();}
+ const pulse=86+Math.sin(frame*.06*speed)*7,g=ctx.createRadialGradient(c-25,c-35,8,c,c,pulse+45);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.35,col);g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(c,c,pulse+45,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(c-48,c-58,26,14,-.5,0,7);ctx.fill();
+ requestAnimationFrame(drawOrb);}
+drawOrb();
+
+/* ---------- theme ---------- */
+const THEMES=[['bear','🐻 Bear'],['cyan','Classic Cyan'],['violet','Violet']];
+function applyTheme(){document.body.className=store.theme==='bear'?'':store.theme;
+ $('themeBtn').textContent=(THEMES.find(t=>t[0]===store.theme)||THEMES[0])[1];}
+$('themeBtn').onclick=()=>{const i=THEMES.findIndex(t=>t[0]===store.theme);
+ store.theme=THEMES[(i+1)%THEMES.length][0];save();applyTheme();};
+applyTheme();
+
+/* ---------- voice ---------- */
+let voiceTarget='command';
+function talk(){voiceTarget='command';setState('LISTENING');
+ if(nativeCall('listen')!==null)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}
+ else{setState('READY');say('Voice input needs the Jarvis Android app. You can type instead.');}}
+window.jarvisHeard=function(text){setState('READY');if(!text)return;
+ if(voiceTarget==='gameDesc'){$('gameDesc').value=text;createGame();return;}
+ log('You',text);handle(text);if($('always').checked)setTimeout(talk,2500);};
+function voiceGameDesc(){voiceTarget='gameDesc';setState('LISTENING');show('code');
+ if(nativeCall('listen')!==null)return;talk();voiceTarget='gameDesc';}
+function sendCmd(){const v=$('cmd').value.trim();if(!v)return;$('cmd').value='';log('You',v);handle(v);}
+$('cmd').addEventListener('keydown',e=>{if(e.key==='Enter')sendCmd();});
+function run(q){log('You',q);handle(q);}
+/* ---------- brain / commands ---------- */
+const JOKES=['Why did the bear bring a ladder? To reach the high notes.','Why do programmers prefer dark mode? Because light attracts bugs.','What did the candy say to the puffle? You are a real treat.','Why did the phone go to the doctor? It had a bad case of low battery.'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function openSite(name,url){say('Opening '+name+'.');if(nativeCall('openUrl',url)===null)window.open(url,'_blank');}
+function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
+ const done=m=>{setTimeout(()=>say(m),150);};
+ if(/^(hi|hello|hey)\b/.test(t))return done('Hi Solo. I am Jarvis, red and black like your bears. What shall we build?');
+ if(t.includes('what can you do')||t==='help')return done('I can talk, remember, remind, open apps and sites, help you code, create games by voice, design levels, autoplay single-player games with a stop button, and run your Bear Den Store. Try: create a candy runner game.');
+ if(t.includes('time'))return done('It is '+new Date().toLocaleTimeString()+'.');
+ if(t.includes('date')||t.includes('today'))return done('Today is '+new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
+ if(t.startsWith('voice style')){const key=['hero','sweet','rival','sidekick','narrator','bear'].find(k=>t.includes(k));
+   if(key){$('voiceStyle').value=key;applyVoiceStyle(false);return done('Voice style changed. How do I sound, Solo?');}
+   return done('Voice styles: hero, sweet, rival, sidekick, narrator, or bear.');}
+ if(t.includes('joke'))return done(pick(JOKES));
+ if(t.includes('coin'))return done('Coin flip: '+(Math.random()<.5?'Heads':'Tails')+'.');
+ if(t.includes('dice')||t.includes('roll'))return done('You rolled a '+(1+Math.floor(Math.random()*6))+'.');
+ if(t.includes('battery'))return done('Battery is '+(nativeCall('battery')||'unknown in web preview')+'.');
+ if(t.includes('flashlight')||t.includes('torch'))return done('Flashlight '+(nativeCall('torch')||'needs the Android app')+'.');
+ if(t.includes('vibrate')){nativeCall('vibrate',300);return done('Buzz.');}
+ if(t.includes('weather')){const city=(store.memory.find(m=>/city/i.test(m))||'').split(/is|:|in/i).pop().trim();
+   return openSite('weather','https://wttr.in/'+encodeURIComponent(city||'Houston'));}
+ if(t.includes('news'))return openSite('news','https://news.google.com/search?q=gaming');
+ if(t.includes('youtube'))return openSite('YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(t.replace(/.*youtube/,'').trim()||'ThatLadyBears'));
+ if(t.includes('twitch'))return openSite('Twitch','https://www.twitch.tv/thatladybears');
+ if(t.includes('bear den store')||t==='store'){show('store');return done('Bear Den Store open. Everything free, Solo.');}
+ if(t.includes('design')&&t.includes('level')){show('levels');designLevel();return done('Level designed. It is in the Levels tab.');}
+ if(/create|make|build/.test(t)&&t.includes('game')){show('code');$('gameDesc').value=raw;createGame();return;}
+ if(t.includes('autoplay')||t.includes('play my game')||t.includes('play a game')){show('games');return done('Autoplay is ready. Pick the game and how long, then tap Start. I will not play online or competitive games.');}
+ if(t.startsWith('remember ')){store.memory.push(raw.slice(9));save();return done('Remembered.');}
+ if(t.startsWith('todo ')||t.startsWith('to do ')){store.todos.push(raw.replace(/^to ?do /i,''));save();return done('Added to your to-do list.');}
+ if(t.startsWith('note ')){store.notes.push(raw.slice(5));save();return done('Note saved.');}
+ if(t.includes('briefing'))return done(briefing());
+ let m=t.match(/remind me (?:to )?(.+?) in (\d+) minute/);
+ if(m){nativeCall('remindInMinutes',+m[2],m[1]);return done('Reminder set: '+m[1]+' in '+m[2]+' minutes.');}
+ m=t.match(/alarm (?:at )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+ if(m){let h=+m[1];if(m[3]==='pm'&&h<12)h+=12;if(m[3]==='am'&&h===12)h=0;
+   nativeCall('setAlarm',h,+(m[2]||0),'Jarvis alarm');return done('Opening your clock to set that alarm.');}
+ m=t.match(/^(?:open|launch|play) (.+)$/);
+ if(m){const app=nativeCall('openApp',m[1]);
+   if(app)return done('Opening '+app+'.');
+   return openSite(m[1],'https://www.google.com/search?q='+encodeURIComponent(m[1]));}
+ if(t.startsWith('call ')){nativeCall('dial',t.slice(5));return done('Opening the dialer. You tap call, so nothing dials by accident.');}
+ if(t.startsWith('text ')||t.startsWith('sms ')){nativeCall('smsDraft',raw.replace(/^(text|sms) /i,''));return done('Message draft open. You press send.');}
+ if(t.startsWith('email ')){nativeCall('emailDraft','From Jarvis',raw.slice(6));return done('Email draft open. You press send.');}
+ if(t.includes('settings')){const w=['wifi','bluetooth','sound','battery','display','apps','location'].find(x=>t.includes(x))||'';
+   nativeCall('openSettings',w);return done('Opening '+(w||'phone')+' settings.');}
+ if(t.startsWith('search ')||t.startsWith('google '))return openSite('search','https://www.google.com/search?q='+encodeURIComponent(raw.replace(/^(search|google) /i,'')));
+ if(t.startsWith('maps ')||t.includes('directions to ')){nativeCall('maps',raw.replace(/.*(maps|directions to) /i,''));return done('Opening maps.');}
+ m=t.match(/^(?:calculate|what is) ([\d\s+\-*/().%]+)$/);
+ if(m){try{const v=Function('"use strict";return('+m[1]+')')();return done(m[1].trim()+' = '+v);}catch(e){}}
+ if(t.includes('explain this code')||t.includes('fix this code')){show('code');return done('Paste the code in the Code tab and tap Explain or Fix.');}
+ return done('I heard you. I can do that best with a command like: open YouTube, remind me to stretch in 10 minutes, create a candy runner game, or design a level. For anything else, tap search and I will look it up.');
+}
+function briefing(){const d=new Date();
+ return 'Daily briefing. '+d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})+
+ '. Battery '+(nativeCall('battery')||'unknown')+'. To-do: '+(store.todos.join('; ')||'nothing listed')+
+ '. Remembered: '+(store.memory.slice(-3).join('; ')||'nothing yet')+'. Have a great stream day, Solo.';}
+function renderMemory(){$('memOut').innerHTML='<b>Memory:</b> '+(store.memory.join(' · ')||'—')+
+ '<br><b>To-do:</b> '+(store.todos.join(' · ')||'—')+'<br><b>Notes:</b> '+(store.notes.join(' · ')||'—');}
+function memAdd(){const v=$('memInput').value.trim();if(!v)return;$('memInput').value='';handle(v);renderMemory();}
+
+/* ---------- coding help ---------- */
+function codeHelp(kind){const v=$('codeBox').value.trim();if(!v){$('codeOut').textContent='Type or paste something first.';return;}
+ let out='';
+ if(kind==='write'){out='// Starter for: '+v+'\n// Small, safe, and yours to change.\nfunction main(){\n  console.log("Hello from Jarvis");\n  // TODO: '+v+'\n}\nmain();\n\nTip: say "create a game" and I will build a whole playable game instead.';}
+ else{const lines=v.split('\n');const fns=(v.match(/function\s+(\w+)|def\s+(\w+)|class\s+(\w+)/g)||[]);
+  out=(kind==='explain'?'What this code does, in plain words:\n':'Fix check:\n')+
+  '• '+lines.length+' lines, about '+v.length+' characters.\n'+
+  (fns.length?'• Named parts: '+fns.join(', ')+'\n':'• No named functions found; it runs top to bottom.\n')+
+  (/\b(if|else|switch|match)\b/.test(v)?'• It makes choices with if/else.\n':'')+
+  (/\b(for|while|foreach)\b/.test(v)?'• It repeats work with a loop.\n':'')+
+  (kind==='fix'?fixHints(v):'• Read it top to bottom; each block does one small job.');
+ }
+ $('codeOut').textContent=out;setState('READY');}
+function fixHints(v){let h='';
+ const open=(v.match(/\{/g)||[]).length,close=(v.match(/\}/g)||[]).length;
+ if(open!==close)h+='• Braces do not match: '+open+' open, '+close+' close. Check the last block.\n';
+ if(/console\.log|print\(/.test(v))h+='• Debug prints found; remove them before release.\n';
+ if(/TODO|FIXME/.test(v))h+='• TODO/FIXME notes are still in the code.\n';
+ if(!h)h='• No obvious problems found. If it still fails, copy the exact error message and I will walk through it.\n';
+ return h;}
+/* ---------- level designer ---------- */
+const THEME_LIST=['Candy Crystal','Pizza Party','Snowy Hills','Lantern Festival','Galaxy','Haunted Carnival','Underwater Coral','Lava Volcano','Jungle Waterfall','Neon City','Dinosaur Valley','Myth Temple','Alien Planet','Medieval Castle','Wild West','Future City'];
+$('lvlTheme').innerHTML=THEME_LIST.map(t=>'<option>'+t+'</option>').join('');
+const GENRES={
+ 'Endless Runner':'5 lanes, dodge/collect, speed ramps, near-miss bonus',
+ 'Platformer':'jump arcs, moving platforms, checkpoints, hidden alcoves',
+ 'Puzzle':'one clear rule, teach→twist→combine, no timer pressure first',
+ 'Match / Merge':'board goals, cascades, special pieces, move limit',
+ 'Racing':'curves, shortcuts, drift corners, rival pace cars',
+ 'RPG / Adventure':'town hub, quest giver, choices, loot, mini-boss',
+ 'Open World / Life Sim':'enterable buildings, jobs, people to talk to, day cycle',
+ 'Shooter':'cover points, waves, pickups, safe reload spots',
+ 'Tower Defense':'path bends, tower spots, wave mix, boss wave',
+ 'Strategy':'resources, build choices, scouting, comeback mechanic',
+ 'Horror':'quiet build, light as safety, one scare, escape route',
+ 'Stealth':'sight cones, hiding spots, distraction tools, no-fail first room',
+ 'Sports':'simple controls, crowd moments, comeback meter',
+ 'Rhythm / Music':'beat map, call-and-response, chorus peak',
+ 'Simulation / Tycoon':'earn→upgrade→expand loop, happy customers',
+ 'Farming / Cozy':'plant, water, harvest, decorate, gentle goals',
+ 'Pet / Care':'feed, play, groom, evolve, photo moments',
+ 'Board / Card':'turn order, luck + choice, catch-up card',
+ 'Quiz / Trivia':'easy→hard ladder, lifelines, streak bonus',
+ 'Maze / Exploration':'landmarks, loops not dead-ends, secret room',
+ 'Fighting':'arena hazards, combo teach, fair AI rounds',
+ 'Survival':'gather, craft, shelter before night',
+ 'Creative / Sandbox':'tools first, example build, share prompt',
+ 'Educational':'one skill, instant kind feedback, reward stars',
+ 'Boss Battle':'pattern phases, telegraphed attacks, heal window',
+ 'Time Trial':'ghost line, shortcuts, medal times',
+ 'Collectathon':'main path + optional shiny detours, map hints',
+ 'Story / Visual Novel':'choices that matter, character moments, recap'};
+$('lvlGenre').innerHTML=Object.keys(GENRES).map(g=>'<option>'+g+'</option>').join('');
+function designLevel(random){if(random){$('lvlTheme').value=pick(THEME_LIST);
+  $('lvlGenre').value=pick(Object.keys(GENRES));}
+ const game=$('lvlGame').value,theme=$('lvlTheme').value,genre=$('lvlGenre').value;
+ const beats=['Teach: one easy moment, lots of rewards','Twist: new wrinkle, first shortcut sign','Challenge: tighter timing, always a fair way through','Breather: scenery/story moment, bonus trail','Secret chance: hidden path behind the scenery','Finale: best view, celebration burst'];
+ $('lvlOut').textContent=game+' — '+theme+' · '+genre+' level\nMechanics: '+GENRES[genre]+
+ '\nIn-level design (not a banner): themed track/rooms, scenery, obstacles and collectibles inside the level.\n\n'+
+ beats.map((b,i)=>(i+1)+'. '+b).join('\n')+
+ '\n\nFairness: every challenge leaves a fair way through. Secret route in every design. Works on lower-end phones: few effects, big tap targets.\nExport: copy this design into your game data, or share it.';
+ setState('READY');}
+
+/* ---------- create a game by voice: templates + export + install ---------- */
+let createdGameHtml='',createdGameName='';
+function gameKind(desc,chosen){if(chosen&&chosen!=='auto')return chosen;const d=desc.toLowerCase();
+ if(/shoot|space|alien|rocket/.test(d))return 'shooter';
+ if(/click|tap|idle|bear/.test(d))return 'clicker';
+ if(/catch|fall|treat|fruit/.test(d))return 'catch';
+ if(/quiz|question|trivia/.test(d))return 'quiz';
+ if(/3d|city|armyverse|human|realistic|open world|gta|sims|life/.test(d))return 'city3d';
+ if(/maze|explore|dungeon/.test(d))return 'maze';
+ return 'runner';}
+function titleFrom(desc){const words=desc.replace(/^(create|make|build|a|an|the)\s+/gi,'').trim().split(/\s+/).slice(0,4);
+ return words.map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||'My Jarvis Game';}
+function createGame(){const desc=$('gameDesc').value.trim()||'a candy runner game';
+ const kind=gameKind(desc,$('gameTemplate').value);createdGameName=titleFrom(desc);
+ createdGameHtml=buildGame(kind,createdGameName,desc);
+ $('createdInfo').textContent='Created “'+createdGameName+'” ('+kind+' template). Play it here, install it, or export it. Added to your Bear Den Store.';
+ addCreatedToStore(createdGameName,kind,desc,createdGameHtml);
+ playCreatedGame();say('Your game '+createdGameName+' is ready. Tap to play. It is also in your Bear Den Store, free.');}
+function playCreatedGame(){if(!createdGameHtml){createGame();return;}
+ const f=$('gameFrame');f.style.display='block';f.srcdoc=createdGameHtml;}
+function exportGame(){if(!createdGameHtml){createGame();}
+ const name=createdGameName.replace(/[^\w-]+/g,'-')+'.html';
+ const saved=nativeCall('exportGameFile',name,createdGameHtml);
+ if(saved){$('createdInfo').textContent='Exported to '+saved;return;}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([createdGameHtml],{type:'text/html'}));
+ a.download=name;a.click();$('createdInfo').textContent='Exported '+name;}
+function installCreatedGame(){if(!createdGameHtml){createGame();}
+ if(!confirm('Install “'+createdGameName+'” on this phone?\n\nJarvis will save the game and ask Android to pin it to your home screen with its own icon.'))return;
+ const r=nativeCall('installCreatedGame',createdGameName,createdGameHtml);
+ $('createdInfo').textContent=r?('Install: '+r):'Install needs the Jarvis Android app. Export the game file instead.';
+ if(r)say('Installing '+createdGameName+'. Follow the Android prompt.');}
+function buildGame(kind,title,desc){
+ const head='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title>'+
+ '<style>body{margin:0;background:#120202;color:#ffe9e6;font-family:sans-serif;text-align:center}h1{color:#ff6b5e;font-size:22px}canvas{background:#1d0505;border:2px solid #7a1010;touch-action:none;max-width:96vw}button{background:#ff2a2a;color:#fff;border:0;padding:12px 18px;font-size:16px;border-radius:6px}</style>'+
+ '<h1>'+title+'</h1><p>'+desc.replace(/</g,'&lt;')+' — made with Jarvis, free in the Bear Den.</p>';
+ const bodies={
+ runner:'<canvas id=c width=380 height=300></canvas><p>Tap / Space to jump. Score: <b id=s>0</b></p><script>let y=240,v=0,obs=[],score=0,t=0;const x=c.getContext("2d");function jump(){if(y>=240)v=-13}addEventListener("pointerdown",jump);addEventListener("keydown",e=>{if(e.code==="Space")jump()});setInterval(()=>{t++;v+=.7;y=Math.min(240,y+v);if(t%70===0)obs.push(390);obs=obs.map(o=>o-5).filter(o=>o>-30);score++;s.textContent=score;x.clearRect(0,0,380,300);x.fillStyle="#ff2a2a";x.fillRect(0,268,380,4);x.font="34px serif";x.fillText("🐻",50,y);obs.forEach(o=>x.fillText("🍬",o,262));if(obs.some(o=>o>55&&o<90&&y>215)){score=0;obs=[];alert("Bonk! Try again.")}},30)<\/script>',
+ shooter:'<canvas id=c width=380 height=340></canvas><p>Move with finger/mouse. Tap to shoot. Score: <b id=s>0</b></p><script>let px=190,shots=[],foes=[],score=0,t=0;const x=c.getContext("2d");c.onpointermove=e=>px=e.offsetX;c.onpointerdown=()=>shots.push([px,300]);setInterval(()=>{t++;if(t%45===0)foes.push([20+Math.random()*340,0]);shots=shots.map(a=>[a[0],a[1]-8]).filter(a=>a[1]>0);foes=foes.map(f=>[f[0],f[1]+2.4]).filter(f=>f[1]<350);foes=foes.filter(f=>{const hit=shots.some(a=>Math.abs(a[0]-f[0])<22&&Math.abs(a[1]-f[1])<22);if(hit){score+=10;s.textContent=score}return!hit});x.clearRect(0,0,380,340);x.font="30px serif";x.fillText("🚀",px-15,325);shots.forEach(a=>x.fillText("•",a[0],a[1]));foes.forEach(f=>x.fillText("👾",f[0]-15,f[1]+20))},30)<\/script>',
+ clicker:'<div style="font-size:90px" id=bear>🐻</div><p>Treats: <b id=s>0</b></p><button onclick="n++;s.textContent=n;bear.style.transform=\'scale(1.15)\';setTimeout(()=>bear.style.transform=\'\',120)">Tap for treats</button><p id=m></p><script>let n=0;setInterval(()=>{m.textContent=n>=100?"Bear Den champion!":n>=50?"Halfway to champion!":n>=10?"The cubs are happy!":""},500)<\/script>',
+ catch:'<canvas id=c width=380 height=340></canvas><p>Move the basket. Catch treats, dodge socks. Score: <b id=s>0</b></p><script>let px=170,items=[],score=0,t=0;const x=c.getContext("2d");c.onpointermove=e=>px=e.offsetX-35;setInterval(()=>{t++;if(t%35===0)items.push([Math.random()*350,0,Math.random()<.75?"🍬":"🧦"]);items=items.map(i=>[i[0],i[1]+3.4,i[2]]).filter(i=>{if(i[1]>300&&i[0]>px&&i[0]<px+80){score+=i[2]==="🍬"?10:-15;s.textContent=score;return false}return i[1]<350});x.clearRect(0,0,380,340);x.font="30px serif";x.fillText("🧺",px,335);items.forEach(i=>x.fillText(i[2],i[0],i[1]))},30)<\/script>',
+ quiz:'<p id=q></p><div id=a></div><p>Score: <b id=s>0</b></p><script>const Q=[["What color is the Bear Den?","Red and black",["Blue","Red and black","Green"]],["How many minutes in an hour?","60",["30","60","90"]],["Which game has puffles?","Puffle Rush",["Puffle Rush","Chess","Golf"]]];let i=0,score=0;function show(){if(i>=Q.length){q.textContent="Done! Final score "+score;a.innerHTML="";return}q.textContent=Q[i][0];a.innerHTML=Q[i][2].map(o=>"<button onclick=\\"pick(\'"+o+"\')\\">"+o+"</button> ").join("")}function pick(o){if(o===Q[i][1])score+=10;s.textContent=score;i++;show()}show()<\/script>',
+ maze:'<canvas id=c width=350 height=350></canvas><p>Arrow keys / swipe to reach the honey 🍯</p><script>const M=["##########","#....#...#","#.##.#.#.#","#.#....#.#","#.#.####.#","#.#......#","#.######.#","#......#.#","#.####...#","##########"];let px=1,py=1;const x=c.getContext("2d");function draw(){x.clearRect(0,0,350,350);M.forEach((r,j)=>[...r].forEach((ch,i)=>{x.fillStyle=ch==="#"?"#7a1010":"#1d0505";x.fillRect(i*35,j*35,34,34)}));x.font="26px serif";x.fillText("🍯",8*35,8*35+26);x.fillText("🐻",px*35,py*35+26);if(px===8&&py===8)alert("You found the honey!")}function move(dx,dy){if(M[py+dy][px+dx]!=="#"){px+=dx;py+=dy;draw()}}addEventListener("keydown",e=>{if(e.key==="ArrowUp")move(0,-1);if(e.key==="ArrowDown")move(0,1);if(e.key==="ArrowLeft")move(-1,0);if(e.key==="ArrowRight")move(1,0)});let sx,sy;c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};c.onpointerup=e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1,0);else move(0,dy>0?1:-1)};draw()<\/script>'
+ };
+ bodies.city3d='<canvas id=c width=400 height=340></canvas><p>Drag / arrow keys to walk the city. Walk to a door and tap ENTER. Talk to people!</p><button id=enter>ENTER / TALK</button><p id=msg></p><script>'
+ +'let px=200,py=290,face=1,inside=false;const x=c.getContext("2d");'
+ +'const skins=["#f2c9a0","#c68863","#8d5524","#ffdbac"],hairs=["#111","#5b3a1e","#b91c1c","#f59e0b","#e5e7eb"],tops=["#dc2626","#2563eb","#059669","#7c3aed","#111827"];'
+ +'const people=Array.from({length:7},(_,i)=>({x:40+i*52,y:250+(i%3)*22,s:skins[i%4],h:hairs[i%5],t:tops[i%5],d:i%2?1:-1,name:["Maya","Devon","Rico","Auntie Jo","Sam","Lena","Marcus"][i]}));'
+ +'const shops=[["Bear Den Café","#7f1d1d"],["Candy Store","#9d174d"],["Clinic","#065f46"],["Garage","#1e3a8a"]];'
+ +'function person(p,scale){const s=scale||1;x.fillStyle="rgba(0,0,0,.35)";x.beginPath();x.ellipse(p.x,p.y+34*s,14*s,4*s,0,0,7);x.fill();'
+ +'x.strokeStyle=p.t;x.lineWidth=7*s;x.beginPath();x.moveTo(p.x,p.y+8*s);x.lineTo(p.x-8*s,p.y+24*s);x.moveTo(p.x,p.y+8*s);x.lineTo(p.x+8*s,p.y+24*s);x.stroke();'
+ +'x.fillStyle=p.t;x.fillRect(p.x-9*s,p.y-12*s,18*s,24*s);x.strokeStyle=p.s;x.lineWidth=5*s;x.beginPath();x.moveTo(p.x-9*s,p.y-8*s);x.lineTo(p.x-15*s,p.y+8*s);x.moveTo(p.x+9*s,p.y-8*s);x.lineTo(p.x+15*s,p.y+8*s);x.stroke();'
+ +'x.fillStyle=p.s;x.beginPath();x.arc(p.x,p.y-24*s,11*s,0,7);x.fill();x.fillStyle=p.h;x.beginPath();x.arc(p.x,p.y-29*s,11*s,Math.PI,0);x.fill();x.fillRect(p.x-11*s,p.y-29*s,4*s,16*s);'
+ +'x.fillStyle="#fff";x.beginPath();x.arc(p.x-4*s,p.y-24*s,2.6*s,0,7);x.arc(p.x+4*s,p.y-24*s,2.6*s,0,7);x.fill();x.fillStyle="#111";x.beginPath();x.arc(p.x-4*s,p.y-24*s,1.3*s,0,7);x.arc(p.x+4*s,p.y-24*s,1.3*s,0,7);x.fill();'
+ +'x.strokeStyle="#7c2d12";x.lineWidth=1.6*s;x.beginPath();x.arc(p.x,p.y-18*s,4*s,.15*Math.PI,.85*Math.PI);x.stroke();}'
+ +'function building(bx,w,h,col,name){const g=x.createLinearGradient(bx,190-h,bx+w,190);g.addColorStop(0,col);g.addColorStop(1,"#111");x.fillStyle=g;x.fillRect(bx,190-h,w,h);'
+ +'x.fillStyle="rgba(0,0,0,.45)";x.beginPath();x.moveTo(bx+w,190-h);x.lineTo(bx+w+16,176-h);x.lineTo(bx+w+16,176);x.lineTo(bx+w,190);x.fill();'
+ +'for(let r=0;r<Math.floor(h/26);r++)for(let colI=0;colI<Math.floor(w/22);colI++){x.fillStyle=(r+colI)%3?"#fde68a":"#93c5fd";x.fillRect(bx+8+colI*22,198-h+r*26,13,16)}'
+ +'x.fillStyle="#fff";x.font="bold 10px sans-serif";x.fillText(name,bx+4,186);x.fillStyle="#3b0a0a";x.fillRect(bx+w/2-9,158,18,32);x.fillStyle="#fbbf24";x.fillRect(bx+w/2+4,174,3,3)}'
+ +'function draw(){const sky=x.createLinearGradient(0,0,0,200);sky.addColorStop(0,"#7dd3fc");sky.addColorStop(1,"#fef3c7");x.fillStyle=inside?"#2a1608":sky;x.fillRect(0,0,400,340);'
+ +'if(inside){x.fillStyle="#451a03";x.fillRect(0,240,400,100);x.fillStyle="#fff7ed";x.font="bold 18px sans-serif";x.fillText("Inside — warm lights, people, snacks.",55,70);'
+ +'people.slice(0,3).forEach((p,i)=>person({x:110+i*90,y:210,s:p.s,h:p.h,t:p.t},1.5));person({x:px,y:py,s:"#c68863",h:"#111",t:"#dc2626"},1.4);return}'
+ +'x.fillStyle="#fde047";x.beginPath();x.arc(355,42,22,0,7);x.fill();x.fillStyle="rgba(255,255,255,.9)";[70,190,300].forEach(cx=>{x.beginPath();x.ellipse(cx,42,34,13,0,0,7);x.fill()});'
+ +'shops.forEach((s,i)=>building(8+i*99,86,105+(i%2)*38,s[1],s[0]));'
+ +'x.fillStyle="#9ca3af";x.fillRect(0,190,400,42);x.fillStyle="#374151";x.fillRect(0,232,400,108);'
+ +'x.strokeStyle="#facc15";x.setLineDash([18,14]);x.lineWidth=4;x.beginPath();x.moveTo(0,286);x.lineTo(400,286);x.stroke();x.setLineDash([]);'
+ +'x.font="30px serif";x.fillText("🚗",60+((Date.now()/28)%340),282);x.fillText("🌴",8,232);x.fillText("🌳",372,232);'
+ +'people.forEach(p=>{p.x+=p.d*.45;if(p.x<25||p.x>380)p.d*=-1;person(p,1)});'
+ +'person({x:px,y:py,s:"#c68863",h:"#111",t:"#dc2626"},1.25);'
+ +'x.fillStyle="#fff";x.font="bold 12px sans-serif";x.fillText("Centro · Bear Den →",12,20)}'
+ +'function move(dx,dy){px=Math.max(18,Math.min(382,px+dx));py=Math.max(205,Math.min(322,py+dy));}'
+ +'addEventListener("keydown",e=>{if(e.key==="ArrowLeft")move(-9,0);if(e.key==="ArrowRight")move(9,0);if(e.key==="ArrowUp")move(0,-7);if(e.key==="ArrowDown")move(0,7)});'
+ +'let sx,sy;c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};c.onpointermove=e=>{if(sx==null)return;move((e.clientX-sx)*.25,(e.clientY-sy)*.18);sx=e.clientX;sy=e.clientY};c.onpointerup=()=>sx=null;'
+ +'enter.onclick=()=>{const near=people.find(p=>Math.abs(p.x-px)<42&&Math.abs(p.y-py)<46);'
+ +'if(near&&!inside){msg.textContent=near.name+": Hey Solo! Nice day in the Bear Den.";return}'
+ +'inside=!inside;msg.textContent=inside?"You entered. People are hanging out inside.":"Back outside on the street."};'
+ +'setInterval(draw,50);draw();<\/script>';
+ return head+(bodies[kind]||bodies.runner);
+}
+/* ---------- Bear Den Store (personal, free, auto-adds created games) ---------- */
+const STORE_SEED=[
+ {name:'Puffle Rush',cat:'Runner',desc:'432 levels, crystal puffles, spinning pets.',url:'https://github.com/solo23cute/Puffle-Rush-Game/releases/latest'},
+ {name:'Candy Rush',cat:'Runner',desc:'Crystal gummies, candy crystals, 700+ stages.',url:'https://github.com/solo23cute/Candy-Rush-mobile-game-/releases/latest'},
+ {name:'SpriteHollow',cat:'Pet',desc:'Hatch and raise 380 puffles and 3D pets.',url:'https://github.com/solo23cute/SpriteHollow/releases/latest'},
+ {name:'Armyverse: No Limits',cat:'Open World',desc:'3D city life, jobs, hero or takeover.',url:'https://github.com/solo23cute/omniverse'},
+ {name:'PolyForge 3D',cat:'Creator',desc:'Make 3D models from pictures.',url:'https://github.com/solo23cute/PolyForge-3D/releases/latest'},
+ {name:'Jarvis',cat:'Tools',desc:'Your red/black HUD assistant, desktop + mobile.',url:'https://github.com/solo23cute/jarvis/releases/latest'}];
+store.storeCreated=store.storeCreated||[];
+function addCreatedToStore(name,kind,desc,html){
+ const slug=name.toLowerCase().replace(/[^\w]+/g,'-');
+ const existing=store.storeCreated.find(g=>g.slug===slug);
+ const entry={slug,name,cat:'Created by you · '+kind,desc,html,created:Date.now()};
+ if(existing)Object.assign(existing,entry);else store.storeCreated.unshift(entry);
+ save();}
+function renderStore(){const q=($('storeSearch').value||'').toLowerCase();
+ const mine=store.storeCreated.filter(g=>g.name.toLowerCase().includes(q));
+ const seed=STORE_SEED.filter(g=>(g.name+g.cat).toLowerCase().includes(q));
+ $('storeList').innerHTML=
+  (mine.length?'<h2>// YOUR CREATED GAMES</h2>'+mine.map(g=>
+   '<div class="panel" style="margin-bottom:6px"><b>'+g.name+'</b> <span class="small">'+g.cat+' · FREE</span><div class="small">'+g.desc+'</div>'+
+   '<div class="btns" style="margin-top:6px"><button class="primary" onclick="playStoreGame(\''+g.slug+'\')">▶ Play</button>'+
+   '<button onclick="installStoreGame(\''+g.slug+'\')">📲 Install</button></div></div>').join(''):'')+
+  '<h2>// SOLO\'S GAMES</h2>'+seed.map(g=>
+   '<div class="panel" style="margin-bottom:6px"><b>'+g.name+'</b> <span class="small">'+g.cat+' · FREE</span><div class="small">'+g.desc+'</div>'+
+   '<div class="btns" style="margin-top:6px"><button class="primary" onclick="openSite(\''+g.name+'\',\''+g.url+'\')">⬇ Download FREE</button>'+
+   '<button onclick="autoplayNamed(\''+g.name+'\')">🎮 Autoplay</button></div></div>').join('');}
+function storeGame(slug){return store.storeCreated.find(g=>g.slug===slug);}
+function playStoreGame(slug){const g=storeGame(slug);if(!g)return;
+ createdGameName=g.name;createdGameHtml=g.html;show('code');
+ $('gameDesc').value=g.desc;$('createdInfo').textContent='Playing “'+g.name+'” from your Bear Den Store.';
+ playCreatedGame();}
+function installStoreGame(slug){const g=storeGame(slug);if(!g)return;
+ createdGameName=g.name;createdGameHtml=g.html;installCreatedGame();}
+function autoplayNamed(name){show('games');$('gameName').value=name;
+ $('gameStatus').textContent='Ready to autoplay '+name+'. Choose a length, then Start. Single-player only.';}
+
+/* ---------- game autoplay (accessibility service, learned profiles) ---------- */
+function checkAutoplay(){const r=nativeCall('autoplayStatus');
+ $('gameStatus').textContent=r||'Autoplay needs the Jarvis Android app with its accessibility permission turned on.';
+ $('autoState').textContent=r&&/ready|on/i.test(r)?'READY':'PERMISSION NEEDED';renderLearned();}
+function startAutoplay(){const name=$('gameName').value.trim();
+ if(!name){$('gameStatus').textContent='Type the game name first.';return;}
+ const mins=+$('gameMins').value,style=$('gameStyle').value;
+ if(!confirm('Autoplay “'+name+'” for '+mins+' minutes?\n\nSingle-player/offline only. Jarvis will not play online, multiplayer, ranked or competitive games, and will not tap buy/pay/delete/login. A STOP button stays on screen.'))return;
+ const r=nativeCall('startAutoplay',name,mins,style);
+ $('gameStatus').textContent=r||'Autoplay needs the Jarvis Android app. Turn on the permission first.';
+ if(r)say('Autoplay started for '+name+', '+mins+' minutes. Tap STOP any time.');}
+function stopAutoplay(){const r=nativeCall('stopAutoplay');
+ $('gameStatus').textContent=r||'Autoplay stopped.';say('Autoplay stopped.');}
+window.jarvisAutoplayEvent=function(msg){$('gameStatus').textContent=msg;log('Jarvis',msg);renderLearned();};
+function renderLearned(){const games=store.games||{};const names=Object.keys(games);
+ /* Native service also keeps profiles; this mirrors what the page knows. */
+ $('learned').innerHTML=names.length?names.map(n=>'<b>'+n+'</b> — '+(games[n].notes||'learning…')).join('<br>')
+  :'Profiles appear here as Jarvis learns each game (buttons that worked, menus, safe taps).';}
+
+/* ---------- init ---------- */
+show('home');renderStore();renderLearned();
+$('voiceStyle').value=store.voiceStyle;applyVoiceStyle(false);
+log('Jarvis','Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store.');
+
+</script>
+</body></html>

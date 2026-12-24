@@ -1,0 +1,59 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const html = read('app/src/main/assets/index.html');
+const manifest = read('app/src/main/AndroidManifest.xml');
+const gradle = read('app/build.gradle');
+const service = read('app/src/main/java/com/thatladybear/jarvis/JarvisAutoplayService.java');
+const main = read('app/src/main/java/com/thatladybear/jarvis/MainActivity.java');
+
+test('Android 7-16 range', () => {
+  assert.match(gradle, /minSdk 24/);
+  assert.match(gradle, /targetSdk 35/);
+  assert.match(manifest, /minSdkVersion="24"/);
+});
+test('Bear Red/Black HUD like desktop', () => {
+  for (const s of ['J.A.R.V.I.S', '// SYSTEM', '// SUBSYSTEMS', '// SESSION', '// DIRECTIVES',
+    '// QUICK COMMANDS', '// DIALOGUE TERMINAL', 'WAVEFORM 72-BAR', 'Bear'])
+    assert.ok(html.includes(s), s);
+});
+test('voice, coding, levels, store, autoplay UI', () => {
+  for (const s of ['Talk to Jarvis', 'CODING HELP', 'LEVEL DESIGNER', 'BEAR DEN STORE',
+    'GAME AUTOPLAY', 'CREATE A GAME BY VOICE', 'Install game', 'Export game file'])
+    assert.ok(html.includes(s), s);
+});
+test('all-genre level creation', () => {
+  for (const g of ['Endless Runner', 'Platformer', 'Puzzle', 'Racing', 'RPG / Adventure',
+    'Horror', 'Rhythm / Music', 'Boss Battle', 'Story / Visual Novel'])
+    assert.ok(html.includes(g), g);
+});
+test('game templates incl humanized 3D city', () => {
+  for (const s of ['runner', 'shooter', 'clicker', 'catch', 'quiz', 'maze', 'city3d', 'Bear Den Café'])
+    assert.ok(html.includes(s), s);
+});
+test('created games auto-add to Bear Den Store', () => {
+  assert.match(html, /addCreatedToStore/);
+  assert.match(html, /storeCreated/);
+});
+test('autoplay: permission, stop, session cap, no online cheating', () => {
+  assert.match(manifest, /JarvisAutoplayService/);
+  assert.match(manifest, /BIND_ACCESSIBILITY_SERVICE/);
+  assert.match(service, /STOP/);
+  assert.match(service, /Math\.min\(minutes, 120\)/);
+  assert.match(service, /multiplayer/);
+  assert.match(service, /BLOCKED_WORDS/);
+  assert.match(main, /openAccessibilitySettings/);
+  assert.match(html, /value="120"/);
+});
+test('install with permission prompt', () => {
+  assert.match(main, /requestPinShortcut/);
+  assert.match(main, /canRequestPackageInstalls/);
+  assert.match(html, /Install “/);
+});
+test('no secrets in mobile sources', () => {
+  for (const src of [html, manifest, service, main])
+    assert.ok(!/(api[_-]?key|password\s*=|BEGIN .*PRIVATE KEY)/i.test(src));
+});

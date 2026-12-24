@@ -1,0 +1,251 @@
+package com.thatladybear.jarvis;
+
+import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Jarvis game autoplay for SINGLE-PLAYER / offline games only.
+ * - Runs only after the user turns this service on in Android Accessibility settings
+ *   and starts a session in Jarvis with a chosen length (1 minute to 2 hours).
+ * - Learns each game: visible words, buttons that changed the screen, safe tap spots.
+ *   Profiles persist per package in SharedPreferences.
+ * - A red STOP button overlays the game for the whole session.
+ * - Refuses online / multiplayer / ranked / competitive play (no cheating), and never
+ *   taps buy / pay / delete / login / password controls.
+ */
+public class JarvisAutoplayService extends AccessibilityService {
+    static JarvisAutoplayService instance;
+
+    private static final Set<String> BLOCKED_WORDS = new HashSet<>(Arrays.asList(
+            "buy", "pay", "purchase", "checkout", "delete", "login", "log in", "sign in",
+            "password", "subscribe", "premium", "gem pack", "coin pack", "uninstall"));
+    private static final Set<String> ONLINE_WORDS = new HashSet<>(Arrays.asList(
+            "multiplayer", "ranked", "leaderboard match", "pvp", "battle royale",
+            "play online", "online match", "versus players", "competitive"));
+    private static final String[] GOOD_WORDS = {
+            "play", "start", "next", "continue", "level", "go", "tap to", "collect",
+            "claim free", "ok", "yes", "retry", "again", "resume", "begin"};
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Random random = new Random();
+    private WindowManager wm;
+    private Button stopButton;
+    private boolean running = false;
+    private long endAt = 0;
+    private String style = "active";
+    private String currentPackage = "";
+    private String lastScreenWords = "";
+    private int taps = 0, learnedButtons = 0;
+    private final List<String> sessionNotes = new ArrayList<>();
+
+    @Override public void onServiceConnected() { instance = this; wm = (WindowManager) getSystemService(WINDOW_SERVICE); }
+    @Override public void onInterrupt() { stopSession("Autoplay interrupted."); }
+    @Override public boolean onUnbind(Intent intent) { stopSession("Autoplay permission turned off."); instance = null; return super.onUnbind(intent); }
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event != null && event.getPackageName() != null)
+            currentPackage = event.getPackageName().toString();
+    }
+
+    static boolean isReady() { return instance != null; }
+    static String status() {
+        if (instance == null) return "Permission needed: tap “Turn on permission”, then turn on Jarvis Autoplay in Accessibility settings.";
+        return instance.running ? "Autoplay running. Tap STOP on screen to end it."
+                : "Permission on. Autoplay ready — pick a game and a length, then Start.";
+    }
+
+    /** Called from MainActivity after the user confirms in Jarvis. */
+    String startSession(String gameName, int minutes, String playStyle) {
+        if (running) return "Autoplay is already running. Tap STOP first.";
+        minutes = Math.max(1, Math.min(minutes, 120));
+        style = playStyle == null ? "active" : playStyle;
+        running = true; taps = 0; learnedButtons = 0; sessionNotes.clear();
+        endAt = System.currentTimeMillis() + minutes * 60000L;
+        showStopButton();
+        handler.postDelayed(this::step, 2500);
+        handler.postDelayed(() -> { if (running) stopSession("Autoplay finished (" + minutes + " minutes). Learned " + learnedButtons + " buttons, " + taps + " taps."); },
+                minutes * 60000L);
+        return "Autoplay started for " + gameName + " (" + minutes + " min, " + style + "). STOP button is on screen.";
+    }
+
+    void stopSession(String message) {
+        if (!running && stopButton == null) return;
+        running = false;
+        handler.removeCallbacksAndMessages(null);
+        hideStopButton();
+        saveProfile(message);
+        notifyJarvis(message);
+    }
+
+    private void step() {
+        if (!running) return;
+        if (System.currentTimeMillis() >= endAt) { stopSession("Autoplay session complete."); return; }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+        String words = collect(root, nodes).toLowerCase(Locale.ROOT);
+
+        for (String bad : ONLINE_WORDS) {
+            if (words.contains(bad)) {
+                stopSession("Stopped: this looks like online/competitive play (“" + bad + "”). Jarvis only autoplays single-player games — no cheating.");
+                return;
+            }
+        }
+        boolean changed = !words.equals(lastScreenWords);
+        if (changed && !lastScreenWords.isEmpty()) learnedButtons++;
+        lastScreenWords = words;
+        if (!currentPackage.isEmpty()) sessionNotes.add(currentPackage);
+
+        AccessibilityNodeInfo target = chooseTarget(nodes);
+        if (target != null) {
+            android.graphics.Rect r = new android.graphics.Rect();
+            target.getBoundsInScreen(r);
+            tap(r.centerX(), r.centerY());
+            CharSequence label = target.getText() != null ? target.getText() : target.getContentDescription();
+            if (label != null) rememberButton(label.toString());
+        } else if (!"gentle".equals(style)) {
+            // Explore: tap / swipe in the play area, away from edges and the STOP button.
+            int w = getResources().getDisplayMetrics().widthPixels;
+            int h = getResources().getDisplayMetrics().heightPixels;
+            if (random.nextInt(3) == 0) swipe(w / 2, (int) (h * 0.7), w / 2 + (random.nextBoolean() ? 220 : -220), (int) (h * 0.55));
+            else tap((int) (w * (0.25 + random.nextFloat() * 0.5)), (int) (h * (0.35 + random.nextFloat() * 0.4)));
+        }
+        long delay = "learn".equals(style) ? 3500 : 1600 + random.nextInt(1400);
+        handler.postDelayed(this::step, delay);
+    }
+
+    private String collect(AccessibilityNodeInfo node, List<AccessibilityNodeInfo> out) {
+        if (node == null) return "";
+        StringBuilder sb = new StringBuilder();
+        CharSequence text = node.getText();
+        CharSequence desc = node.getContentDescription();
+        if (text != null) sb.append(text).append(' ');
+        if (desc != null) sb.append(desc).append(' ');
+        if (node.isClickable() && node.isEnabled()) out.add(node);
+        for (int i = 0; i < node.getChildCount(); i++) sb.append(collect(node.getChild(i), out));
+        return sb.toString();
+    }
+
+    private AccessibilityNodeInfo chooseTarget(List<AccessibilityNodeInfo> nodes) {
+        AccessibilityNodeInfo best = null; int bestScore = -1;
+        Set<String> known = knownButtons();
+        for (AccessibilityNodeInfo n : nodes) {
+            CharSequence cs = n.getText() != null ? n.getText() : n.getContentDescription();
+            if (cs == null) continue;
+            String label = cs.toString().toLowerCase(Locale.ROOT).trim();
+            if (label.isEmpty()) continue;
+            boolean blocked = false;
+            for (String b : BLOCKED_WORDS) if (label.contains(b)) { blocked = true; break; }
+            if (blocked) continue;
+            int score = 0;
+            for (String g : GOOD_WORDS) if (label.contains(g)) score += 3;
+            if (known.contains(label)) score += 2; // learned: this button worked before
+            if (score > bestScore) { bestScore = score; best = n; }
+        }
+        return bestScore > 0 ? best : null;
+    }
+
+    private void tap(int x, int y) {
+        taps++;
+        Path p = new Path(); p.moveTo(x, y);
+        GestureDescription g = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 90)).build();
+        dispatchGesture(g, null, null);
+    }
+    private void swipe(int x1, int y1, int x2, int y2) {
+        taps++;
+        Path p = new Path(); p.moveTo(x1, y1); p.lineTo(x2, y2);
+        GestureDescription g = new GestureDescription.Builder()
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 260)).build();
+        dispatchGesture(g, null, null);
+    }
+
+    /* ----- learning profiles (per game package) ----- */
+    private SharedPreferences prefs() { return getSharedPreferences("jarvis_autoplay", Context.MODE_PRIVATE); }
+    private String profileKey() { return "profile_" + (currentPackage.isEmpty() ? "unknown" : currentPackage); }
+    private Set<String> knownButtons() {
+        Set<String> set = new HashSet<>();
+        try {
+            JSONObject o = new JSONObject(prefs().getString(profileKey(), "{}"));
+            JSONArray a = o.optJSONArray("buttons");
+            if (a != null) for (int i = 0; i < a.length(); i++) set.add(a.optString(i));
+        } catch (Exception ignored) { }
+        return set;
+    }
+    private void rememberButton(String label) {
+        try {
+            JSONObject o = new JSONObject(prefs().getString(profileKey(), "{}"));
+            JSONArray a = o.optJSONArray("buttons");
+            if (a == null) a = new JSONArray();
+            String clean = label.toLowerCase(Locale.ROOT).trim();
+            boolean exists = false;
+            for (int i = 0; i < a.length(); i++) if (clean.equals(a.optString(i))) exists = true;
+            if (!exists && a.length() < 60) a.put(clean);
+            o.put("buttons", a);
+            prefs().edit().putString(profileKey(), o.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+    private void saveProfile(String message) {
+        try {
+            JSONObject o = new JSONObject(prefs().getString(profileKey(), "{}"));
+            o.put("sessions", o.optInt("sessions") + 1);
+            o.put("totalTaps", o.optInt("totalTaps") + taps);
+            o.put("lastNote", message);
+            prefs().edit().putString(profileKey(), o.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+    private void notifyJarvis(String message) {
+        Intent i = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("autoplay_event", message);
+        try { startActivity(i); } catch (Exception ignored) { }
+    }
+
+    /* ----- always-visible STOP control ----- */
+    private void showStopButton() {
+        if (stopButton != null || wm == null) return;
+        stopButton = new Button(this);
+        stopButton.setText("■ STOP");
+        stopButton.setTextColor(Color.WHITE);
+        stopButton.setBackgroundColor(0xFFB00000);
+        stopButton.setOnClickListener(v -> stopSession("Autoplay stopped by you. Learned " + learnedButtons + " buttons, " + taps + " taps."));
+        int type = Build.VERSION.SDK_INT >= 26
+                ? WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.END;
+        lp.x = 16; lp.y = 90;
+        try { wm.addView(stopButton, lp); } catch (Exception ignored) { stopButton = null; }
+    }
+    private void hideStopButton() {
+        if (stopButton != null && wm != null) {
+            try { wm.removeView(stopButton); } catch (Exception ignored) { }
+            stopButton = null;
+        }
+    }
+}

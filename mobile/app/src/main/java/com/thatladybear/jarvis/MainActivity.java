@@ -1,0 +1,325 @@
+package com.thatladybear.jarvis;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.hardware.camera2.CameraManager;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Vibrator;
+import android.provider.AlarmClock;
+import android.provider.Settings;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.view.KeyEvent;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Jarvis Mobile: Bear Red/Black HUD (bundled asset) + native phone bridge. No dependencies. */
+public class MainActivity extends Activity {
+    private WebView web;
+    private TextToSpeech tts;
+    private boolean torchOn = false;
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF050000);
+        web = new WebView(this);
+        web.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.setBackgroundColor(0xFF050000);
+        root.addView(web);
+        setContentView(root);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "JarvisNative");
+
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault());
+        });
+        askPermissions();
+        String gameFile = getIntent() == null ? null : getIntent().getStringExtra("game_file");
+        if (gameFile != null && new java.io.File(gameFile).exists()) {
+            web.loadUrl("file://" + gameFile);
+        } else {
+            web.loadUrl("file:///android_asset/index.html");
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent == null) return;
+        String gameFile = intent.getStringExtra("game_file");
+        if (gameFile != null && new java.io.File(gameFile).exists()) {
+            web.loadUrl("file://" + gameFile);
+            return;
+        }
+        String event = intent.getStringExtra("autoplay_event");
+        if (event != null) js("window.jarvisAutoplayEvent&&jarvisAutoplayEvent(" + q(event) + ")");
+    }
+
+    private void askPermissions() {
+        List<String> need = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            need.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 7);
+    }
+
+    private void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
+    private static String q(String v) { return "'" + v.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ") + "'"; }
+
+    public class Bridge {
+        @JavascriptInterface public void speak(String text) {
+            if (tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
+        }
+        @JavascriptInterface public void stopSpeaking() { if (tts != null) tts.stop(); }
+        /** Original voice-style presets via pitch/rate only — no actor voice cloning. */
+        @JavascriptInterface public void setVoiceStyle(float pitch, float rate) {
+            if (tts == null) return;
+            tts.setPitch(Math.max(0.5f, Math.min(pitch, 2.0f)));
+            tts.setSpeechRate(Math.max(0.5f, Math.min(rate, 1.6f)));
+        }
+
+        @JavascriptInterface public void listen() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Talk to Jarvis");
+                try { startActivityForResult(i, 42); }
+                catch (Exception e) { js("window.jarvisHeard&&jarvisHeard('')"); toast("No speech recognizer on this device"); }
+            });
+        }
+
+        @JavascriptInterface public void openUrl(String url) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+            catch (Exception e) { toast("Could not open that link"); }
+        }
+
+        @JavascriptInterface public String openApp(String name) {
+            String wanted = name.toLowerCase(Locale.ROOT).trim();
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo info : getPackageManager().queryIntentActivities(main, 0)) {
+                String label = String.valueOf(info.loadLabel(getPackageManager()));
+                if (label.toLowerCase(Locale.ROOT).contains(wanted)) {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
+                    if (launch != null) { startActivity(launch); return label; }
+                }
+            }
+            return "";
+        }
+
+        @JavascriptInterface public void dial(String number) {
+            try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)))); }
+            catch (Exception e) { toast("Could not open the dialer"); }
+        }
+        @JavascriptInterface public void smsDraft(String body) {
+            Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"));
+            i.putExtra("sms_body", body);
+            try { startActivity(i); } catch (Exception e) { toast("No messaging app found"); }
+        }
+        @JavascriptInterface public void emailDraft(String subject, String body) {
+            Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"));
+            i.putExtra(Intent.EXTRA_SUBJECT, subject);
+            i.putExtra(Intent.EXTRA_TEXT, body);
+            try { startActivity(i); } catch (Exception e) { toast("No email app found"); }
+        }
+        @JavascriptInterface public void maps(String query) {
+            openUrl("https://www.google.com/maps/search/" + Uri.encode(query));
+        }
+        @JavascriptInterface public void share(String text) {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(i, "Share with"));
+        }
+        @JavascriptInterface public void copy(String text) {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Jarvis", text));
+            toast("Copied");
+        }
+        @JavascriptInterface public void setAlarm(int hour, int minute, String label) {
+            Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(AlarmClock.EXTRA_HOUR, hour)
+                    .putExtra(AlarmClock.EXTRA_MINUTES, minute)
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+                    .putExtra(AlarmClock.EXTRA_SKIP_UI, false);
+            try { startActivity(i); } catch (Exception e) { toast("No clock app found"); }
+        }
+        @JavascriptInterface public void remindInMinutes(int minutes, String label) {
+            long when = System.currentTimeMillis() + Math.max(1, minutes) * 60000L;
+            Intent i = new Intent(MainActivity.this, ReminderReceiver.class).putExtra("label", label);
+            PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this,
+                    (int) (when % Integer.MAX_VALUE), i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+            ensureChannel();
+        }
+        @JavascriptInterface public String battery() {
+            BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+            int level = bm == null ? -1 : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            return level < 0 ? "unknown" : level + "%";
+        }
+        @JavascriptInterface public String deviceInfo() {
+            return Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+                    + " (API " + Build.VERSION.SDK_INT + ")";
+        }
+        @JavascriptInterface public String torch() {
+            try {
+                CameraManager cm = (CameraManager) getSystemService(CAMERA_SERVICE);
+                String id = cm.getCameraIdList()[0];
+                torchOn = !torchOn;
+                cm.setTorchMode(id, torchOn);
+                return torchOn ? "on" : "off";
+            } catch (Exception e) { return "unavailable"; }
+        }
+        @JavascriptInterface public void vibrate(int ms) {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v != null) v.vibrate(Math.max(10, Math.min(ms, 2000)));
+        }
+        @JavascriptInterface public void openSettings(String which) {
+            String action;
+            switch (which == null ? "" : which.toLowerCase(Locale.ROOT)) {
+                case "wifi": action = Settings.ACTION_WIFI_SETTINGS; break;
+                case "bluetooth": action = Settings.ACTION_BLUETOOTH_SETTINGS; break;
+                case "sound": action = Settings.ACTION_SOUND_SETTINGS; break;
+                case "battery": action = Settings.ACTION_BATTERY_SAVER_SETTINGS; break;
+                case "display": action = Settings.ACTION_DISPLAY_SETTINGS; break;
+                case "apps": action = Settings.ACTION_APPLICATION_SETTINGS; break;
+                case "location": action = Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
+                default: action = Settings.ACTION_SETTINGS;
+            }
+            try { startActivity(new Intent(action)); } catch (Exception e) { toast("Could not open Settings"); }
+        }
+        /* ----- game autoplay (accessibility service, user permission) ----- */
+        @JavascriptInterface public void openAccessibilitySettings() {
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch (Exception e) { toast("Could not open Accessibility settings"); }
+            toast("Turn on Jarvis Autoplay, then come back");
+        }
+        @JavascriptInterface public String autoplayStatus() { return JarvisAutoplayService.status(); }
+        @JavascriptInterface public String startAutoplay(String gameName, int minutes, String style) {
+            if (!JarvisAutoplayService.isReady())
+                return "Permission needed first: tap “Turn on permission” and turn on Jarvis Autoplay.";
+            String opened = openApp(gameName);
+            String result = JarvisAutoplayService.instance.startSession(gameName, minutes, style);
+            return (opened.isEmpty() ? "Open the game yourself, then Jarvis will play. " : "Opening " + opened + ". ") + result;
+        }
+        @JavascriptInterface public String stopAutoplay() {
+            if (JarvisAutoplayService.instance != null)
+                JarvisAutoplayService.instance.stopSession("Autoplay stopped.");
+            return "Autoplay stopped.";
+        }
+
+        /* ----- created games: export + install with permission prompt ----- */
+        @JavascriptInterface public String exportGameFile(String fileName, String html) {
+            try {
+                java.io.File dir = new java.io.File(getExternalFilesDir(null), "JarvisGames");
+                if (!dir.exists()) dir.mkdirs();
+                java.io.File f = new java.io.File(dir, fileName.replaceAll("[^A-Za-z0-9._-]", "-"));
+                java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                out.write(html.getBytes("UTF-8")); out.close();
+                return f.getAbsolutePath();
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void requestInstallPermission() {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                try { startActivity(i); } catch (Exception e) { toast("Could not open install settings"); }
+            } else toast("Installs already allowed for Jarvis");
+        }
+        @JavascriptInterface public String installCreatedGame(String name, String html) {
+            try {
+                String slug = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+                java.io.File dir = new java.io.File(getFilesDir(), "games");
+                if (!dir.exists()) dir.mkdirs();
+                java.io.File f = new java.io.File(dir, slug + ".html");
+                java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                out.write(html.getBytes("UTF-8")); out.close();
+
+                Intent open = new Intent(MainActivity.this, MainActivity.class)
+                        .setAction(Intent.ACTION_VIEW)
+                        .putExtra("game_file", f.getAbsolutePath())
+                        .putExtra("game_name", name);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    android.content.pm.ShortcutManager sm =
+                            (android.content.pm.ShortcutManager) getSystemService(SHORTCUT_SERVICE);
+                    if (sm != null && sm.isRequestPinShortcutSupported()) {
+                        android.content.pm.ShortcutInfo info =
+                                new android.content.pm.ShortcutInfo.Builder(MainActivity.this, "game-" + slug)
+                                        .setShortLabel(name)
+                                        .setLongLabel(name + " — Bear Den game")
+                                        .setIcon(android.graphics.drawable.Icon.createWithResource(
+                                                MainActivity.this, android.R.drawable.sym_def_app_icon))
+                                        .setIntent(open)
+                                        .build();
+                        sm.requestPinShortcut(info, null);
+                        return "Saved. Android is asking to pin “" + name + "” to your home screen — tap Add.";
+                    }
+                }
+                return "Saved inside Jarvis. Open it any time from your Bear Den Store.";
+            } catch (Exception e) { return "Install failed: " + e.getMessage(); }
+        }
+    }
+
+    private void ensureChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.createNotificationChannel(new NotificationChannel(
+                    "jarvis", "Jarvis reminders", NotificationManager.IMPORTANCE_HIGH));
+        }
+    }
+    private void toast(String msg) { runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()); }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 42) {
+            String heard = "";
+            if (result == RESULT_OK && data != null) {
+                ArrayList<String> list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (list != null && !list.isEmpty()) heard = list.get(0);
+            }
+            js("window.jarvisHeard&&jarvisHeard(" + q(heard) + ")");
+        }
+    }
+
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && web != null && web.canGoBack()) { web.goBack(); return true; }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override protected void onDestroy() {
+        if (tts != null) { tts.stop(); tts.shutdown(); }
+        super.onDestroy();
+    }
+}
