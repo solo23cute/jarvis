@@ -338,6 +338,65 @@ public class MainActivity extends Activity {
                     + missed + " missed. Talk time about " + (talkSeconds / 60) + " minutes. Recent: " + recent;
         }
 
+        /* ----- tablet-to-computer link: same WiFi only, pairing code ----- */
+        /** POST/GET to Jarvis on the computer. Only private LAN addresses and
+            only /api/tablet/* paths are allowed; result returns via
+            window.jarvisPcResult(requestId, jsonText). No cloud. */
+        @JavascriptInterface public void pcRequest(final String requestId, final String ip,
+                                                   final String path, final String session,
+                                                   final String bodyJson) {
+            new Thread(() -> {
+                String out;
+                try {
+                    if (!isPrivateLanIp(ip)) throw new Exception(
+                        "That is not a home WiFi address. Use the IP shown on your computer, like 192.168.1.20");
+                    if (path == null || !path.startsWith("/api/tablet/"))
+                        throw new Exception("Bad computer-link path.");
+                    java.net.URL url = new java.net.URL("http://" + ip.trim() + ":8765" + path);
+                    java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) url.openConnection();
+                    c.setConnectTimeout(5000); c.setReadTimeout(15000);
+                    if (session != null && !session.isEmpty())
+                        c.setRequestProperty("X-Jarvis-Session", session);
+                    if (bodyJson != null && !bodyJson.isEmpty()) {
+                        c.setRequestMethod("POST");
+                        c.setDoOutput(true);
+                        c.setRequestProperty("Content-Type", "application/json");
+                        java.io.OutputStream os = c.getOutputStream();
+                        os.write(bodyJson.getBytes("UTF-8")); os.close();
+                    }
+                    java.io.InputStream in = c.getResponseCode() >= 400
+                        ? c.getErrorStream() : c.getInputStream();
+                    StringBuilder sb = new StringBuilder();
+                    if (in != null) {
+                        java.io.BufferedReader r = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(in, "UTF-8"));
+                        String line; while ((line = r.readLine()) != null) sb.append(line);
+                    }
+                    out = sb.length() > 0 ? sb.toString()
+                        : "{\"ok\":false,\"error\":\"No answer from your computer.\"}";
+                } catch (Exception e) {
+                    out = "{\"ok\":false,\"error\":\"Could not reach Jarvis on your computer. "
+                        + "Same WiFi? Jarvis open on the computer? IP right?\"}";
+                }
+                final String result = out;
+                js("window.jarvisPcResult&&jarvisPcResult(" + q(requestId) + "," + q(result) + ")");
+            }).start();
+        }
+        private boolean isPrivateLanIp(String ip) {
+            if (ip == null) return false;
+            String[] parts = ip.trim().split("\\.");
+            if (parts.length != 4) return false;
+            int[] n = new int[4];
+            try { for (int i = 0; i < 4; i++) { n[i] = Integer.parseInt(parts[i]);
+                    if (n[i] < 0 || n[i] > 255) return false; } }
+            catch (Exception e) { return false; }
+            return n[0] == 10 || n[0] == 127
+                || (n[0] == 192 && n[1] == 168)
+                || (n[0] == 172 && n[1] >= 16 && n[1] <= 31)
+                || (n[0] == 169 && n[1] == 254);
+        }
+
         /* ----- created games: export + install with permission prompt ----- */
         @JavascriptInterface public String exportGameFile(String fileName, String html) {
             try {

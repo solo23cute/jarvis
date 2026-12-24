@@ -77,3 +77,13 @@ test('agent: games first, capsule, ask screen, goals, safety gates', () => {
   assert.match(main, /scheduleAgentTask/);
   assert.ok(!/localStorage\.setItem\([^)]*modelKey/.test(html), 'model key must not be saved');
 });
+
+test('tablet to computer + lilbear playful voice', () => {
+  for (const s of ['TABLET TO COMPUTER', 'Connect to my computer', 'Pairing code',
+    'Same WiFi only, no cloud', 'pcPair', 'pcDisconnect', 'SEND TO PC',
+    'Lilbear Playful', 'lilbear:[1.15,1.05]', 'playfulReply'])
+    assert.ok(html.includes(s), s);
+  assert.match(main, /pcRequest/);
+  assert.match(main, /isPrivateLanIp/);
+  assert.match(gradle, /versionName '1.2.0'/);
+});

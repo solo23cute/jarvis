@@ -54,6 +54,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
   <button onclick="show('code')">Help me code</button>
   <button onclick="show('games')">🎮 Autoplay a game</button>
   <button onclick="show('agent')">🐻 Agent: work my games</button>
+  <button onclick="show('computer')">💻 Connect to my computer</button>
   <button onclick="run('daily briefing')">Daily briefing</button>
   <button onclick="run('what can you do')">What can you do?</button></div></section>
 </main>
@@ -70,6 +71,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <label>Voice style (original anime-inspired — not a clone of any actor)</label>
 <select id="voiceStyle" onchange="applyVoiceStyle(true)">
 <option value="bear">🐻 Bear Jarvis (default)</option>
+<option value="lilbear">🐻💅 Lilbear Playful — warm, upbeat, sassy</option>
 <option value="hero">✨ Bright Hero — upbeat &amp; brave</option>
 <option value="sweet">🌸 Soft &amp; Sweet — gentle &amp; warm</option>
 <option value="rival">⚡ Cool Rival — calm &amp; confident</option>
@@ -230,6 +232,37 @@ are remembered, but your <b>key is never saved</b> — it lives only until you c
 <div class="small" id="modelOut"></div>
 </div></section>
 
+<section class="view" id="view-computer"><div class="panel"><h2>// 💻 TABLET TO COMPUTER</h2>
+<div class="small">Control Jarvis on your computer from this tablet. <b>Same WiFi only, no cloud.</b>
+A pairing code is required, and risky commands ask you first.</div>
+<label>1. Computer IP address (shown at the bottom of Jarvis on your computer)</label>
+<input id="pcIp" placeholder="e.g. 192.168.1.20" inputmode="decimal">
+<label>2. Pairing code (6 numbers shown on your computer)</label>
+<input id="pcCode" placeholder="e.g. 123456" inputmode="numeric" maxlength="6">
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="pcPair()">🔗 Connect to computer</button>
+<button onclick="pcStatus()">Check connection</button>
+<button onclick="pcDisconnect()" style="background:#7a1010">Disconnect</button></div>
+<div class="small" id="pcOut" style="margin-top:8px">Not connected yet.</div>
+<label>Command for your computer</label>
+<div class="inputRow"><input id="pcCmd" placeholder="e.g. open youtube / volume up / say hello">
+<button class="primary" onclick="pcSend()">SEND TO PC</button></div>
+<div class="btns" style="margin-top:8px">
+<button onclick="pcQuick('open youtube')">▶ Open YouTube</button>
+<button onclick="pcQuick('open twitch')">▶ Open Twitch</button>
+<button onclick="pcQuick('volume up')">🔊 Volume up</button>
+<button onclick="pcQuick('volume down')">🔉 Volume down</button>
+<button onclick="pcQuick('mute')">🔇 Mute</button>
+<button onclick="pcQuick('next song')">⏭ Next song</button>
+<button onclick="pcQuick('pause music')">⏸ Pause music</button>
+<button onclick="pcQuick('screenshot')">📸 Screenshot</button>
+<button onclick="pcQuick('system info')">💻 Computer status</button>
+<button onclick="pcQuick('say hello Solo, Jarvis is connected')">🗣 Speak on PC</button>
+</div>
+<div class="small" style="margin-top:8px">Jarvis will not shut down, delete, buy, pay, log in, or type/click
+for you from the tablet. Lock and screenshot ask you to confirm first.</div>
+</div></section>
+
 <section class="view" id="view-store"><div class="panel"><h2>// 🐻 BEAR DEN STORE — EVERYTHING FREE</h2>
 <div class="small">Solo's personal store for your devices. Every game is free.
 Games you create with Jarvis are added here automatically.</div>
@@ -253,28 +286,33 @@ const save=()=>localStorage.setItem('jarvisMobile',JSON.stringify(store));
 let state='READY';
 function setState(s){state=s;$('state').textContent=s;$('ready').textContent=s.charAt(0)+s.slice(1).toLowerCase();}
 function log(who,text){const t=$('terminal');t.innerHTML+='<b>'+who+':</b> '+text.replace(/</g,'&lt;')+'\n';t.scrollTop=t.scrollHeight;}
-const VOICE_STYLES={bear:[1,1],hero:[1.25,1.08],sweet:[1.4,.92],rival:[.85,.95],sidekick:[1.55,1.18],narrator:[.95,.82]};
+const VOICE_STYLES={bear:[1,1],lilbear:[1.15,1.05],hero:[1.25,1.08],sweet:[1.4,.92],rival:[.85,.95],sidekick:[1.55,1.18],narrator:[.95,.82]};
 store.voiceStyle=store.voiceStyle||'bear';
 function applyVoiceStyle(preview){store.voiceStyle=$('voiceStyle').value;save();
  const s=VOICE_STYLES[store.voiceStyle]||VOICE_STYLES.bear;
  nativeCall('setVoiceStyle',s[0],s[1]);
- if(preview)say('Hi Solo, this is my new voice style.');}
+ if(preview)say(store.voiceStyle==='lilbear'?'Hi Solo, it is me, playful and sassy. How do I sound?':'Hi Solo, this is my new voice style.');}
 function speak(text){if(!$('voiceOn').checked)return;setState('SPEAKING');
  if(window.JarvisNative&&JarvisNative.speak)JarvisNative.speak(text);
  else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);
   const s=VOICE_STYLES[store.voiceStyle]||VOICE_STYLES.bear;u.pitch=s[0];u.rate=s[1];speechSynthesis.speak(u);}
  setTimeout(()=>setState('READY'),Math.min(6000,900+text.length*45));}
-function say(text){log('Jarvis',text);speak(text);}
+function playfulReply(text){if(store.voiceStyle!=='lilbear'||!text||text.length>140)return text;
+ if(/^(ooh|yes!|got you|hehe)/i.test(text))return text;
+ const openers=['Ooh, ','Yes! ','Got you, Solo — ','Hehe, okay — '];
+ let h=0;for(const c of text)h+=c.charCodeAt(0);const o=openers[h%openers.length];
+ return o.endsWith(', ')?o+text.charAt(0).toLowerCase()+text.slice(1):o+text;}
+function say(text){text=playfulReply(text);log('Jarvis',text);speak(text);}
 function nativeCall(name,...args){if(window.JarvisNative&&JarvisNative[name])return JarvisNative[name](...args);return null;}
 function copyText(t){if(nativeCall('copy',t)===null&&navigator.clipboard)navigator.clipboard.writeText(t);log('Jarvis','Copied.');}
 function shareText(t){if(nativeCall('share',t)===null&&navigator.share)navigator.share({text:t});}
 
 /* ---------- tabs / quick commands ---------- */
-const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['agent','🐻 Agent'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
+const VIEWS=[['home','🏠 HUD'],['code','💻 Code + Create'],['levels','🗺 Levels'],['games','🎮 Autoplay'],['agent','🐻 Agent'],['computer','💻 Computer'],['store','🐻 Bear Den Store'],['memory','🧠 Memory']];
 $('tabs').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" onclick="show(\''+v[0]+'\')">'+v[1]+'</button>').join('');
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='view-'+v));
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData();}
+ if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData(); if(v==='computer')pcRestore();}
 const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store'];
 $('quick').innerHTML=QUICK.map(q=>'<button onclick="run(\''+q.toLowerCase()+'\')">'+q+'</button>').join('');
 
@@ -341,9 +379,9 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  if(t.includes('what can you do')||t==='help')return done('I can talk, remember, remind, open apps and sites, help you code, create games by voice, design levels, autoplay single-player games with a stop button, and run your Bear Den Store. Try: create a candy runner game.');
  if(t.includes('time'))return done('It is '+new Date().toLocaleTimeString()+'.');
  if(t.includes('date')||t.includes('today'))return done('Today is '+new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
- if(t.startsWith('voice style')){const key=['hero','sweet','rival','sidekick','narrator','bear'].find(k=>t.includes(k));
+ if(t.startsWith('voice style')){const key=['lilbear','hero','sweet','rival','sidekick','narrator','bear'].find(k=>t.includes(k));
    if(key){$('voiceStyle').value=key;applyVoiceStyle(false);return done('Voice style changed. How do I sound, Solo?');}
-   return done('Voice styles: hero, sweet, rival, sidekick, narrator, or bear.');}
+   return done('Voice styles: lilbear playful, hero, sweet, rival, sidekick, narrator, or bear.');}
  if(t.includes('joke'))return done(pick(JOKES));
  if(t.includes('coin'))return done('Coin flip: '+(Math.random()<.5?'Heads':'Tails')+'.');
  if(t.includes('dice')||t.includes('roll'))return done('You rolled a '+(1+Math.floor(Math.random()*6))+'.');
@@ -714,6 +752,51 @@ function askOwnModel(prompt,cb){if(!modelKeySession||!store.agent.modelUrl)retur
   .then(r=>r.json()).then(j=>cb(j.choices&&j.choices[0]&&j.choices[0].message
    ?j.choices[0].message.content:'Your model sent no answer.'))
   .catch(()=>cb('Could not reach your model endpoint.'));}
+
+
+/* ---------- tablet to computer (same WiFi, pairing code, no cloud) ---------- */
+store.pc=store.pc||{ip:'',session:''};
+let pcPending={},pcSeq=0;
+function pcOut(m){$('pcOut').textContent=m;log('Jarvis',m);}
+function pcRestore(){$('pcIp').value=store.pc.ip||'';
+ if(store.pc.session)pcOut('Saved connection to '+(store.pc.ip||'your computer')+'. Tap Check connection.');
+ else pcOut('Not connected yet. Enter the IP and pairing code from Jarvis on your computer.');}
+function pcCall(path,body,cb){
+ if(!window.JarvisNative||!JarvisNative.pcRequest){cb({ok:false,error:'Computer link needs the Jarvis Android app.'});return;}
+ const id='pc'+(++pcSeq);pcPending[id]=cb;
+ JarvisNative.pcRequest(id,$('pcIp').value.trim()||store.pc.ip,path,store.pc.session||'',
+  body?JSON.stringify(body):'');
+ setTimeout(()=>{if(pcPending[id]){delete pcPending[id];
+  cb({ok:false,error:'No answer from your computer. Same WiFi? Jarvis open on the computer? IP right?'});}},20000);}
+window.jarvisPcResult=function(id,jsonText){const cb=pcPending[id];if(!cb)return;delete pcPending[id];
+ let j;try{j=JSON.parse(jsonText);}catch(e){j={ok:false,error:'Bad answer from your computer.'};}cb(j);};
+function pcPair(){const ip=$('pcIp').value.trim(),code=$('pcCode').value.trim();
+ if(!ip||code.length<6){pcOut('Type the computer IP and the 6-number pairing code first.');return;}
+ store.pc.ip=ip;store.pc.session='';save();pcOut('Connecting to your computer…');
+ pcCall('/api/tablet/pair',{code:code,device:'Solo tablet'},j=>{
+  if(j.ok&&j.session){store.pc.session=j.session;save();$('pcCode').value='';
+   pcOut('Connected to Jarvis on your computer! Try: open youtube');say('Connected to your computer, Solo.');}
+  else pcOut(j.error||'Could not connect. Check the IP and code.');});}
+function pcStatus(){if(!store.pc.session){pcOut('Not connected yet. Connect with the pairing code first.');return;}
+ pcCall('/api/tablet/status',null,j=>pcOut(j.ok
+  ?('Connected: '+(j.devices||[]).join(', ')+'. '+(j.message||''))
+  :(j.error||'Not connected. Pair again with the code on your computer.')));}
+function pcDisconnect(){pcCall('/api/tablet/disconnect',{},j=>{
+ store.pc.session='';save();pcOut('Disconnected from your computer.');});}
+function pcQuick(cmd){$('pcCmd').value=cmd;pcSend();}
+function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
+ if(!cmd){pcOut('Type a command first, like: open youtube');return;}
+ if(!store.pc.session){pcOut('Connect to your computer first with the IP and pairing code.');return;}
+ const risky=/\b(lock|screenshot|capture|brightness)\b/i.test(cmd);
+ if(risky&&!confirmed){
+  if(!confirm('Run "'+cmd+'" on your computer?')){pcOut('Cancelled. Nothing ran on your computer.');return;}
+  confirmed=true;}
+ pcOut('Sending to your computer: '+cmd);
+ pcCall('/api/tablet/command',{text:cmd,confirmed:!!confirmed},j=>{
+  if(j.needsConfirmation){
+   if(confirm(j.error))pcSend(true);else pcOut('Cancelled. Nothing ran on your computer.');}
+  else if(j.ok){pcOut(j.reply||'Done on your computer.');}
+  else pcOut(j.error||'That did not work on your computer.');});}
 
 /* ---------- init ---------- */
 show('home');renderStore();renderLearned();renderPrefs();

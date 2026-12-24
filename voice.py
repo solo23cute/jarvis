@@ -18,6 +18,79 @@ from config import ANIME_PITCH, PIPER_MODEL, VOICE_STYLE, VOSK_MODEL
 _engine = None
 _vosk_model = None
 
+# Selectable voice styles (original presets: pitch + speed + reply flavour).
+# "lilbear" is warm, upbeat, playful and a little sassy, like lilbear —
+# a feminine preset made from pitch/speed only, not a clone of any person.
+VOICE_STYLES = {
+    "normal": {"label": "Bear Jarvis", "pitch": 1.0, "rate": 185},
+    "anime": {"label": "Anime Bright", "pitch": None, "rate": 200},  # pitch = ANIME_PITCH
+    "lilbear": {"label": "Lilbear Playful", "pitch": 1.12, "rate": 195},
+}
+_style = None
+
+
+def _style_file():
+    from pathlib import Path
+    base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    return Path(base) / "Jarvis" / "voice_style.txt"
+
+
+def voice_style():
+    """Current style name; Solo's saved choice wins over the env default."""
+    global _style
+    if _style in VOICE_STYLES:
+        return _style
+    try:
+        saved = _style_file().read_text(encoding="utf-8").strip().lower()
+    except Exception:
+        saved = ""
+    _style = saved if saved in VOICE_STYLES else (
+        VOICE_STYLE if VOICE_STYLE in VOICE_STYLES else "normal")
+    return _style
+
+
+def set_voice_style(name):
+    """Select + remember a voice style. Returns its label, or None if unknown."""
+    global _style, _engine
+    name = str(name or "").strip().lower()
+    if name not in VOICE_STYLES:
+        return None
+    _style = name
+    _engine = None  # re-init TTS so rate/voice changes apply
+    try:
+        path = _style_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name, encoding="utf-8")
+    except Exception:
+        pass
+    return VOICE_STYLES[name]["label"]
+
+
+def next_voice_style(name=None):
+    names = list(VOICE_STYLES)
+    cur = name or voice_style()
+    return names[(names.index(cur) + 1) % len(names)] if cur in names else names[0]
+
+
+_PLAYFUL_OPENERS = ("Ooh, ", "Yes! ", "Got you, Solo — ", "Hehe, okay — ")
+
+
+def playful_reply(text):
+    """Warm, upbeat, sassy reply flavour for the lilbear style.
+
+    Only light-touch: short replies get a playful opener, longer ones are
+    left alone so important information stays clear.
+    """
+    text = str(text or "").strip()
+    if not text or len(text) > 140:
+        return text
+    if text.lower().startswith(("ooh", "yes!", "got you", "hehe")):
+        return text
+    opener = _PLAYFUL_OPENERS[sum(text.encode("utf-8")) % len(_PLAYFUL_OPENERS)]
+    if opener.endswith(", "):
+        return opener + text[0].lower() + text[1:]
+    return opener + text
+
 
 def available():
     """True when a microphone and speech recognition are usable."""
@@ -75,6 +148,8 @@ def _anime_wav(path, factor):
 def speak(text):
     """Say text out loud. Always prints it too, so you can read along."""
     global _engine
+    if voice_style() == "lilbear":
+        text = playful_reply(text)
     print(f"Jarvis: {text}")
     if not text.strip():
         return
@@ -84,8 +159,11 @@ def speak(text):
         try:
             subprocess.run(["piper", "--model", PIPER_MODEL, "--output_file", wav],
                            input=text.encode("utf-8"), check=True, capture_output=True)
-            if VOICE_STYLE == "anime":
-                _anime_wav(wav, ANIME_PITCH)
+            pitch = VOICE_STYLES[voice_style()]["pitch"]
+            if voice_style() == "anime":
+                pitch = ANIME_PITCH
+            if pitch and pitch != 1.0:
+                _anime_wav(wav, pitch)
             _play_wav(wav)
             return
         except (subprocess.CalledProcessError, OSError):
@@ -97,7 +175,15 @@ def speak(text):
         import pyttsx3
         if _engine is None:
             _engine = pyttsx3.init()
-            _engine.setProperty("rate", 185)
+            _engine.setProperty("rate", VOICE_STYLES[voice_style()]["rate"])
+            if voice_style() == "lilbear":
+                # Prefer a feminine system voice when one is installed.
+                for v in _engine.getProperty("voices") or []:
+                    name = (getattr(v, "name", "") + " " + getattr(v, "id", "")).lower()
+                    if any(h in name for h in ("zira", "female", "woman", "aria",
+                                               "jenny", "samantha", "amy", "lessac")):
+                        _engine.setProperty("voice", v.id)
+                        break
         _engine.say(text)
         _engine.runAndWait()
     except Exception as exc:  # no TTS engine available: text only

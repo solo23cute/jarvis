@@ -31,6 +31,7 @@ import desktop_remote
 import discord_bot
 import pc_call
 import phone
+import tablet_link
 import tools
 import desktop_agent
 from agent import run_turn
@@ -108,12 +109,10 @@ def discovery_reply():
         host = socket.gethostname()
     except Exception:
         host = "PC"
-    reply = {"app": "jarvis", "name": host, "port": _discovery_web_port, "token": TOKEN,
-             "pcNumber": jarvis_numbers.pc_number()}
-    ts = tailscale_ip()
-    if ts:
-        reply["remoteUrl"] = f"http://{ts}:{_discovery_web_port}/?token={TOKEN}"
-    return reply
+    # Never broadcast the token: tablet/phone pairing needs the code shown
+    # on the computer screen (tablet_link), local WiFi only, no cloud.
+    return {"app": "jarvis", "name": host, "port": _discovery_web_port,
+            "pcNumber": jarvis_numbers.pc_number(), "tabletPairing": True}
 
 
 def _broadcast_targets():
@@ -258,6 +257,9 @@ class Handler(BaseHTTPRequestHandler):
             if not target.exists():
                 return self._send(404, b"Not found", "text/plain")
             return self._send(200, target.read_bytes(), ctype)
+        if path == "/api/tablet/status":
+            return self._json(200, tablet_link.status(
+                self.client_address[0], self.headers.get("X-Jarvis-Session", "")))
         if not self._authorised(query):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
         if path == "/api/remote/info":
@@ -321,6 +323,28 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect"):
+            # Tablet link: same WiFi only + pairing code / session token.
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 8000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            ip = self.client_address[0]
+            if path == "/api/tablet/pair":
+                result = tablet_link.pair(ip, data.get("code", ""), data.get("device", "Tablet"))
+                return self._json(200 if result.get("ok") else 401, result)
+            token = self.headers.get("X-Jarvis-Session", "") or str(data.get("session", ""))
+            if path == "/api/tablet/disconnect":
+                return self._json(200, tablet_link.disconnect(ip, token))
+            result = tablet_link.execute(ip, token, data.get("text", ""),
+                                         confirmed=bool(data.get("confirmed")))
+            code = 200 if result.get("ok") or result.get("needsConfirmation") else 401
+            return self._json(code, result)
         if path == "/api/phone/result":
             if not self._authorised():
                 return self._json(401, {"error": "bad token"})
@@ -497,6 +521,8 @@ def main():
     if args.lan and scheme == "http":
         print("Note: phone microphone and 'Add to Home Screen' need HTTPS. See README for Tailscale.")
     print("Keep this token private. Press Ctrl+C to stop.")
+    print(f"Tablet link (same WiFi): enter IP {shown_host} and pairing code "
+          f"{tablet_link.pairing_code()} in Jarvis Mobile > Computer tab.")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
