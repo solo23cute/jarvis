@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Jarvis</string>
-    <string name="accessibility_label">Jarvis Autoplay</string>
-    <string name="accessibility_description">Lets Jarvis autoplay single-player games you choose, for a length you choose, with a STOP button on screen. It learns each game\'s buttons. It does not play online, multiplayer, ranked or competitive games, and never taps buy, pay, delete or login buttons. Turn it off any time in Accessibility settings.</string>
+    <string name="accessibility_label">Jarvis Games + Agent</string>
+    <string name="accessibility_description">Jarvis works your GAMES first: floating capsule in games, ask about the game screen, hold-to-talk, autoplay and learn each single-player game, scheduled sessions, grind/collect/level goals you choose, progress reports, STOP any time. It can also do step-limited app tasks. It refuses online, multiplayer, ranked or competitive autoplay, never operates banking/payment apps, and asks before buy, pay, send, delete or login. Turn it off any time in Accessibility settings.</string>
 </resources>

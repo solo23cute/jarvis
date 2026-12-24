@@ -56,3 +56,32 @@ and (only if you want autoplay) turn on **Settings → Accessibility → Jarvis 
   accessibility labels get gentle exploration taps/swipes instead of smart play.
 - Created games are single-file HTML games; install pins them as home-screen apps.
 - Weather/news/search open the web; the brain itself works offline.
+
+## 🐻 Jarvis Agent — games first, apps too (v1.1.0)
+
+Feature-inspired by open-source phone agents; all code here is original.
+
+- **Floating capsule in games** (accessibility overlay, permission-gated): tap
+  **🐻 Jarvis** for **Ask screen** + **hold-to-talk**, live progress text, and
+  **■ STOP** that always works.
+- **Ask about this game screen** — reads only the *visible words* when you tap
+  (no screenshots, no hidden background capture) and answers questions like
+  "what level am I on?" Canvas-only games with no labels say so honestly.
+- **Game goals Solo chooses** — grind / collect / level up / learn, 5 min–2 hours,
+  single-player only; refuses online/multiplayer/ranked/competitive autoplay.
+- **Scheduled / conditional sessions** — in N minutes, once or daily, only while
+  charging or above a battery level; unmet conditions skip and log, never force.
+- **Skills + progress report** — finished sessions/tasks save what worked as a
+  reusable skill; task history shows every run and its result.
+- **App tasks too (secondary)** — step-limited (max 30) button sequences, with
+  **ask-before buy/pay/send/delete/login** and **banking/payment apps blocked**
+  by default (plus your own blocked list). Scheduled tasks never do risky steps.
+- **Memory & preferences editor**, browser search/open tasks, file summarize +
+  number chart (pick a text/CSV file or paste), and call-log summary (counts
+  only, permission asked first).
+- **Bring your own model (optional)** — endpoint/model name remembered; the
+  **key is session-only and never saved** to storage.
+
+Permissions Solo turns on: microphone (talk), notifications (reminders/tasks),
+**Accessibility → Jarvis Games + Agent** (capsule/autoplay/app tasks), call log
+(only for call summary), install permission (only for created games).

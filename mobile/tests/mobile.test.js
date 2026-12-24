@@ -57,3 +57,23 @@ test('no secrets in mobile sources', () => {
   for (const src of [html, manifest, service, main])
     assert.ok(!/(api[_-]?key|password\s*=|BEGIN .*PRIVATE KEY)/i.test(src));
 });
+
+test('agent: games first, capsule, ask screen, goals, safety gates', () => {
+  const agentStore = read('app/src/main/java/com/thatladybear/jarvis/AgentStore.java');
+  const receiver = read('app/src/main/java/com/thatladybear/jarvis/AgentTaskReceiver.java');
+  for (const s of ['JARVIS AGENT — GAMES FIRST, APPS TOO', 'floating capsule',
+    'ASK ABOUT THIS SCREEN', 'GRIND · COLLECT · LEVEL', 'SKILLS LEARNED',
+    'TASK HISTORY', 'SCHEDULED / CONDITIONAL', 'BRING YOUR OWN MODEL',
+    'key is never saved', 'Banking and payment apps are blocked'])
+    assert.ok(html.includes(s), s);
+  for (const s of ['showCapsule', 'askAboutScreen', 'runAgentTask', 'BLOCKED_PACKAGES',
+    'RISKY_WORDS', 'agentMaxSteps', 'Hold', 'STOP'])
+    assert.ok(service.includes(s), s);
+  assert.match(agentStore, /addSkill/);
+  assert.match(agentStore, /addHistory/);
+  assert.match(receiver, /conditionMet/);
+  assert.match(manifest, /AgentTaskReceiver/);
+  assert.match(main, /callLogSummary/);
+  assert.match(main, /scheduleAgentTask/);
+  assert.ok(!/localStorage\.setItem\([^)]*modelKey/.test(html), 'model key must not be saved');
+});
