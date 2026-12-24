@@ -90,5 +90,20 @@ test('tablet to computer + lilbear playful voice', () => {
   assert.match(main, /pcRequest/);
   assert.match(main, /readAsset/);
   assert.match(main, /isPrivateLanIp/);
-  assert.match(gradle, /versionName '1.3.0'/);
+  assert.match(gradle, /versionName '1.4.0'/);
+});
+
+test('github connect mobile: connect once, repos/files/branch/commit/PR/actions, ask merge/delete', () => {
+  for (const s of ['GITHUB — YOUR REPOS', 'Connect GitHub', 'My repos', 'ghConnect',
+    'ghLoadRepos', 'ghBrowse', 'ghNewBranch', 'ghCommit', 'ghOpenPr', 'ghActions',
+    'ghMergePr', 'ghDeleteFile', 'ghDeviceStart', 'Device sign-in',
+    'Jarvis remembers you', 'asks before merge or delete',
+    'Merge cancelled. Nothing changed.', 'Delete cancelled. Nothing changed.'])
+    assert.ok(html.includes(s), s);
+  assert.match(main, /ghSaveToken/);
+  assert.match(main, /AndroidKeyStore/);
+  assert.match(main, /AES\/GCM\/NoPadding/);
+  assert.match(main, /ghForget/);
+  assert.ok(!/ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/.test(html + main),
+    'no hardcoded GitHub token');
 });
