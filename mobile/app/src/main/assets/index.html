@@ -199,6 +199,7 @@ No hidden screen watching: “ask about screen” only reads the visible words, 
 <button onclick="playDrama()">🎭 Play my drama</button>
 <button onclick="dramaControl('next')">⏭ Next episode</button>
 <button onclick="dramaControl('pause')">⏸ Pause drama</button>
+<button onclick="claimRewards()">🎁 Claim my rewards</button>
 <button onclick="talk()">🎙 Hold-to-talk command</button></div>
 <div class="small" id="screenOut" style="margin-top:6px"></div>
 
@@ -466,6 +467,7 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  const tm=raw.match(/^type\s+(.+)$/i);
  if(tm){say(nativeCall('typeOnScreen',tm[1])||'Typing needs Accessibility permission on.');return;}
  if(/play.*drama|watch.*drama|open.*drama/.test(t)){show('agent');playDrama();return;}
+ if(/claim.*reward|open.*reward|get my rewards|daily bonus/.test(t)){show('agent');claimRewards();return;}
  if(/next episode/.test(t)){dramaControl('next');return;}
  if(/pause.*(drama|episode|show)/.test(t)){dramaControl('pause');return;}
  if(/resume.*(drama|episode|show)|continue watching/.test(t)){dramaControl('resume');return;}
@@ -896,6 +898,19 @@ function dramaControl(what){const steps=what==='next'?['Next Episode','Next','Ep
  agentMsg(nativeCall('runAgentTask','Drama '+what,JSON.stringify(steps),4,false)
   ||'That needs Accessibility permission on, with the drama app open.');
  say(what==='next'?'Next episode coming up, Solo.':what==='pause'?'Pausing your drama, Solo.':'Resuming your drama, Solo.');}
+
+/* ---------- rewards mode: claim for Solo, ask before cashout/spend ---------- */
+function claimRewards(){const app=prompt('Which reward app, Solo? e.g. Fetch, Mistplay, Swagbucks, KashKick, Freecash, WeWard',
+ store.rewardApp||'Fetch');if(!app)return;store.rewardApp=app.trim();save();
+ const opened=nativeCall('openApp',store.rewardApp);
+ if(opened===null){say('Rewards mode needs the Jarvis Android app, Solo.');return;}
+ if(!opened){say('I could not find '+store.rewardApp+' on this device, Solo.');return;}
+ say('Opening '+store.rewardApp+', Solo. Jarvis will claim your rewards and daily bonuses. '
+  +'Cashing out or spending always asks you first. No purchases, ever.');
+ setTimeout(()=>{agentMsg(nativeCall('runAgentTask','Claim rewards in '+store.rewardApp,
+  JSON.stringify(['Claim Reward','Claim','Collect','Daily Bonus','Daily Reward','Check In','Spin','Get Reward','OK']),10,false)
+  ||'Claiming needs Accessibility permission on.');
+  say('If a cash out, redeem, or pay screen appears, Jarvis stops and asks you, Solo.');},3500);}
 
 /* ---------- tablet to computer (same WiFi, pairing code, no cloud) ---------- */
 store.pc=store.pc||{ip:'',session:''};
