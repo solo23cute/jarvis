@@ -7,6 +7,32 @@ import threading
 import time
 import webbrowser
 
+
+def enable_crisp_dpi():
+    """Tell Windows this app draws at real pixels (no fuzzy bitmap stretch).
+
+    Must run before any window is created. On a 125%/150% scaled display,
+    without this Windows renders Jarvis small then stretches the picture,
+    which is exactly the fuzzy look. Per-monitor aware = crisp text/rings.
+    """
+    try:
+        import ctypes
+        try:
+            # PER_MONITOR_AWARE_V2
+            ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+            return True
+        except Exception:
+            pass
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+            return True
+        except Exception:
+            pass
+        ctypes.windll.user32.SetProcessDPIAware()
+        return True
+    except Exception:
+        return False
+
 BG = "#010a14"
 PANEL = "#04263d"
 LINE = "#0e5a86"
@@ -38,7 +64,7 @@ class JarvisWindow:
         self.status_var = tk.StringVar(value="Ready")
         root.title("Jarvis")
         root.configure(bg=BG)
-        root.geometry("880x820")
+        root.geometry("980x900")
         root.minsize(640, 580)
         self._build(scrolledtext)
         self._animate()
@@ -78,8 +104,16 @@ class JarvisWindow:
         self.call_var = tk.StringVar(value="")
         self.call_banner = tk.Label(self.root, textvariable=self.call_var, bg="#5b1220", fg="#fecdd3",
                                     font=("Segoe UI", 10, "bold"), pady=4, wraplength=760)
-        self.canvas = tk.Canvas(self.root, width=380, height=320, bg=BG, highlightthickness=0)
-        self.canvas.pack(pady=(0, 2))
+        self.canvas = tk.Canvas(self.root, width=940, height=430, bg=BG, highlightthickness=0)
+        self.canvas.pack(fill="x", padx=14, pady=(0, 2))
+        dash = tk.Frame(self.root, bg=BG)
+        dash.pack(fill="x", padx=14, pady=(2, 4))
+        tk.Label(dash, text="Dashboard:", bg=BG, fg=MUTE, font=("Segoe UI", 11, "bold")).pack(side="left", padx=(0, 6))
+        for label, cmd in (("Time", "what time is it"), ("Weather", "weather"), ("News", "news"),
+                           ("Joke", "tell me a joke"), ("Briefing", "daily briefing"),
+                           ("Downloads", "open downloads"), ("OneDrive", "open onedrive"),
+                           ("Google Drive", "open google drive"), ("Storage", "how much storage")):
+            self._button(dash, label, lambda c=cmd: self.send(c)).pack(side="left", padx=2)
         self.chat = scrolledtext.ScrolledText(
             self.root, height=14, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word",
             font=("Segoe UI", 13), padx=10, pady=10)
@@ -125,6 +159,16 @@ class JarvisWindow:
         if not text:
             return
         self._append("You", text)
+        try:
+            import quick_commands
+            reply = quick_commands.handle(text)
+        except Exception:
+            reply = None
+        if reply:
+            self._append("Jarvis", reply)
+            self._speak(reply)
+            self.status_var.set("Ready")
+            return
         self.state = "thinking"
         self.status_var.set("Thinking...")
         threading.Thread(target=self._turn, args=(text,), daemon=True).start()
@@ -480,19 +524,23 @@ class JarvisWindow:
         self.phase += speeds.get(self.state, 0.08)
         c = self.canvas
         c.delete("all")
-        cx, cy = 190, 142
+        W = max(c.winfo_width(), 380)
+        H = max(c.winfo_height(), 320)
+        cx, cy = W / 2, (H - 56) / 2
+        S = max(0.7, min(W, H - 56) / 340.0)  # hologram scale, grows with window
         pulse = 0.5 + 0.5 * math.sin(self.phase * 2)
         energy = {"listening": 0.8, "speaking": 1.0, "thinking": 0.55}.get(self.state, 0.3)
-        grow = energy * (6 + 10 * pulse)
+        grow = energy * (6 + 10 * pulse) * S
         # soft glow layers behind the core
-        for r, col in ((86 + grow, "#06324d"), (64 + grow * 0.7, "#0a4d73"), (44 + grow * 0.4, "#1288bd")):
+        for r, col in ((118 * S + grow, "#04263d"), (92 * S + grow * 0.8, "#06324d"), (68 * S + grow * 0.6, "#0a4d73"), (46 * S + grow * 0.4, "#1288bd")):
             c.create_oval(cx - r, cy - r, cx + r, cy + r, fill=col, outline="")
-        core = 30 + energy * 8 * pulse
-        c.create_oval(cx - core, cy - core, cx + core, cy + core, fill="#eafaff", outline="#9fe8ff", width=3)
+        core = (30 + energy * 8 * pulse) * S
+        c.create_oval(cx - core, cy - core, cx + core, cy + core, fill="#eafaff", outline="#9fe8ff", width=max(3, int(4 * S)))
         # hologram rings: dashed arcs turning at different speeds
-        rings = ((102 + grow, "#27c4ff", 4, (26, 14), self.phase * 28),
-                 (122 + grow * 1.2, "#19bfff", 2, (4, 16), -self.phase * 40),
-                 (140 + grow * 1.3, "#7fe3ff", 5, (70, 30, 12, 30), self.phase * 18))
+        rings = ((104 * S + grow, "#27c4ff", max(4, int(6 * S)), (int(30 * S), int(16 * S)), self.phase * 28),
+                 (126 * S + grow * 1.2, "#19bfff", max(3, int(4 * S)), (max(4, int(6 * S)), int(18 * S)), -self.phase * 40),
+                 (146 * S + grow * 1.3, "#7fe3ff", max(5, int(8 * S)), (int(80 * S), int(34 * S), int(14 * S), int(34 * S)), self.phase * 18),
+                 (164 * S + grow * 1.4, "#0e7fb8", max(2, int(3 * S)), (int(10 * S), int(22 * S)), -self.phase * 12))
         for r, col, width, dash, start in rings:
             c.create_arc(cx - r, cy - r * 0.92, cx + r, cy + r * 0.92,
                          start=start % 360, extent=359, style="arc",
@@ -500,21 +548,34 @@ class JarvisWindow:
         # tick marks like a hologram dial
         for i in range(36):
             a = (i / 36) * math.pi * 2 + self.phase * 0.15
-            r1, r2 = 152, 168 if i % 3 == 0 else 160
+            r1, r2 = 176 * S, (196 if i % 3 == 0 else 186) * S
             c.create_line(cx + math.cos(a) * r1, cy + math.sin(a) * r1 * 0.92,
                           cx + math.cos(a) * r2, cy + math.sin(a) * r2 * 0.92,
-                          fill="#8ce6ff", width=3)
+                          fill="#8ce6ff", width=max(3, int(4 * S)))
+        for i in range(14):  # orbiting hologram sparks
+            a = self.phase * (0.9 if i % 2 else -0.6) + i * (math.pi * 2 / 14)
+            rr = (116 + (i % 4) * 16) * S + grow
+            px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.92
+            pr = max(2.5, 4 * S)
+            c.create_oval(px - pr, py - pr, px + pr, py + pr, fill="#bff1ff", outline="")
         word = {"calm": "READY", "listening": "LISTENING",
                 "speaking": "SPEAKING", "thinking": "THINKING"}.get(self.state, "READY")
-        c.create_text(cx, 302, text=word, fill="#eafaff", font=("Segoe UI", 22, "bold"))
+        c.create_text(cx, H - 28, text=word, fill="#eafaff", font=("Segoe UI", 28, "bold"))
         self.root.after(60, self._animate)
 
 
 def run():
     import sys
     from pathlib import Path
+    enable_crisp_dpi()  # before any window: crisp on scaled Windows displays
     import tkinter as tk
     root = tk.Tk()
+    try:  # match Tk font scaling to the real display DPI
+        dpi = root.winfo_fpixels("1i")
+        if dpi > 0:
+            root.tk.call("tk", "scaling", dpi / 72.0)
+    except Exception:
+        pass
     try:
         base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
         icon = base / "web" / "icon.png"

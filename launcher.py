@@ -57,6 +57,11 @@ def ensure_model():
 
 
 def run():
+    try:  # crisp DPI before any window (fuzzy-fix); gui.run repeats it safely
+        import gui as _gui
+        _gui.enable_crisp_dpi()
+    except Exception:
+        pass
     # Run from the exe folder, so working files always resolve next to the program.
     if getattr(sys, "frozen", False):
         try:

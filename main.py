@@ -55,6 +55,14 @@ SCREEN_HELPER_WORDS = commands.phrases("screen_helper")
 
 def handle(user_text, history, io):
     """One request from you. Jarvis may chain several tool calls before answering."""
+    try:
+        import quick_commands
+        reply = quick_commands.handle(user_text)
+    except Exception:
+        reply = None
+    if reply:
+        io.say(reply)
+        return
     if user_text.strip().lower().rstrip(".!") in SCREEN_HELPER_WORDS:
         import jarvis_vision
         jarvis_vision.start_screen_helper(text_mode=not io.use_voice)
