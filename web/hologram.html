@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis Hologram</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#010a14; color:#dff6ff;
+         font-family:"Segoe UI", Arial, sans-serif; overflow-x:hidden;
+         background-image:radial-gradient(circle at 50% 38%, #06324d 0, #02182b 42%, #010a14 75%); }
+  main { max-width:980px; margin:0 auto; padding:28px 20px 40px; text-align:center; }
+  h1 { font-size:44px; letter-spacing:6px; margin:6px 0 2px; color:#9fe8ff;
+       text-shadow:0 0 18px #19bfff, 0 0 42px #0077ff; font-weight:600; }
+  .sub { font-size:20px; color:#9fd8f2; margin:0 0 10px; }
+  #stage { position:relative; width:min(78vw,520px); aspect-ratio:1; margin:8px auto; }
+  canvas { width:100%; height:100%; display:block; }
+  #state { position:absolute; inset:0; display:flex; flex-direction:column;
+           align-items:center; justify-content:center; pointer-events:none; }
+  #stateWord { font-size:38px; letter-spacing:4px; color:#eafaff;
+               text-shadow:0 0 16px #19bfff; }
+  #stateHint { font-size:19px; color:#a9def5; margin-top:6px; padding:0 18%; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin:16px 0; }
+  button { font-size:20px; padding:14px 22px; border-radius:999px; cursor:pointer;
+           color:#eafaff; background:rgba(0,90,140,.35);
+           border:2px solid #27c4ff; box-shadow:0 0 14px rgba(39,196,255,.55); }
+  button:hover, button:focus { background:rgba(0,130,190,.55); outline:3px solid #b9f1ff; }
+  button.big { font-size:24px; padding:16px 30px; }
+  #said { min-height:34px; font-size:24px; color:#ffffff; margin:10px auto; max-width:760px; }
+  input { font-size:20px; padding:14px 18px; width:min(92vw,560px); border-radius:14px;
+          border:2px solid #27c4ff; background:rgba(0,40,70,.65); color:#fff; }
+  .card { text-align:left; margin:22px auto 0; max-width:760px; padding:18px 24px;
+          border:1px solid rgba(39,196,255,.6); border-radius:18px;
+          background:rgba(0,35,60,.45); box-shadow:0 0 22px rgba(0,140,255,.25); }
+  .card h2 { margin:0 0 10px; font-size:26px; color:#9fe8ff; }
+  .card li { font-size:20px; margin:8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>JARVIS</h1>
+  <p class="sub">Your hologram helper. Big words. Simple buttons.</p>
+
+  <div id="stage" aria-label="Glowing hologram rings">
+    <canvas id="rings" width="900" height="900"></canvas>
+    <div id="state">
+      <div id="stateWord">READY</div>
+      <div id="stateHint">Tap Listen, then talk.</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="big" id="listenBtn" type="button">🎙 Listen</button>
+    <button type="button" data-state="speaking">Speaking</button>
+    <button type="button" data-state="thinking">Thinking</button>
+    <button type="button" data-state="ready">Ready</button>
+  </div>
+
+  <p id="said" aria-live="polite"></p>
+  <input id="typed" type="text" placeholder="Or type here and press Enter" aria-label="Type to Jarvis">
+
+  <section class="card">
+    <h2>Things you can say</h2>
+    <ul>
+      <li>Say <b>"goodbye"</b> — stop Jarvis.</li>
+      <li>Say <b>"screen helper"</b> — ask about your screen.</li>
+      <li>Say <b>"on my computer"</b> — drive this computer by voice. Risky steps ask first.</li>
+      <li>Say <b>"yes"</b> — say yes when Jarvis asks.</li>
+    </ul>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("rings");
+  var ctx = canvas.getContext("2d");
+  var word = document.getElementById("stateWord");
+  var hint = document.getElementById("stateHint");
+  var said = document.getElementById("said");
+  var mode = "ready";           // ready | listening | speaking | thinking
+  var level = 0;                // 0..1 pulse strength
+  var t = 0;
+
+  var LABELS = {
+    ready:     ["READY", "Tap Listen, then talk."],
+    listening: ["LISTENING", "I can hear you. Talk now."],
+    speaking:  ["SPEAKING", "Jarvis is talking."],
+    thinking:  ["THINKING", "One moment..."]
+  };
+
+  function setMode(next) {
+    mode = LABELS[next] ? next : "ready";
+    word.textContent = LABELS[mode][0];
+    hint.textContent = LABELS[mode][1];
+  }
+
+  function ring(cx, cy, r, width, alpha, dash, offset) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = "rgba(64,205,255," + alpha + ")";
+    ctx.shadowColor = "#19bfff";
+    ctx.shadowBlur = 22;
+    ctx.setLineDash(dash || []);
+    ctx.lineDashOffset = offset || 0;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+  }
+
+  function draw() {
+    t += 0.016;
+    var target = mode === "listening" ? 0.75 + 0.25 * Math.sin(t * 6)
+               : mode === "speaking"  ? 0.65 + 0.35 * Math.sin(t * 11)
+               : mode === "thinking"  ? 0.45 + 0.2 * Math.sin(t * 3)
+               : 0.25 + 0.1 * Math.sin(t * 1.6);
+    level += (target - level) * 0.08;
+
+    var w = canvas.width, cx = w / 2, cy = w / 2;
+    ctx.clearRect(0, 0, w, w);
+
+    var core = 92 + level * 34;
+    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, core * 1.9);
+    grad.addColorStop(0, "rgba(220,250,255,0.95)");
+    grad.addColorStop(0.35, "rgba(90,215,255," + (0.55 + level * 0.35) + ")");
+    grad.addColorStop(1, "rgba(0,90,180,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(cx, cy, core * 1.9, 0, Math.PI * 2); ctx.fill();
+
+    ring(cx, cy, 150 + level * 16, 5, 0.95, [26, 14], t * 40);
+    ring(cx, cy, 205 + level * 22, 3, 0.8, [4, 18], -t * 55);
+    ring(cx, cy, 262 + level * 26, 7, 0.65, [90, 34, 14, 34], t * 26);
+    ring(cx, cy, 322 + level * 30, 2.5, 0.55, [3, 12], -t * 70);
+    ring(cx, cy, 382, 2, 0.35, [160, 60], t * 12);
+
+    // tick marks, like a hologram dial
+    ctx.strokeStyle = "rgba(140,230,255,0.8)";
+    ctx.lineWidth = 4;
+    for (var i = 0; i < 36; i++) {
+      var a = (i / 36) * Math.PI * 2 + t * 0.12;
+      var r1 = 338, r2 = i % 3 === 0 ? 366 : 352;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  document.querySelectorAll("[data-state]").forEach(function (b) {
+    b.addEventListener("click", function () { setMode(b.getAttribute("data-state")); });
+  });
+
+  function speakBack(text) {
+    said.textContent = text;
+    setMode("speaking");
+    if ("speechSynthesis" in window) {
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95;
+      u.onend = function () { setMode("ready"); };
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } else {
+      setTimeout(function () { setMode("ready"); }, 1600);
+    }
+  }
+
+  document.getElementById("typed").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || !e.target.value.trim()) return;
+    var text = e.target.value.trim();
+    e.target.value = "";
+    setMode("thinking");
+    setTimeout(function () { speakBack("You said: " + text); }, 500);
+  });
+
+  document.getElementById("listenBtn").addEventListener("click", function () {
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) {
+      said.textContent = "This browser cannot listen. Type below instead, or open this page in Edge or Chrome.";
+      setMode("ready");
+      return;
+    }
+    var rec = new Rec();
+    rec.lang = "en-US";
+    rec.interimResults = false;
+    setMode("listening");
+    rec.onresult = function (e) {
+      var text = e.results[0][0].transcript;
+      setMode("thinking");
+      setTimeout(function () { speakBack("You said: " + text); }, 400);
+    };
+    rec.onerror = function () {
+      said.textContent = "I could not hear that. Check the microphone, then tap Listen again.";
+      setMode("ready");
+    };
+    rec.onend = function () { if (mode === "listening") setMode("ready"); };
+    rec.start();
+  });
+
+  // Let Jarvis code / tests drive the hologram: window.jarvisHologram.setMode("listening")
+  window.jarvisHologram = { setMode: setMode, speakBack: speakBack };
+})();
+</script>
+</body>
+</html>

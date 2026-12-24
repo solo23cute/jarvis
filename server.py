@@ -40,6 +40,7 @@ WEB_DIR = BASE_DIR / "web"
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/hologram.html": ("hologram.html", "text/html; charset=utf-8"),
     "/manifest.json": ("manifest.json", "application/manifest+json"),
     "/sw.js": ("sw.js", "application/javascript"),
     "/core.js": ("core.js", "application/javascript"),

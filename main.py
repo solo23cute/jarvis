@@ -5,6 +5,7 @@ Type mode:      python main.py --text
 Self-check:     python main.py --check   (tests the brain and tools, no audio needed)
 """
 import argparse
+import platform
 import threading
 import time
 
@@ -136,7 +137,14 @@ def self_check():
         print("NOT REACHABLE. Jarvis tried Ollama, the local model and the free online brain. "
               "Check the internet connection, or run: python get_model.py (or install Ollama and run: ollama pull " + OLLAMA_MODEL + ")")
     print("2) Tools:", tools.list_projects())
-    print("3) Voice input (microphone):", "ready - Jarvis can hear you" if voice.available() else "not ready - typing mode still works")
+    mic_ready = voice.available()
+    print("3) Voice input (microphone):", "ready - Jarvis can hear you" if mic_ready else "not ready - typing mode still works")
+    if not mic_ready and platform.system() == "Windows":
+        print("   Windows fix: Settings > Privacy & security > Microphone.")
+        print("   Turn on Microphone access and Let desktop apps access your microphone.")
+        print("   Then close Jarvis, open it again, and run: py main.py --check")
+        print("   Easy way: Jarvis.exe already includes the microphone parts.")
+        print("   See docs/WINDOWS-SETUP.md")
     print("4) Commands Jarvis knows:")
     for line in commands.help_lines():
         print("  ", line)
