@@ -6,46 +6,70 @@
 <title>Jarvis Hologram</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; color:#dff6ff; font-family:Consolas,"Segoe UI",monospace;
-         background:#010810;
-         background-image:linear-gradient(rgba(39,196,255,.07) 1px,transparent 1px),
-           linear-gradient(90deg,rgba(39,196,255,.07) 1px,transparent 1px),
-           radial-gradient(circle at 50% 42%, #06324d 0, #02182b 46%, #010810 78%);
+
+  /* Solo's bears: red and black is the default theme. Theme button cycles. */
+  :root, :root[data-theme="bear"] {
+    --bg:#0a0103; --panel:rgba(28,5,9,.86); --line:#c81e2b; --text:#fff1f2;
+    --mute:#f0a6b0; --accent:#ff2a3c; --accent2:#ff6a5e; --ok:#ff9a8a;
+    --bright:#ffd7db; --deep:#2a0207; --mid:#4a060d; --terminal:rgba(18,2,4,.92);
+    --btn:rgba(74,6,13,.88); --btn-hover:rgba(160,18,32,.65); --glow:rgba(255,42,60,.35);
+    --grid:rgba(255,42,60,.07); --stage:rgba(10,1,3,.55);
+  }
+  :root[data-theme="classic"] {
+    --bg:#010810; --panel:rgba(3,24,43,.82); --line:#1288c4; --text:#dff6ff;
+    --mute:#9fd8f2; --accent:#19bfff; --accent2:#27c4ff; --ok:#34e6be;
+    --bright:#bff1ff; --deep:#02182b; --mid:#06324d; --terminal:rgba(2,15,28,.9);
+    --btn:rgba(4,42,70,.85); --btn-hover:rgba(0,110,170,.65); --glow:rgba(39,196,255,.35);
+    --grid:rgba(39,196,255,.07); --stage:rgba(1,10,20,.55);
+  }
+  :root[data-theme="violet"] {
+    --bg:#0d0318; --panel:rgba(29,10,51,.86); --line:#8b5cf6; --text:#f5efff;
+    --mute:#c4aef0; --accent:#a855f7; --accent2:#c084fc; --ok:#e9b8ff;
+    --bright:#e9d5ff; --deep:#1a0533; --mid:#2e1065; --terminal:rgba(20,8,38,.92);
+    --btn:rgba(46,16,101,.88); --btn-hover:rgba(124,58,237,.6); --glow:rgba(168,85,247,.35);
+    --grid:rgba(168,85,247,.08); --stage:rgba(13,3,24,.55);
+  }
+
+  body { margin:0; min-height:100vh; color:var(--text); font-family:Consolas,"Segoe UI",monospace;
+         background:var(--bg);
+         background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+           linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+           radial-gradient(circle at 50% 42%, var(--mid) 0, var(--deep) 46%, var(--bg) 78%);
          background-size:42px 42px,42px 42px,100% 100%; }
   header { display:flex; align-items:center; gap:14px; margin:12px; padding:10px 18px;
-           border:1px solid #1288c4; background:rgba(3,24,43,.82); }
+           border:1px solid var(--line); background:var(--panel); }
   h1 { font-family:"Segoe UI",Arial,sans-serif; font-size:34px; letter-spacing:8px; margin:0;
-       color:#bff1ff; text-shadow:0 0 18px #19bfff; font-weight:600; }
-  .dot { color:#34e6be; } .status { color:#9fd8f2; font-weight:bold; }
-  #clock { margin-left:auto; font-size:24px; color:#7fe3ff; font-weight:bold; }
+       color:var(--bright); text-shadow:0 0 18px var(--accent); font-weight:600; }
+  .dot { color:var(--ok); } .status { color:var(--mute); font-weight:bold; }
+  #clock { margin-left:auto; font-size:24px; color:var(--accent2); font-weight:bold; }
   main.cockpit { display:grid; grid-template-columns:250px 1fr 250px; gap:12px; margin:0 12px; }
-  .panel { border:1px solid #1288c4; background:rgba(3,24,43,.82); padding:12px 14px; margin-bottom:12px; }
-  .panel h2 { font-size:13px; letter-spacing:2px; color:#7fe3ff; margin:0 0 8px;
-              border-bottom:1px solid #1288c4; padding-bottom:6px; }
+  .panel { border:1px solid var(--line); background:var(--panel); padding:12px 14px; margin-bottom:12px; }
+  .panel h2 { font-size:13px; letter-spacing:2px; color:var(--accent2); margin:0 0 8px;
+              border-bottom:1px solid var(--line); padding-bottom:6px; }
   .panel p { font-size:14px; margin:6px 0; }
-  .ok { color:#9fe8c8; } .mute { color:#9fd8f2; }
-  #stageWrap { border:1px solid #1288c4; background:rgba(1,10,20,.55); }
+  .ok { color:var(--ok); } .mute { color:var(--mute); }
+  #stageWrap { border:1px solid var(--line); background:var(--stage); }
   #stage { position:relative; width:min(62vw,640px); aspect-ratio:1; margin:0 auto; }
   canvas { width:100%; height:100%; display:block; }
   #state { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
            justify-content:flex-end; padding-bottom:2%; pointer-events:none; text-align:center; }
   #stateWord { font-family:"Segoe UI",Arial,sans-serif; font-size:40px; letter-spacing:10px;
-               color:#eafaff; text-shadow:0 0 16px #19bfff; }
-  #stateHint { font-size:16px; color:#a9def5; margin-top:4px; }
+               color:var(--text); text-shadow:0 0 16px var(--accent); }
+  #stateHint { font-size:16px; color:var(--mute); margin-top:4px; }
   .bigClock { font-size:34px; color:#fff; font-weight:bold; }
-  .stateBig { font-size:24px; color:#34e6be; font-weight:bold; letter-spacing:3px; }
+  .stateBig { font-size:24px; color:var(--ok); font-weight:bold; letter-spacing:3px; }
   .row { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px; }
   button { font-family:inherit; font-size:15px; font-weight:bold; padding:11px 18px; cursor:pointer;
-           color:#eafaff; background:rgba(4,42,70,.85); border:1px solid #27c4ff;
-           box-shadow:0 0 12px rgba(39,196,255,.35); }
-  button:hover, button:focus { background:rgba(0,110,170,.65); outline:2px solid #b9f1ff; }
-  button.big { font-size:18px; padding:13px 26px; background:rgba(10,74,115,.9); }
+           color:var(--text); background:var(--btn); border:1px solid var(--accent2);
+           box-shadow:0 0 12px var(--glow); }
+  button:hover, button:focus { background:var(--btn-hover); outline:2px solid var(--bright); }
+  button.big { font-size:18px; padding:13px 26px; background:var(--btn); }
   .stack button { display:block; width:100%; margin:6px 0; text-align:left; }
-  #terminal { margin:12px; border:1px solid #1288c4; background:rgba(2,15,28,.9); padding:12px 16px; }
-  #terminal h2 { font-size:13px; letter-spacing:2px; color:#7fe3ff; margin:0 0 8px; }
+  #terminal { margin:12px; border:1px solid var(--line); background:var(--terminal); padding:12px 16px; }
+  #terminal h2 { font-size:13px; letter-spacing:2px; color:var(--accent2); margin:0 0 8px; }
   #said { min-height:30px; font-size:19px; color:#fff; margin:6px 0 10px; }
   input { font-family:inherit; font-size:17px; padding:12px 14px; width:min(92vw,640px);
-          border:1px solid #27c4ff; background:#020f1c; color:#fff; }
+          border:1px solid var(--accent2); background:var(--terminal); color:var(--text); }
   @media (max-width:900px){ main.cockpit{grid-template-columns:1fr;} #stage{width:min(92vw,560px);} }
 </style>
 </head>
@@ -53,6 +77,7 @@
 <header>
   <h1>J.A.R.V.I.S</h1><span class="dot">●</span><span class="status" id="topStatus">READY</span>
   <span id="clock">--:--:--</span>
+  <button type="button" id="themeBtn">Theme: 🐻 Bear Red/Black</button>
 </header>
 <main class="cockpit">
   <div>
@@ -141,12 +166,39 @@
   // Smooth glowing orb like the other Jarvis builds: glass sphere with a
   // bright core, segmented rings turning around it, a tick dial, and a
   // circular voice waveform. Original drawing code.
-  var COLORS = {
-    ready:     ["#ebfcff", "#40c4ff", "#043460", "56,200,255"],
-    listening: ["#f0fff8", "#34e6be", "#034642", "64,240,200"],
-    speaking:  ["#f5fdff", "#50cdff", "#063a78", "110,220,255"],
-    thinking:  ["#f8f4ff", "#9682ff", "#261c60", "170,150,255"]
+  var THEMES = {
+    bear: { label: "🐻 Bear Red/Black", colors: {
+      ready:     ["#ffebec", "#ff2a3c", "#4a060d", "255,60,72"],
+      listening: ["#fff4e6", "#ff7a40", "#501804", "255,150,80"],
+      speaking:  ["#fff0f0", "#ff4650", "#600812", "255,110,110"],
+      thinking:  ["#fce8ff", "#c83c78", "#380828", "230,90,150"] } },
+    classic: { label: "Classic Cyan", colors: {
+      ready:     ["#ebfcff", "#40c4ff", "#043460", "56,200,255"],
+      listening: ["#f0fff8", "#34e6be", "#034642", "64,240,200"],
+      speaking:  ["#f5fdff", "#50cdff", "#063a78", "110,220,255"],
+      thinking:  ["#f8f4ff", "#9682ff", "#261c60", "170,150,255"] } },
+    violet: { label: "Violet", colors: {
+      ready:     ["#f8f0ff", "#a855f7", "#2e1065", "192,132,252"],
+      listening: ["#fff0fc", "#e879f9", "#4a044e", "240,171,252"],
+      speaking:  ["#f5f3ff", "#8b5cf6", "#3b0764", "196,181,253"],
+      thinking:  ["#eef2ff", "#6366f1", "#1e1b4b", "165,180,252"] } }
   };
+  var THEME_ORDER = ["bear", "classic", "violet"];
+  var themeName = "bear";
+  try {
+    var saved = localStorage.getItem("jarvisTheme");
+    if (saved && THEMES[saved]) themeName = saved;
+  } catch (e) {}
+  function applyTheme(name) {
+    themeName = THEMES[name] ? name : "bear";
+    document.documentElement.setAttribute("data-theme", themeName);
+    document.getElementById("themeBtn").textContent = "Theme: " + THEMES[themeName].label;
+    try { localStorage.setItem("jarvisTheme", themeName); } catch (e) {}
+  }
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    applyTheme(THEME_ORDER[(THEME_ORDER.indexOf(themeName) + 1) % THEME_ORDER.length]);
+  });
+  applyTheme(themeName);
 
   function arcSeg(cx, cy, r, width, start, len, rgb, alpha) {
     ctx.beginPath();
@@ -166,6 +218,7 @@
                : mode === "speaking"  ? 1.0
                : mode === "thinking"  ? 0.6 : 0.3;
     level += (target - level) * 0.06;
+    var COLORS = THEMES[themeName].colors;
     var col = COLORS[mode] || COLORS.ready;
     var w = canvas.width, cx = w / 2, cy = w / 2 - 30;
     ctx.clearRect(0, 0, w, w);
@@ -337,7 +390,7 @@
   });
 
   // Let Jarvis code / tests drive the hologram: window.jarvisHologram.setMode("listening")
-  window.jarvisHologram = { setMode: setMode, speakBack: speakBack };
+  window.jarvisHologram = { setMode: setMode, speakBack: speakBack, applyTheme: applyTheme };
 })();
 </script>
 </body>
