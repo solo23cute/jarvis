@@ -76,10 +76,35 @@ def coding_handle(text):
     return None
 
 
+def level_handle(text):
+    """Special level designer commands."""
+    low = str(text or "").strip().lower()
+    try:
+        import level_designer
+    except Exception:
+        return None
+    m = re.match(r"level ideas(?: for (.+))?\??$", low)
+    if m:
+        return level_designer.level_ideas((m.group(1) or "Candy Rush").title())
+    m = re.match(r"(?:design|make|create) (?:me )?(?:a |an )?(.+?) level(?: for (.+))?$", low)
+    if m and "code" not in low:
+        theme = m.group(1).strip()
+        game = (m.group(2) or "Candy Rush").strip().title()
+        difficulty = "hard" if "hard" in theme else "easy" if "easy" in theme else "normal"
+        theme = theme.replace("hard ", "").replace("easy ", "").strip() or "candy"
+        return level_designer.design_level_reply(game, theme, difficulty)
+    if low.startswith("design a level") or low == "design level":
+        return level_designer.design_level_reply()
+    return None
+
+
 def handle(text, opener=None):
     t = " " + re.sub(r"[^a-z0-9 ]", " ", str(text or "").lower()).strip() + " "
     t = re.sub(r"\s+", " ", t)
     opener = opener or _open
+    level = level_handle(text)
+    if level:
+        return level
     coding = coding_handle(text)
     if coding:
         return coding
