@@ -81,14 +81,15 @@ public class JarvisAutoplayService extends AccessibilityService {
     /** Called from MainActivity after the user confirms in Jarvis. */
     String startSession(String gameName, int minutes, String playStyle) {
         if (running) return "Autoplay is already running. Tap STOP first.";
-        minutes = Math.max(1, Math.min(minutes, 120));
+        final int sessionMinutes = Math.max(1, Math.min(minutes, 120));
+        minutes = sessionMinutes;
         style = playStyle == null ? "active" : playStyle;
         running = true; taps = 0; learnedButtons = 0; sessionNotes.clear();
         endAt = System.currentTimeMillis() + minutes * 60000L;
         showStopButton();
         handler.postDelayed(this::step, 2500);
-        handler.postDelayed(() -> { if (running) stopSession("Autoplay finished (" + minutes + " minutes). Learned " + learnedButtons + " buttons, " + taps + " taps."); },
-                minutes * 60000L);
+        handler.postDelayed(() -> { if (running) stopSession("Autoplay finished (" + sessionMinutes + " minutes). Learned " + learnedButtons + " buttons, " + taps + " taps."); },
+                sessionMinutes * 60000L);
         return "Autoplay started for " + gameName + " (" + minutes + " min, " + style + "). STOP button is on screen.";
     }
 
