@@ -668,6 +668,14 @@ class JarvisWindow:
         self.theme_btn.pack(side="right", padx=(3, 12), pady=8)
         self.voice_btn = self._button(header, "Voice: On", self.toggle_voice)
         self.voice_btn.pack(side="right", padx=(3, 12), pady=8)
+        try:
+            import voice as _voice
+            _label = _voice.VOICE_STYLES[_voice.voice_style()]["label"]
+        except Exception:
+            _label = "Bear Jarvis"
+        self.voice_style_btn = self._button(
+            header, "Voice style: " + _label, self.cycle_voice_style)
+        self.voice_style_btn.pack(side="right", padx=(3, 12), pady=8)
         self._button(header, "Full app", self.open_app).pack(side="right", padx=3, pady=8)
         self._button(header, "Settings", self.open_settings).pack(side="right", padx=3, pady=8)
         self._button(header, "Call phone", self.call_phone_dialog).pack(side="right", padx=3, pady=8)
@@ -780,7 +788,7 @@ class JarvisWindow:
         linkrow.pack(fill="x", padx=10, pady=(0, 10))
         tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(
             side="left", fill="x", expand=True)
-        self._button(linkrow, "Copy link", self.copy_link).pack(side="right")
+        self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
 
     # ------------------------------------------------------------ chat
     def _append(self, who, text):
@@ -908,6 +916,20 @@ class JarvisWindow:
             self.state = "calm"
             self.status_var.set("Ready")
 
+    def cycle_voice_style(self):
+        """Bear Jarvis -> Anime Bright -> Lilbear Playful (warm, upbeat, sassy).
+        The choice is remembered for next time."""
+        try:
+            import voice
+            label = voice.set_voice_style(voice.next_voice_style())
+        except Exception:
+            label = None
+        if label:
+            self.voice_style_btn.configure(text="Voice style: " + label)
+            self.status_var.set("Voice style: " + label)
+            self._append("Jarvis", "Voice style: " + label + ". I will remember that, Solo.")
+            self._speak("Hi Solo, this is my " + label + " voice. How do I sound?")
+
     def toggle_voice(self):
         self.voice_on = not self.voice_on
         self.voice_btn.config(text="Voice: On" if self.voice_on else "Voice: Off")
@@ -1006,12 +1028,32 @@ class JarvisWindow:
                 except Exception:
                     pass
                 url = "http://%s:%d/?token=%s" % (host, config.WEB_PORT, token)
-                if url != self.link_url:
-                    self.link_url = url
+                self.link_url = url
+                try:
+                    import tablet_link
+                    devices = tablet_link.connected_devices()
+                    self.link_var.set(
+                        "Tablet link (same WiFi): IP %s   Pairing code: %s   %s"
+                        % (host, tablet_link.pairing_code(),
+                           ("Connected: " + ", ".join(devices)) if devices
+                           else "Jarvis Mobile > Computer tab"))
+                except Exception:
                     self.link_var.set("Phone link: " + url)
         except Exception:
             pass
         self.root.after(2000, self._poll_link)
+
+    def new_pairing_code(self):
+        """New tablet pairing code; old tablet sessions are disconnected."""
+        try:
+            import tablet_link
+            code = tablet_link.reset_pairing_code()
+            self.status_var.set("New tablet pairing code: " + code)
+            self._append("Jarvis", "New tablet pairing code: " + code +
+                         ". Old tablets were disconnected. Same WiFi only.")
+        except Exception:
+            pass
+        self._poll_link()
 
     def open_settings(self):
         """Settings window inside Jarvis: your name, city, voice, always listen and a Call phone button."""
