@@ -196,6 +196,9 @@ No hidden screen watching: “ask about screen” only reads the visible words, 
 <button onclick="doWhatScreenSays()">✅ Do what the screen says</button>
 <button onclick="pointAtScreen()">👉 Point at something</button>
 <button onclick="dictateType()">🎙 Dictate: type anywhere</button>
+<button onclick="playDrama()">🎭 Play my drama</button>
+<button onclick="dramaControl('next')">⏭ Next episode</button>
+<button onclick="dramaControl('pause')">⏸ Pause drama</button>
 <button onclick="talk()">🎙 Hold-to-talk command</button></div>
 <div class="small" id="screenOut" style="margin-top:6px"></div>
 
@@ -462,6 +465,10 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  if(cm){show('agent');clickOnScreen(cm[1].trim());return;}
  const tm=raw.match(/^type\s+(.+)$/i);
  if(tm){say(nativeCall('typeOnScreen',tm[1])||'Typing needs Accessibility permission on.');return;}
+ if(/play.*drama|watch.*drama|open.*drama/.test(t)){show('agent');playDrama();return;}
+ if(/next episode/.test(t)){dramaControl('next');return;}
+ if(/pause.*(drama|episode|show)/.test(t)){dramaControl('pause');return;}
+ if(/resume.*(drama|episode|show)|continue watching/.test(t)){dramaControl('resume');return;}
  if(/^(go )?(back|home|recents|notifications)$/.test(t)){say(nativeCall('navigateScreen',t)||'Navigation needs Accessibility permission on.');return;}
  if(/^(grind|collect|level up|work my game)/.test(t)){show('agent');return done('Game goals are in the Agent tab: pick the game, grind, collect or level, and how long. Single-player only, STOP any time.');}
  if(t.includes('bear den store')||t==='store'){show('store');return done('Bear Den Store open. Everything free, Solo.');}
@@ -871,6 +878,24 @@ function dictateType(){say('Tap the text box you want, then talk — Jarvis will
  if(nativeCall('listen')!==null)return;
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}}
+
+/* ---------- drama mode: Jarvis plays dramas so Solo can watch ---------- */
+const DRAMA_APPS=['ReelShort','DramaBox','ShortMax','FlexTV','GoodShort','NetShort','YouTube','Netflix','Hulu','Disney+','Max','Prime Video','Tubi'];
+function playDrama(){const app=prompt('Which drama app, Solo? e.g. '+DRAMA_APPS.slice(0,6).join(', '),
+ store.dramaApp||'ReelShort');if(!app)return;store.dramaApp=app.trim();save();
+ const opened=nativeCall('openApp',store.dramaApp);
+ if(opened===null){say('Drama mode needs the Jarvis Android app, Solo.');return;}
+ if(!opened){say('I could not find '+store.dramaApp+' on this device, Solo. Open it once yourself, then Jarvis can play it.');return;}
+ say('Opening '+store.dramaApp+', Solo. Jarvis will tap Continue or Play so you can watch. No purchases, ever.');
+ setTimeout(()=>{agentMsg(nativeCall('runAgentTask','Play drama in '+store.dramaApp,
+  JSON.stringify(['Continue Watching','Continue','Resume','Play','Watch Now']),6,false)
+  ||'Playing needs Accessibility permission on.');
+  say('If it asks to pay or unlock, Jarvis stops and asks you first, Solo.');},3500);}
+function dramaControl(what){const steps=what==='next'?['Next Episode','Next','Episode']
+ :what==='pause'?['Pause']:['Resume','Continue Watching','Play'];
+ agentMsg(nativeCall('runAgentTask','Drama '+what,JSON.stringify(steps),4,false)
+  ||'That needs Accessibility permission on, with the drama app open.');
+ say(what==='next'?'Next episode coming up, Solo.':what==='pause'?'Pausing your drama, Solo.':'Resuming your drama, Solo.');}
 
 /* ---------- tablet to computer (same WiFi, pairing code, no cloud) ---------- */
 store.pc=store.pc||{ip:'',session:''};

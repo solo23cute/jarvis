@@ -141,3 +141,9 @@ the same preset via the **Voice style** button (Bear → Anime → Lilbear Playf
   background, tray icon (close = minimize to tray), **⏰ Start with
   Windows** toggle, global **Ctrl+Alt+J**. Build the exe from
   `standalone.py` (PyInstaller) — no browser tab ever opens.
+
+- **Drama mode 🎭:** **Play my drama** opens your drama app (ReelShort,
+  DramaBox, ShortMax, FlexTV, GoodShort, Netflix, YouTube…), taps Continue/
+  Resume/Play so you can watch; **⏭ Next episode**, **⏸ Pause**, say
+  "next episode" / "pause drama" / "resume drama". Never buys/unlocks —
+  pay screens stop and ask you. Needs Accessibility permission.
