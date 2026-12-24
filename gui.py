@@ -146,9 +146,9 @@ def orb_ring_segments(phase=0.0):
         return out
     d = math.degrees(phase)
     return [
-        (1.28, segs(d * 22, [(0, 86), (104, 52), (176, 118), (316, 30)]), 0.030),
-        (1.42, segs(-d * 14, [(10, 38), (66, 96), (186, 44), (252, 82)]), 0.018),
-        (1.58, segs(d * 8, [(0, 150), (180, 60), (262, 74)]), 0.012),
+        (1.36, segs(d * 22, [(0, 86), (104, 52), (176, 118), (316, 30)]), 0.042),
+        (1.50, segs(-d * 14, [(10, 38), (66, 96), (186, 44), (252, 82)]), 0.024),
+        (1.64, segs(d * 8, [(0, 150), (180, 60), (262, 74)]), 0.016),
     ]
 
 
@@ -173,9 +173,9 @@ def render_orb_frame(width, height, phase=0.0, state="calm"):
     core_c, mid_c, edge_c, ring_c, energy = ORB_STATE_STYLE.get(state, ORB_STATE_STYLE["calm"])
     SS = 1.5  # supersample for smooth edges
     W, H = int(width * SS), int(height * SS)
-    cx, cy = W / 2, (H - 56 * SS) / 2
+    cx, cy = W / 2, (H - 64 * SS) / 2
     pulse = 0.5 + 0.5 * math.sin(phase * 6)
-    R = min(W, H - 56 * SS) * 0.30
+    R = min(W, H - 64 * SS) * 0.285
     cache_key = (W, H, state)
     cached = _ORB_BASE_CACHE.get(cache_key)
     if cached is not None:
@@ -184,7 +184,31 @@ def render_orb_frame(width, height, phase=0.0, state="calm"):
         _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
         _draw_orb_word(d, W, H, cx, SS, state, ImageFont)
         return img.convert("RGB").resize((int(width), int(height)), Image.BILINEAR)
-    img = Image.new("RGB", (W, H), (1, 10, 20))
+    img = Image.new("RGB", (W, H), (1, 8, 16))
+    # --- HUD backdrop: blueprint grid, scanlines, corner brackets
+    bgd = ImageDraw.Draw(img, "RGBA")
+    step = int(42 * SS)
+    for gx in range(0, W, step):
+        bgd.line([gx, 0, gx, H], fill=ring_c + (16,), width=1)
+    for gy in range(0, H, step):
+        bgd.line([0, gy, W, gy], fill=ring_c + (16,), width=1)
+    for gx in range(0, W, step):
+        for gy in range(0, H, step):
+            bgd.ellipse([gx - 2, gy - 2, gx + 2, gy + 2], fill=ring_c + (42,))
+    for sy in range(0, H, int(5 * SS)):
+        bgd.line([0, sy, W, sy], fill=(0, 0, 0, 26), width=1)
+    # faint range rings + crosshair through the core
+    for f in (0.62, 0.92, 1.22):
+        rr = min(W, H) * f / 2
+        bgd.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=ring_c + (34,), width=max(1, int(SS)))
+    bgd.line([0, cy, W, cy], fill=ring_c + (26,), width=1)
+    bgd.line([cx, 0, cx, H], fill=ring_c + (26,), width=1)
+    bl, bm = int(34 * SS), int(12 * SS)
+    for sx, sy in ((bm, bm), (W - bm, bm), (bm, H - bm), (W - bm, H - bm)):
+        dx = bl if sx < W / 2 else -bl
+        dy = bl if sy < H / 2 else -bl
+        bgd.line([sx, sy, sx + dx, sy], fill=ring_c + (220,), width=max(2, int(3 * SS)))
+        bgd.line([sx, sy, sx, sy + dy], fill=ring_c + (220,), width=max(2, int(3 * SS)))
 
     # --- soft glow (drawn small, blurred, scaled up = cheap and smooth)
     glow = Image.new("RGBA", (W // 2, H // 2), (0, 0, 0, 0))
@@ -232,17 +256,38 @@ def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
     core_r = R * (0.20 + 0.05 * energy * pulse)
     d.ellipse([cx - core_r, cy - core_r, cx + core_r, cy + core_r], fill=(248, 254, 255, 255))
     hx, hy, hr = cx - R * 0.40, cy - R * 0.48, R * 0.13
-    d.ellipse([hx - hr, hy - hr * 0.55, hx + hr, hy + hr * 0.55], fill=(255, 255, 255, 62))
+    d.ellipse([hx - hr, hy - hr * 0.55, hx + hr, hy + hr * 0.55], fill=(255, 255, 255, 34))
     # circular voice waveform just outside the orb
-    wave_r = R * 1.10
+    wave_r = R * 1.06
     for a, h in orb_waveform_bars(72, phase, energy):
-        r2 = wave_r + h * R * 0.38
+        r2 = wave_r + h * R * 0.17
         x1, y1 = cx + math.cos(a) * wave_r, cy + math.sin(a) * wave_r
         x2, y2 = cx + math.cos(a) * r2, cy + math.sin(a) * r2
         alpha = int(90 + 150 * h)
         d.line([x1, y1, x2, y2], fill=ring_c + (alpha,), width=max(2, int(4 * SS)))
         cap = max(1.5, 1.7 * SS)
         d.ellipse([x2 - cap, y2 - cap, x2 + cap, y2 + cap], fill=(220, 248, 255, alpha))
+    # arc-reactor segment blocks: chunky trapezoid ring hugging the core
+    for i in range(24):
+        a0 = math.radians(i * 15) + phase * 0.22
+        rr = R * 1.20
+        alpha = 235 if i % 2 == 0 else 120
+        d.arc([cx - rr, cy - rr, cx + rr, cy + rr], math.degrees(a0),
+              math.degrees(a0) + 9.5, fill=ring_c + (alpha,), width=max(3, int(R * 0.062)))
+    # HUD labels around the core
+    try:
+        from PIL import ImageFont as _IF
+        try:
+            _f = _IF.truetype("DejaVuSansMono-Bold.ttf", int(12 * SS))
+        except Exception:
+            _f = _IF.load_default()
+        d.text((18 * SS, 16 * SS), "VOICE CORE // ONLINE", font=_f, fill=ring_c + (210,))
+        d.text((18 * SS, 34 * SS), "WAVEFORM 72-BAR", font=_f, fill=ring_c + (150,))
+        _t = "SYS." + state.upper()
+        _bb = d.textbbox((0, 0), _t, font=_f)
+        d.text((cx * 2 - 18 * SS - (_bb[2] - _bb[0]), 16 * SS), _t, font=_f, fill=ring_c + (210,))
+    except Exception:
+        pass
     # segmented rings turning around the orb
     for radius_f, spans, width_f in orb_ring_segments(phase):
         rr = R * radius_f
@@ -256,7 +301,7 @@ def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
                 cap = wdt / 2
                 d.ellipse([px - cap, py - cap, px + cap, py + cap], fill=ring_c + (235,))
     # tick dial + orbiting nodes
-    tick_r = R * 1.50
+    tick_r = R * 1.58
     for i in range(72):
         a = math.pi * 2 * i / 72 + phase * 0.35
         long_tick = (i % 6 == 0)
@@ -266,7 +311,7 @@ def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
                fill=ring_c + (200 if long_tick else 110,), width=max(2, int(2 * SS)))
     for i in range(5):
         a = phase * (1.1 if i % 2 else -0.8) + i * (math.pi * 2 / 5)
-        rr = R * (1.42 if i % 2 else 1.28)
+        rr = R * (1.50 if i % 2 else 1.36)
         px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr
         pr = R * 0.028
         d.ellipse([px - pr * 2.2, py - pr * 2.2, px + pr * 2.2, py + pr * 2.2],
@@ -295,9 +340,76 @@ def _draw_orb_word(d, W, H, cx, SS, state, ImageFont):
            font=font, fill=(234, 250, 255, 255))
 
 
+def system_stats():
+    """Real CPU/RAM/disk percentages for the HUD gauges (stdlib only).
+
+    Returns dict with 0-100 floats or None when a value is unavailable,
+    so the HUD shows a dash instead of inventing a number.
+    """
+    import os
+    import shutil
+    stats = {"cpu": None, "ram": None, "disk": None}
+    try:
+        total, _used, free = shutil.disk_usage(os.path.expanduser("~"))
+        if total:
+            stats["disk"] = 100.0 * (total - free) / total
+    except Exception:
+        pass
+    try:
+        import psutil  # optional, present in some builds
+        stats["cpu"] = float(psutil.cpu_percent(interval=None))
+        stats["ram"] = float(psutil.virtual_memory().percent)
+        return stats
+    except Exception:
+        pass
+    try:  # Linux /proc/meminfo
+        info = {}
+        with open("/proc/meminfo") as fh:
+            for line in fh:
+                parts = line.split()
+                if len(parts) >= 2:
+                    info[parts[0].rstrip(":")] = float(parts[1])
+        if info.get("MemTotal"):
+            avail = info.get("MemAvailable", info.get("MemFree", 0))
+            stats["ram"] = 100.0 * (info["MemTotal"] - avail) / info["MemTotal"]
+    except Exception:
+        pass
+    try:  # Windows physical memory via ctypes
+        import ctypes
+
+        class _MemStatus(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+        ms = _MemStatus()
+        ms.dwLength = ctypes.sizeof(_MemStatus)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+            stats["ram"] = float(ms.dwMemoryLoad)
+    except Exception:
+        pass
+    try:
+        load = os.getloadavg()[0]
+        stats["cpu"] = min(100.0, 100.0 * load / max(1, os.cpu_count() or 1))
+    except Exception:
+        pass
+    return stats
+
+
+def gauge_text(label, value):
+    """One HUD gauge line, e.g. 'CPU  [██████░░░░]  57%'."""
+    if value is None:
+        return "%-4s [----------]   --" % label
+    filled = int(round(max(0.0, min(100.0, value)) / 10.0))
+    bar = "█" * filled + "░" * (10 - filled)
+    return "%-4s [%s] %3d%%" % (label, bar, round(value))
+
+
 BG = "#010a14"
-PANEL = "#04263d"
-LINE = "#0e5a86"
+PANEL = "#03182b"
+LINE = "#1288c4"
 TEXT = "#eafaff"
 MUTE = "#9fd8f2"
 PURPLE = "#19bfff"  # hologram cyan
@@ -324,10 +436,17 @@ class JarvisWindow:
         self.link_url = ""
         self.link_var = tk.StringVar(value="Phone link: starting...")
         self.status_var = tk.StringVar(value="Ready")
+        self.clock_var = tk.StringVar(value="")
+        self.date_var = tk.StringVar(value="")
+        self.session_state_var = tk.StringVar(value="READY")
+        self.cpu_var = tk.StringVar(value=gauge_text("CPU", None))
+        self.ram_var = tk.StringVar(value=gauge_text("RAM", None))
+        self.disk_var = tk.StringVar(value=gauge_text("DISK", None))
+        self._tick = 0
         root.title("Jarvis")
         root.configure(bg=BG)
-        root.geometry("980x900")
-        root.minsize(640, 580)
+        root.geometry("1320x880")
+        root.minsize(1020, 700)
         self._build(scrolledtext)
         self._animate()
         self._poll_link()
@@ -349,54 +468,150 @@ class JarvisWindow:
     # ------------------------------------------------------------ layout
     def _button(self, parent, text, command, bg=PANEL, fg=TEXT):
         tk = self.tk
-        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg, activebackground=LINE,
-                         activeforeground=TEXT, relief="flat", padx=10, pady=5, cursor="hand2")
+        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg, activebackground="#0a4a73",
+                         activeforeground=TEXT, relief="flat", padx=10, pady=5, cursor="hand2",
+                         font=("Consolas", 10, "bold"), highlightthickness=1,
+                         highlightbackground=LINE, highlightcolor="#7fe3ff", bd=0)
+
+    def _panel(self, parent, title):
+        tk = self.tk
+        frame = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
+        tk.Label(frame, text=title, bg=PANEL, fg="#7fe3ff", font=("Consolas", 11, "bold"),
+                 anchor="w").pack(fill="x", padx=10, pady=(8, 2))
+        tk.Frame(frame, bg=LINE, height=1).pack(fill="x", padx=10, pady=(0, 6))
+        return frame
+
+    def _hud_label(self, parent, text=None, var=None, size=10, fg=TEXT, bold=False, pady=1):
+        tk = self.tk
+        kw = {"textvariable": var} if var is not None else {"text": text}
+        lbl = tk.Label(parent, bg=PANEL, fg=fg, anchor="w", justify="left",
+                       font=("Consolas", size, "bold" if bold else "normal"), **kw)
+        lbl.pack(fill="x", padx=10, pady=pady)
+        return lbl
 
     def _build(self, scrolledtext):
         tk = self.tk
-        header = tk.Frame(self.root, bg=BG)
-        header.pack(fill="x", padx=14, pady=(12, 4))
-        tk.Label(header, text="Jarvis", bg=BG, fg=TEXT, font=("Segoe UI", 30, "bold")).pack(side="left")
-        tk.Label(header, textvariable=self.status_var, bg=BG, fg=MUTE, font=("Segoe UI", 14)).pack(side="left", padx=12)
+        # ---- top HUD bar
+        header = tk.Frame(self.root, bg=BG, highlightthickness=1, highlightbackground=LINE)
+        header.pack(fill="x", padx=10, pady=(10, 6))
+        tk.Label(header, text="J . A . R . V . I . S", bg=BG, fg="#bff1ff",
+                 font=("Segoe UI", 26, "bold")).pack(side="left", padx=(14, 6), pady=6)
+        tk.Label(header, text="●", bg=BG, fg="#34e6be", font=("Segoe UI", 14)).pack(side="left")
+        tk.Label(header, textvariable=self.status_var, bg=BG, fg=MUTE,
+                 font=("Consolas", 12, "bold")).pack(side="left", padx=6)
         self.voice_btn = self._button(header, "Voice: On", self.toggle_voice)
-        self.voice_btn.pack(side="right", padx=3)
-        self._button(header, "Full app", self.open_app).pack(side="right", padx=3)
-        self._button(header, "Settings", self.open_settings).pack(side="right", padx=3)
-        self._button(header, "Call phone", self.call_phone_dialog).pack(side="right", padx=3)
+        self.voice_btn.pack(side="right", padx=(3, 12), pady=8)
+        self._button(header, "Full app", self.open_app).pack(side="right", padx=3, pady=8)
+        self._button(header, "Settings", self.open_settings).pack(side="right", padx=3, pady=8)
+        self._button(header, "Call phone", self.call_phone_dialog).pack(side="right", padx=3, pady=8)
+        tk.Label(header, textvariable=self.clock_var, bg=BG, fg="#7fe3ff",
+                 font=("Consolas", 16, "bold")).pack(side="right", padx=14)
         self.call_var = tk.StringVar(value="")
         self.call_banner = tk.Label(self.root, textvariable=self.call_var, bg="#5b1220", fg="#fecdd3",
-                                    font=("Segoe UI", 10, "bold"), pady=4, wraplength=760)
-        self.canvas = tk.Canvas(self.root, width=940, height=430, bg=BG, highlightthickness=0)
-        self.canvas.pack(fill="x", padx=14, pady=(0, 2))
-        dash = tk.Frame(self.root, bg=BG)
-        dash.pack(fill="x", padx=14, pady=(2, 4))
-        tk.Label(dash, text="Dashboard:", bg=BG, fg=MUTE, font=("Segoe UI", 11, "bold")).pack(side="left", padx=(0, 6))
-        for label, cmd in (("Time", "what time is it"), ("Weather", "weather"), ("News", "news"),
-                           ("Joke", "tell me a joke"), ("Briefing", "daily briefing"),
-                           ("Downloads", "open downloads"), ("OneDrive", "open onedrive"),
-                           ("Google Drive", "open google drive"), ("Storage", "how much storage")):
-            self._button(dash, label, lambda c=cmd: self.send(c)).pack(side="left", padx=2)
+                                    font=("Segoe UI", 10, "bold"), pady=4, wraplength=900)
+
+        # ---- cockpit: left telemetry | central orb | right session
+        main = tk.Frame(self.root, bg=BG)
+        self.main_frame = main
+        main.pack(fill="both", expand=True, padx=10, pady=2)
+        main.columnconfigure(0, minsize=248)
+        main.columnconfigure(1, weight=1)
+        main.columnconfigure(2, minsize=248)
+        main.rowconfigure(0, weight=1)
+
+        left = tk.Frame(main, bg=BG)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        sys_panel = self._panel(left, "// SYSTEM")
+        sys_panel.pack(fill="x", pady=(0, 6))
+        self._hud_label(sys_panel, var=self.cpu_var, fg="#bff1ff")
+        self._hud_label(sys_panel, var=self.ram_var, fg="#bff1ff")
+        self._hud_label(sys_panel, var=self.disk_var, fg="#bff1ff")
+        self._hud_label(sys_panel, text="", pady=2)
+        sub_panel = self._panel(left, "// SUBSYSTEMS")
+        sub_panel.pack(fill="x", pady=(0, 6))
+        for name in ("VOICE CORE", "BRAIN", "MEMORY", "LEVEL DESIGNER", "CODING HELP"):
+            self._hud_label(sub_panel, text="●  " + name + "  ONLINE", fg="#9fe8c8", size=9)
+        self.phone_state_var = tk.StringVar(value="●  PHONE LINK  STARTING")
+        self._hud_label(sub_panel, var=self.phone_state_var, fg="#9fe8c8", size=9)
+        self._hud_label(sub_panel, text="", pady=2)
+        cmd_panel = self._panel(left, "// QUICK COMMANDS")
+        cmd_panel.pack(fill="both", expand=True)
+        grid = tk.Frame(cmd_panel, bg=PANEL)
+        grid.pack(fill="x", padx=8, pady=(0, 8))
+        grid.columnconfigure(0, weight=1)
+        grid.columnconfigure(1, weight=1)
+        commands = (("Time", "what time is it"), ("Weather", "weather"), ("News", "news"),
+                    ("Joke", "tell me a joke"), ("Briefing", "daily briefing"),
+                    ("Storage", "how much storage"), ("Downloads", "open downloads"),
+                    ("OneDrive", "open onedrive"), ("Drive", "open google drive"),
+                    ("Design level", "design a candy level for candy rush"))
+        for i, (label, cmd) in enumerate(commands):
+            self._button(grid, label, lambda c=cmd: self.send(c)).grid(
+                row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2)
+
+        center = tk.Frame(main, bg=BG, highlightthickness=1, highlightbackground=LINE)
+        center.grid(row=0, column=1, sticky="nsew")
+        self.canvas = tk.Canvas(center, width=720, height=520, bg=BG, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+
+        right = tk.Frame(main, bg=BG)
+        right.grid(row=0, column=2, sticky="nsew", padx=(6, 0))
+        ses_panel = self._panel(right, "// SESSION")
+        ses_panel.pack(fill="x", pady=(0, 6))
+        self._hud_label(ses_panel, var=self.clock_var, size=22, fg="#ffffff", bold=True, pady=2)
+        self._hud_label(ses_panel, var=self.date_var, size=10, fg=MUTE)
+        self._hud_label(ses_panel, text="STATE", size=9, fg="#7fe3ff", bold=True, pady=(8, 0))
+        self._hud_label(ses_panel, var=self.session_state_var, size=16, fg="#34e6be", bold=True)
+        self._hud_label(ses_panel, text="Say 'Jarvis' or tap Talk.", size=9, fg=MUTE, pady=(4, 8))
+        dir_panel = self._panel(right, "// DIRECTIVES")
+        dir_panel.pack(fill="x", pady=(0, 6))
+        for label, cmd in (("🎙  Talk to Jarvis", None),
+                           ("Design a level", "design a food level for candy rush"),
+                           ("Help me code", "help me code"),
+                           ("Daily briefing", "daily briefing"),
+                           ("What can you do?", "what can you do")):
+            if cmd is None:
+                btn = self._button(dir_panel, label, self.talk, bg="#0a4a73")
+            else:
+                btn = self._button(dir_panel, label, lambda c=cmd: self.send(c))
+            btn.pack(fill="x", padx=8, pady=2)
+        tk.Frame(dir_panel, bg=PANEL, height=6).pack()
+        log_panel = self._panel(right, "// MISSION LOG")
+        log_panel.pack(fill="both", expand=True)
+        self._hud_label(log_panel, text="▸ HUD online", size=9, fg=MUTE)
+        self._hud_label(log_panel, text="▸ Voice core ready", size=9, fg=MUTE)
+        self._hud_label(log_panel, text="▸ Awaiting command…", size=9, fg=MUTE)
+
+        # ---- dialogue terminal
+        term = tk.Frame(self.root, bg=BG, highlightthickness=1, highlightbackground=LINE)
+        term.pack(fill="x", padx=10, pady=(6, 4))
+        tk.Label(term, text="// DIALOGUE TERMINAL", bg=BG, fg="#7fe3ff",
+                 font=("Consolas", 10, "bold"), anchor="w").pack(fill="x", padx=10, pady=(6, 2))
         self.chat = scrolledtext.ScrolledText(
-            self.root, height=14, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word",
-            font=("Segoe UI", 13), padx=10, pady=10)
-        self.chat.tag_config("me", foreground="#93c5fd", font=("Segoe UI", 11, "bold"))
-        self.chat.tag_config("jarvis", foreground="#c4b5fd", font=("Segoe UI", 11, "bold"))
-        self.chat.tag_config("body", foreground=TEXT, font=("Segoe UI", 11))
+            term, height=7, bg="#020f1c", fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word",
+            font=("Consolas", 11), padx=10, pady=8, highlightthickness=0)
+        self.chat.tag_config("me", foreground="#7fe3ff", font=("Consolas", 11, "bold"))
+        self.chat.tag_config("jarvis", foreground="#34e6be", font=("Consolas", 11, "bold"))
+        self.chat.tag_config("body", foreground=TEXT, font=("Consolas", 11))
         self.chat.configure(state="disabled")
-        self.chat.pack(fill="both", expand=True, padx=14, pady=4)
+        self.chat.pack(fill="x", padx=8, pady=(0, 8))
         row = tk.Frame(self.root, bg=BG)
-        row.pack(fill="x", padx=14, pady=6)
-        self.entry = tk.Entry(row, bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 14))
+        row.pack(fill="x", padx=10, pady=4)
+        tk.Label(row, text=">", bg=BG, fg="#34e6be", font=("Consolas", 16, "bold")).pack(side="left", padx=(4, 6))
+        self.entry = tk.Entry(row, bg="#020f1c", fg=TEXT, insertbackground="#34e6be", relief="flat",
+                              font=("Consolas", 13), highlightthickness=1, highlightbackground=LINE,
+                              highlightcolor="#7fe3ff")
         self.entry.pack(side="left", fill="x", expand=True, ipady=8)
         self.entry.bind("<Return>", lambda event: self._send_entry())
-        self._button(row, "Send", self._send_entry, bg=PURPLE, fg="#ffffff").pack(side="left", padx=(8, 0))
-        self._button(row, "Talk", self.talk).pack(side="left", padx=(6, 0))
+        self._button(row, "SEND", self._send_entry, bg="#0a6aa8", fg="#ffffff").pack(side="left", padx=(8, 0))
+        self._button(row, "🎙 TALK", self.talk, bg="#0a4a73").pack(side="left", padx=(6, 0))
         self.hf_var = tk.BooleanVar(value=False)
         tk.Checkbutton(row, text="Always listen", variable=self.hf_var, command=self.toggle_hands_free,
-                       bg=BG, fg=MUTE, selectcolor=PANEL, activebackground=BG, activeforeground=TEXT).pack(side="left", padx=(8, 0))
+                       bg=BG, fg=MUTE, selectcolor=PANEL, activebackground=BG, activeforeground=TEXT,
+                       font=("Consolas", 10)).pack(side="left", padx=(8, 0))
         linkrow = tk.Frame(self.root, bg=BG)
-        linkrow.pack(fill="x", padx=14, pady=(0, 10))
-        tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Segoe UI", 9), anchor="w").pack(
+        linkrow.pack(fill="x", padx=10, pady=(0, 10))
+        tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(
             side="left", fill="x", expand=True)
         self._button(linkrow, "Copy link", self.copy_link).pack(side="right")
 
@@ -486,7 +701,7 @@ class JarvisWindow:
         text = str((call or {}).get("text", "")).strip()
         self.call_var.set("Incoming call from Jarvis on your phone" + ((": " + text[:140]) if text else ""))
         try:
-            self.call_banner.pack(fill="x", padx=14, pady=(0, 2), before=self.canvas)
+            self.call_banner.pack(fill="x", padx=10, pady=(0, 4), before=self.main_frame)
         except Exception:
             pass
         self._append("Jarvis", "Incoming call from your phone." + ((" " + text) if text else ""))
@@ -687,7 +902,7 @@ class JarvisWindow:
         tk.Label(form, text=num_text, bg=BG, fg=TEXT, font=("Segoe UI", 10), justify="left").pack(anchor="w", pady=(10, 2))
         tk.Label(form, text="These in-app numbers are given to you by themselves. Real phone lines need a paid phone service.",
                  bg=BG, fg=MUTE, font=("Segoe UI", 9), wraplength=380, justify="left").pack(anchor="w", pady=(0, 4))
-        tk.Label(form, text="Phone: " + ("connected" if online else "not connected") + "  |  Uncensored mode: On (refuses only real harm)",
+        tk.Label(form, text="Phone: " + ("connected" if online else "not connected") + "  |  Safety: On",
                  bg=BG, fg=MUTE, font=("Segoe UI", 9), wraplength=380, justify="left").pack(anchor="w", pady=(6, 4))
 
         def save():
@@ -784,6 +999,19 @@ class JarvisWindow:
         """
         speeds = {"thinking": 0.16, "speaking": 0.11, "listening": 0.09}
         self.phase += speeds.get(self.state, 0.045)
+        self._tick += 1
+        if self._tick % 20 == 1:  # about once a second
+            import datetime
+            now = datetime.datetime.now()
+            self.clock_var.set(now.strftime("%H:%M:%S"))
+            self.date_var.set(now.strftime("%A  %d %B %Y"))
+            self.session_state_var.set({"calm": "READY", "listening": "LISTENING",
+                                        "speaking": "SPEAKING", "thinking": "THINKING"}.get(self.state, "READY"))
+            stats = system_stats()
+            self.cpu_var.set(gauge_text("CPU", stats["cpu"]))
+            self.ram_var.set(gauge_text("RAM", stats["ram"]))
+            self.disk_var.set(gauge_text("DISK", stats["disk"]))
+            self.phone_state_var.set("●  PHONE LINK  " + ("ONLINE" if self.link_url else "STARTING"))
         c = self.canvas
         W = max(c.winfo_width(), 380)
         H = max(c.winfo_height(), 320)
@@ -800,8 +1028,8 @@ class JarvisWindow:
                 pass
         # Fallback if Pillow is missing: simple smooth circles + word.
         import math
-        cx, cy = W / 2, (H - 56) / 2
-        R = min(W, H - 56) * 0.30
+        cx, cy = W / 2, (H - 64) / 2
+        R = min(W, H - 64) * 0.285
         for f, col in ((1.6, "#04263d"), (1.3, "#063a5c"), (1.0, "#0a6aa8"),
                        (0.7, "#27c4ff"), (0.38, "#bff1ff"), (0.2, "#ffffff")):
             r = R * f
