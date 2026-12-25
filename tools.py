@@ -1218,6 +1218,14 @@ for _module in (assistant, coding_help, level_designer, system_control, integrat
     TOOLS.update(_module.TOOLS)
 TOOLS.update(integrations.load_plugins())
 
+# Re-engineer + Re-craft, ported from Lil-Bear AI Studio and RemakeCraft
+# (see docs/REENGINEER-RECRAFT.md).
+import recraft  # noqa: E402
+import reengineer  # noqa: E402
+
+for _module in (recraft, reengineer):
+    TOOLS.update(_module.TOOLS)
+
 
 def tool_help():
     lines = []

@@ -114,6 +114,29 @@ Full details — including what was deferred and what was deliberately not porte
 (Clicker's uncensored mode and its password vault) and why — are in
 [docs/MERGED-FROM-CLICKER.md](docs/MERGED-FROM-CLICKER.md).
 
+## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
+
+Two more of your projects live in Jarvis now:
+
+- **🔍 Take it apart** (`reengineer.py`, from AI Studio's Re-engineer) — give
+  Jarvis an app's file list and/or a plain-words description of what the app
+  does, and it works out the blueprint: the screens, which features it has
+  (18 kinds, each explained in simple words with the clues that gave it
+  away), the data it keeps, and a step-by-step plan to rebuild it.
+- **♻️ Re-craft an app** (`recraft.py` + `axml.py`, from RemakeCraft) — pick
+  one of your own APKs (or a source ZIP) and Jarvis reads its manifest,
+  permissions and feature signals, shows you the blueprint, then builds a
+  **brand-new original** Android project from it — new package, new code,
+  working local screens for each feature area, in your choice of six themes
+  (Bear Red & Black is the default).
+
+The window has a **🛠 App maker** row for both, and you can also just ask
+Jarvis by voice or chat. The rules travel with the tools: only apps you own
+or are allowed to study, payments are never generated (they become a
+"set this up yourself" note), server features become offline ones, and
+nothing copies an app's code, art or assets. Full details are in
+[docs/REENGINEER-RECRAFT.md](docs/REENGINEER-RECRAFT.md).
+
 ## 4. Where things live
 
 All projects live in `~/jarvis_projects` (change with `JARVIS_WORKSPACE`). Jarvis can only
