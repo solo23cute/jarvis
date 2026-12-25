@@ -185,6 +185,11 @@ def main():
     history = []
     threading.Thread(target=reminder_watcher, args=(io,), daemon=True).start()
     try:
+        import routines
+        routines.start_scheduler(io.say, lambda text: handle(text, history, io), io.ask_yes_no)
+    except Exception:
+        pass  # routines are optional; reminders and everything else still work
+    try:
         if use_voice:
             voice_loop(io, history)
         else:

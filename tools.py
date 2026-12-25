@@ -1198,9 +1198,15 @@ import streamer_coach  # noqa: E402
 import suggestions  # noqa: E402
 import timers  # noqa: E402
 
+# HeyClicky-style extras (see docs/HEYCLICKY-EXTRAS.md).
+import buddy_draw  # noqa: E402
+import routines  # noqa: E402
+import walkthrough  # noqa: E402
+
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
-                streamer_coach, bluetooth_audio, desktop_agent):
+                streamer_coach, bluetooth_audio, desktop_agent,
+                buddy_draw, routines, walkthrough):
     TOOLS.update(_module.TOOLS)
 TOOLS.update(integrations.load_plugins())
 
