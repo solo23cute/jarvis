@@ -713,6 +713,9 @@ class JarvisWindow:
             self._hud_label(sub_panel, text="●  " + name + "  ONLINE", fg=self._t("ok"), size=9)
         self.phone_state_var = tk.StringVar(value="●  PHONE LINK  STARTING")
         self._hud_label(sub_panel, var=self.phone_state_var, fg=self._t("ok"), size=9)
+        self.brain_state_var = tk.StringVar(value="●  LILBEAR BRAIN  CHECKING")
+        self._hud_label(sub_panel, var=self.brain_state_var, fg=self._t("ok"), size=9)
+        threading.Thread(target=self._refresh_brain_state, daemon=True).start()
         self._hud_label(sub_panel, text="", pady=2)
         cmd_panel = self._panel(left, "// QUICK COMMANDS")
         cmd_panel.pack(fill="both", expand=True)
@@ -724,7 +727,8 @@ class JarvisWindow:
                     ("Joke", "tell me a joke"), ("Briefing", "daily briefing"),
                     ("Storage", "how much storage"), ("Downloads", "open downloads"),
                     ("OneDrive", "open onedrive"), ("Drive", "open google drive"),
-                    ("Design level", "design a candy level for candy rush"))
+                    ("Design level", "design a candy level for candy rush"),
+                    ("Lilbear", "ask lilbear to say hello"), ("Two brains", "ask both brains what you can do"))
         for i, (label, cmd) in enumerate(commands):
             self._button(grid, label, lambda c=cmd: self.send(c)).grid(
                 row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2)
@@ -1978,6 +1982,29 @@ class JarvisWindow:
             self.root.clipboard_clear()
             self.root.clipboard_append(self.link_url)
             self.status_var.set("Phone link copied. Paste it in the Jarvis Mobile app Settings > PC link.")
+        except Exception:
+            pass
+
+    def _refresh_brain_state(self):
+        """Show honestly whether the Lilbear second brain is live, and how.
+
+        Runs in a thread: the check probes Jarvis's own Ollama server, the
+        same connection both brains use (see lilbear_brain.connection_status).
+        """
+        text = "●  LILBEAR BRAIN  READY"
+        try:
+            import lilbear_brain
+            status = lilbear_brain.connection_status()
+            if status["engine"] == "ollama":
+                text = "●  LILBEAR BRAIN  LIVE · OLLAMA"
+            elif status["engine"] == "local model":
+                text = "●  LILBEAR BRAIN  LIVE · LOCAL MODEL"
+            else:
+                text = "●  LILBEAR BRAIN  ONLINE-READY · OFFLINE SKILLS ON"
+        except Exception:
+            pass
+        try:
+            self.brain_state_var.set(text)
         except Exception:
             pass
 

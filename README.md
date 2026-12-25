@@ -542,3 +542,31 @@ modes, payment features, and sending email (Jarvis still drafts only). Currency 
 stock prices need live-rate accounts, so they are listed in the gap-fill doc as picks for later,
 not built in.
 
+
+## 20. Two brains: Jarvis and Lilbear
+
+Jarvis has two brains now. His own brain is still the default. The second brain is **Lilbear**, from Solo's
+Lil-Bear AI Studio app: a playful, sassy red-and-black bear who explains things in simple words, one step
+at a time. Full details: [docs/SECOND-BRAIN.md](docs/SECOND-BRAIN.md).
+
+| Ask Jarvis | Tools |
+|---|---|
+| "Ask Lilbear to take this app idea apart" | `ask_lilbear` (one question to the bear, in her voice; the active brain does not change) |
+| "Switch brain to Lilbear" / "Switch back to Jarvis" | `switch_brain` (the chosen brain answers everything until you switch back; saved between runs) |
+| "Ask both brains what you can do" | `ask_both_brains` (both brains answer the same question, side by side) |
+| "Which brain is active?" | `which_brain` |
+| "Is Lilbear live?" | `brain_status` (her live engine right now, plus the active brain) |
+
+**Live, just like Jarvis:** Lilbear answers through the very same live connection Jarvis's own brain
+uses — the same Ollama, the same local model file, the same free keyless online brain, the same settings
+in `config.py`. There is no second provider and no API key anywhere. When Jarvis's brain is connected,
+she is connected. Her status is stated in every brain reply (`brain_status`, `which_brain`,
+`switch_brain`, `ask_lilbear`) and on the PC window's **LILBEAR BRAIN** line (`LIVE · OLLAMA`,
+`LIVE · LOCAL MODEL`, or `ONLINE-READY · OFFLINE SKILLS ON`). Her signature skill — taking an app or
+game idea apart into a feature blueprint (screens, features, rebuild plan) — is the Studio's own
+analyzer, already ported here as `reengineer`; it works fully offline as her fallback layer, together
+with her persona answers and Jarvis's shared offline brain for simple jobs. She does not have a
+*separate* model of her own — Solo asked for Jarvis's connection, shared — and the status line says
+honestly which engine would answer. The phone app adds **Ask Lilbear**, **Both brains** and
+**Switch brain** quick buttons. Same safety rules as Jarvis: payments are never generated, messages
+are drafted never sent, and consequential actions ask first.
