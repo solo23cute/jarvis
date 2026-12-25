@@ -1,9 +1,13 @@
 """Voice in and out, all free and offline when possible.
 
-Speech out:  Piper (free neural voices, best quality) if configured, otherwise pyttsx3
-             (uses the voices already installed on your computer).
-Speech in:   Vosk (free, offline) if a model is configured, otherwise Google's free
-             recognizer through the SpeechRecognition package (needs internet).
+Speech out:  Piper (free neural voices, best quality) if configured, then the optional
+             edge-tts voices (free Microsoft neural voices, need internet) when you
+             pick them, otherwise pyttsx3 (uses the voices already installed on your
+             computer).
+Speech in:   Vosk (free, offline) if a model is configured, then faster-whisper if
+             installed, then Windows Speech on Windows (built in, offline, no key —
+             merged from Clicker), and only then Google's free recognizer through
+             the SpeechRecognition package (needs internet).
 If no audio packages are installed, Jarvis falls back to typing.
 """
 import json
@@ -70,6 +74,130 @@ def next_voice_style(name=None):
     names = list(VOICE_STYLES)
     cur = name or voice_style()
     return names[(names.index(cur) + 1) % len(names)] if cur in names else names[0]
+
+
+# ------------------------------------------------- edge-tts voices (from Clicker)
+# Optional extra speech-out voices: Microsoft's free neural voices through the
+# edge-tts package (pip install edge-tts). They need internet. The offline voices
+# (Piper, then your computer's own voices) always stay as the fallback — edge-tts
+# is only used when you pick it with set_tts_engine("edge") or JARVIS_TTS=edge.
+EDGE_VOICES = {
+    "aria": "en-US-AriaNeural",
+    "jenny": "en-US-JennyNeural",
+    "ana": "en-US-AnaNeural",
+    "sonia": "en-GB-SoniaNeural",
+    "natasha": "en-AU-NatashaNeural",
+    "guy": "en-US-GuyNeural",
+    "christopher": "en-US-ChristopherNeural",
+    "ryan": "en-GB-RyanNeural",
+}
+_edge_voice = None
+
+
+def _edge_file(name):
+    from pathlib import Path
+    base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    return Path(base) / "Jarvis" / name
+
+
+def tts_engine():
+    """Which speech-out engine to prefer: 'edge' for edge-tts, otherwise 'local'."""
+    saved = ""
+    try:
+        saved = _edge_file("tts_engine.txt").read_text(encoding="utf-8").strip().lower()
+    except Exception:
+        pass
+    return saved or os.environ.get("JARVIS_TTS", "local").strip().lower()
+
+
+def set_tts_engine(name):
+    """Remember the speech-out engine ('edge' or 'local'). Returns True when saved."""
+    name = str(name or "").strip().lower()
+    if name not in ("edge", "local"):
+        return False
+    try:
+        path = _edge_file("tts_engine.txt")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name, encoding="utf-8")
+        return True
+    except Exception:
+        return False
+
+
+def edge_voice():
+    """Current edge-tts voice id (a friendly name from EDGE_VOICES also works)."""
+    global _edge_voice
+    if _edge_voice:
+        return _edge_voice
+    saved = ""
+    try:
+        saved = _edge_file("edge_voice.txt").read_text(encoding="utf-8").strip()
+    except Exception:
+        pass
+    saved = saved or os.environ.get("JARVIS_EDGE_VOICE", "aria")
+    _edge_voice = EDGE_VOICES.get(saved.lower(), saved if "Neural" in saved else EDGE_VOICES["aria"])
+    return _edge_voice
+
+
+def set_edge_voice(name):
+    """Pick an edge-tts voice by friendly name or full voice id. Returns the id or None."""
+    global _edge_voice
+    key = str(name or "").strip()
+    voice_id = EDGE_VOICES.get(key.lower(), key if "Neural" in key else None)
+    if not voice_id:
+        return None
+    _edge_voice = voice_id
+    try:
+        path = _edge_file("edge_voice.txt")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(voice_id, encoding="utf-8")
+    except Exception:
+        pass
+    return voice_id
+
+
+def list_edge_voices():
+    """Friendly name -> voice id for every built-in edge-tts voice."""
+    return dict(EDGE_VOICES)
+
+
+def _play_mp3(path):
+    system = platform.system()
+    if system == "Windows":
+        ps = ("Add-Type -AssemblyName presentationCore; "
+              "$p = New-Object System.Windows.Media.MediaPlayer; "
+              f"$p.Open([uri]'{path}'); $p.Play(); "
+              "while (-not $p.NaturalDuration.HasTimeSpan) { Start-Sleep -Milliseconds 100 }; "
+              "Start-Sleep -Seconds $p.NaturalDuration.TimeSpan.TotalSeconds; $p.Close()")
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=False)
+    elif shutil.which("ffplay"):
+        subprocess.run(["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", path], check=False)
+    elif shutil.which("mpv"):
+        subprocess.run(["mpv", "--really-quiet", path], check=False)
+    elif system == "Darwin" and shutil.which("afplay"):
+        subprocess.run(["afplay", path], check=False)
+    else:
+        raise RuntimeError("No MP3 player found for edge-tts output.")
+
+
+def _edge_speak(text):
+    """Say text with edge-tts. Raises when edge-tts is missing or fails."""
+    import asyncio
+
+    import edge_tts
+
+    async def _make(path):
+        communicate = edge_tts.Communicate(text, edge_voice())
+        await communicate.save(path)
+
+    fd, mp3 = tempfile.mkstemp(suffix=".mp3")
+    os.close(fd)
+    try:
+        asyncio.run(_make(mp3))
+        _play_mp3(mp3)
+    finally:
+        if os.path.exists(mp3):
+            os.remove(mp3)
 
 
 _PLAYFUL_OPENERS = ("Ooh, ", "Yes! ", "Got you, Solo — ", "Hehe, okay — ")
@@ -171,6 +299,12 @@ def speak(text):
         finally:
             if os.path.exists(wav):
                 os.remove(wav)
+    if tts_engine() == "edge":
+        try:
+            _edge_speak(text)
+            return
+        except Exception as exc:  # edge-tts missing or offline: fall back to local voices
+            print(f"(edge-tts unavailable, using local voice: {exc})")
     try:
         import pyttsx3
         if _engine is None:
@@ -208,6 +342,98 @@ def _vosk():
     return _vosk_model
 
 
+# ------------------------------------------------------- local speech in (from Clicker)
+
+_whisper_model = None
+
+
+def _has_faster_whisper():
+    import importlib.util
+    try:
+        return importlib.util.find_spec("faster_whisper") is not None
+    except Exception:
+        return False
+
+
+def windows_speech_available():
+    """True when Windows built-in speech recognition can run here (no key, offline)."""
+    if platform.system() != "Windows":
+        return False
+    return bool(shutil.which("powershell.exe") or shutil.which("powershell"))
+
+
+def transcribe_windows_speech(wav_bytes):
+    """Turn WAV bytes into text with Windows built-in speech recognition (from Clicker).
+
+    Free and offline: it uses System.Speech, which ships with Windows. Accuracy is
+    lower than Whisper, but it needs no download and no key. Raises RuntimeError
+    with a plain-language message when it cannot listen.
+    """
+    ps = shutil.which("powershell.exe") or shutil.which("powershell")
+    if platform.system() != "Windows" or not ps:
+        raise RuntimeError("Windows Speech is not available on this computer.")
+    folder = tempfile.mkdtemp(prefix="jarvis_stt_win_")
+    try:
+        wav_path = os.path.join(folder, "speech.wav")
+        with open(wav_path, "wb") as fh:
+            fh.write(wav_bytes)
+        script_path = os.path.join(folder, "listen.ps1")
+        script = (
+            "param([string]$Wav)\n"
+            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
+            "Add-Type -AssemblyName System.Speech\n"
+            "$rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine\n"
+            "$rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))\n"
+            "$rec.SetInputToWaveFile($Wav)\n"
+            "$result = $rec.Recognize()\n"
+            "if ($result -and $result.Text) { [Console]::Out.WriteLine($result.Text) }\n"
+            "$rec.Dispose()\n"
+        )
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(script)
+        kwargs = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "timeout": 45}
+        if os.name == "nt":
+            kwargs["creationflags"] = 0x08000000
+        proc = subprocess.run([ps, "-NoProfile", "-ExecutionPolicy", "Bypass",
+                               "-File", script_path, wav_path], **kwargs)
+        stdout = proc.stdout.decode("utf-8", "replace").strip()
+        stderr = proc.stderr.decode("utf-8", "replace").strip()
+        if proc.returncode != 0:
+            raise RuntimeError("Windows Speech could not listen: %s"
+                               % (stderr or ("error %d" % proc.returncode))[:160])
+        text = " ".join(stdout.split())
+        if not text:
+            raise RuntimeError("Windows Speech could not understand the recording.")
+        return text
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Windows Speech took too long to listen.")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def transcribe_faster_whisper(wav_bytes, model_name=""):
+    """Turn WAV bytes into text with faster-whisper (optional install, offline)."""
+    global _whisper_model
+    from faster_whisper import WhisperModel
+    model_name = (model_name or os.environ.get("JARVIS_WHISPER_MODEL") or "base").strip() or "base"
+    fd, path = tempfile.mkstemp(prefix="jarvis_stt_", suffix=".wav")
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(wav_bytes)
+        if _whisper_model is None:
+            _whisper_model = WhisperModel(model_name, device="cpu", compute_type="int8")
+        segments, _info = _whisper_model.transcribe(path)
+        return "".join(getattr(seg, "text", "") for seg in segments).strip()
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def local_stt_available():
+    """True when an offline speech-to-text option can run here (Vosk, faster-whisper or Windows Speech)."""
+    return bool(VOSK_MODEL or _has_faster_whisper() or windows_speech_available())
+
+
 def listen(timeout=8, phrase_limit=12):
     """Record one spoken phrase and return the text (lower-case). Returns '' if nothing heard."""
     import speech_recognition as sr
@@ -227,6 +453,26 @@ def listen(timeout=8, phrase_limit=12):
             return json.loads(rec.FinalResult()).get("text", "").strip()
         except Exception as exc:
             print(f"(Vosk error: {exc})")
+    # Local options merged from Clicker: faster-whisper, then Windows Speech.
+    wav = None
+    if _has_faster_whisper():
+        try:
+            if wav is None:
+                wav = audio.get_wav_data(convert_rate=16000, convert_width=2)
+            text = transcribe_faster_whisper(wav)
+            if text:
+                return text.lower()
+        except Exception as exc:
+            print(f"(faster-whisper error: {exc})")
+    if windows_speech_available():
+        try:
+            if wav is None:
+                wav = audio.get_wav_data(convert_rate=16000, convert_width=2)
+            text = transcribe_windows_speech(wav)
+            if text:
+                return text.lower()
+        except Exception as exc:
+            print(f"(Windows Speech error: {exc})")
     try:
         return recognizer.recognize_google(audio).lower()
     except sr.UnknownValueError:

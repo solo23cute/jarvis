@@ -15,6 +15,8 @@ pygame
 pynput
 pillow
 # Optional, for natural-sounding voices: pip install piper-tts
+# Optional, merged from Clicker: free Microsoft neural voices (needs internet): pip install edge-tts
+# Optional, merged from Clicker: offline speech-to-text without a Vosk model: pip install faster-whisper
 # Desktop agent: moves the mouse and types for you (free). Run with --dry-run first.
 pyautogui
 # Window control for Windows (list, focus, minimize, snap, close). Free.
