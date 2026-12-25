@@ -167,3 +167,31 @@ Connect **once** per device — Jarvis remembers you.
 4. **Merge** and **Delete** always ask Solo first. Nothing is hardcoded:
    the token lives encrypted on the device only (AndroidKeyStore on mobile,
    Windows DPAPI on PC). **Forget GitHub** removes it.
+
+## 🧠🐻 Two brains inside the app
+
+The app now carries **both brains in its own bundled brain** — no computer,
+no server, no internet needed:
+
+- **Jarvis** (brain number one, the default) — unchanged.
+- **Lilbear** (brain number two, from Lil-Bear AI Studio) — her persona, her
+  offline answers, and her blueprint skill (describe an app or game and she
+  takes it apart into screens, features in simple words, and a rebuild
+  plan), in the same simplified form this app's brain handles its skills.
+
+Switch any time: the **brain button in the top bar**, the **Brain picker**
+on the HUD tab, or say **"switch brain"**. The choice is remembered on this
+device, and the active brain is always labelled (top bar, the BRAIN line in
+// SYSTEM, and the name on every reply). Ask one brain by name — **"ask
+lilbear …"** / **"ask jarvis …"** — or hear both with **"both brains …"**
+(answers come from each brain's built-in knowledge). While Lilbear is
+active, Jarvis's command hands still work exactly the same.
+
+The optional **Bring your own model** layer now answers as whichever brain
+is active, using that brain's own personality as its system prompt. The key
+stays session-only and is never saved, exactly as before.
+
+Not included in the app: Lilbear's full PC Re-engineer analyzer (file lists,
+starter code) — that stays in the Python `reengineer.py` / `lilbear_brain.py`
+on the computer. The app has her simplified blueprint, labelled as such.
+
