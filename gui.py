@@ -815,6 +815,7 @@ class JarvisWindow:
         self._button(buddyrow, "🎙 Dictate type", self.dictate_type).pack(side="right")
         self._button(buddyrow, "🚗 Drive mode", self.drive_mode).pack(side="right")
         self._button(buddyrow, "👉 Teach / point", self.teach_point).pack(side="right")
+        self._button(buddyrow, "🧭 Walk me through", self.walkthrough_start).pack(side="right")
         self._button(buddyrow, "🐻 Cursor buddy", self.toggle_buddy).pack(side="right")
         self._button(buddyrow, "⏰ Start with Windows", self.toggle_autostart).pack(side="right")
         self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
@@ -1286,6 +1287,18 @@ class JarvisWindow:
             msg = "See the red circle, Solo? Click " + label + " when you are ready. I will wait."
             self.root.after(0, lambda: self._append("Jarvis", msg))
             self._speak(msg)
+        threading.Thread(target=work, daemon=True).start()
+
+    def walkthrough_start(self):
+        """Guided walkthrough: Jarvis speaks one step at a time and points."""
+        from tkinter import simpledialog
+        task = simpledialog.askstring("Jarvis walkthrough", "What should Jarvis walk you through?")
+        if not task:
+            return
+        def work():
+            import walkthrough
+            msg = walkthrough.execute_walkthrough({"action": "start", "task": task})
+            self.root.after(0, lambda: self._append("Jarvis", msg))
         threading.Thread(target=work, daemon=True).start()
 
     def drive_mode(self):
