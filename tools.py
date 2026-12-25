@@ -1210,19 +1210,21 @@ import designer_upgrade  # noqa: E402
 import idea_to_game  # noqa: E402
 import model_forge  # noqa: E402
 
+for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
+                timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
+                streamer_coach, bluetooth_audio, desktop_agent,
+                buddy_draw, routines, walkthrough,
+                concept_art, designer_upgrade, idea_to_game, model_forge):
+    TOOLS.update(_module.TOOLS)
+TOOLS.update(integrations.load_plugins())
+
 # Re-engineer + Re-craft, ported from Lil-Bear AI Studio and RemakeCraft
 # (see docs/REENGINEER-RECRAFT.md).
 import recraft  # noqa: E402
 import reengineer  # noqa: E402
 
-for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
-                timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
-                streamer_coach, bluetooth_audio, desktop_agent,
-                buddy_draw, routines, walkthrough,
-                concept_art, designer_upgrade, idea_to_game, model_forge,
-                recraft, reengineer):
+for _module in (recraft, reengineer):
     TOOLS.update(_module.TOOLS)
-TOOLS.update(integrations.load_plugins())
 
 
 def tool_help():
