@@ -1,5 +1,13 @@
-"""One conversation turn. Shared by the PC console (main.py) and the phone server (server.py)."""
-from brain import BrainOffline, chat, parse_reply, system_prompt
+"""One conversation turn. Shared by the PC console (main.py) and the phone server (server.py).
+
+Two brains: turns go to Jarvis's own brain (brain.py) by default, or to the
+Lilbear second brain (lilbear_brain.py) when Solo has switched to her with
+the switch_brain tool. Both brains speak the same JSON reply protocol, so
+nothing downstream changes.
+"""
+import brain
+import lilbear_brain
+from brain import BrainOffline, parse_reply
 from tools import run_tool
 
 MAX_STEPS = 5  # how many tool calls one request may chain together
@@ -13,7 +21,12 @@ def run_turn(user_text, history, emit):
     history.append({"role": "user", "content": user_text})
     for _ in range(MAX_STEPS):
         try:
-            raw = chat([{"role": "system", "content": system_prompt()}] + history[-30:])
+            if lilbear_brain.active_brain() == lilbear_brain.BRAIN_LILBEAR:
+                # Lilbear's chat never raises BrainOffline: she answers with
+                # her offline fallback words instead.
+                raw = lilbear_brain.chat([{"role": "system", "content": lilbear_brain.system_prompt()}] + history[-30:])
+            else:
+                raw = brain.chat([{"role": "system", "content": brain.system_prompt()}] + history[-30:])
         except BrainOffline:
             emit("say", "I cannot reach my brain for that request right now. I tried Ollama, the local model, "
                  "the free online brain and the small offline brain. In offline mode I can still set reminders, "

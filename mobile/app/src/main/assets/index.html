@@ -366,7 +366,7 @@ $('tabs').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" onclick="show(\''+v[
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='view-'+v));
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData(); if(v==='computer')pcRestore(); if(v==='github')ghRestore();}
-const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store'];
+const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store','Ask Lilbear','Both brains','Switch brain'];
 $('quick').innerHTML=QUICK.map(q=>'<button onclick="run(\''+q.toLowerCase()+'\')">'+q+'</button>').join('');
 
 /* ---------- clock / system / orb ---------- */

@@ -35,6 +35,11 @@ COMMANDS = (
         "phrases": ("what time is it", "tell me a joke", "open notepad", "weather", "news"),
     },
     {
+        "name": "second_brain",
+        "does": "Jarvis has two brains: his own, plus Lilbear from Lil-Bear AI Studio. Ask Lilbear a question, switch which brain answers, or ask both brains at once.",
+        "phrases": ("ask lilbear", "switch brain", "ask both brains", "lilbear brain", "which brain"),
+    },
+    {
         "name": "yes",
         "does": "Say yes when Jarvis asks for approval.",
         "phrases": ("yes", "yeah", "yep", "sure", "do it", "go ahead", "okay", "confirm"),
