@@ -107,3 +107,54 @@ test('github connect mobile: connect once, repos/files/branch/commit/PR/actions,
   assert.ok(!/ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/.test(html + main),
     'no hardcoded GitHub token');
 });
+
+test('two brains inside the app: lilbear brain + in-app switch', () => {
+  for (const s of ['brainBtn', 'brainSel', 'brainLine', 'brainStatus',
+    'toggleBrain', 'setBrain', 'applyBrain', 'activeBrain', 'brainName',
+    'whichBrainText', 'askLilbear', 'askJarvis', 'askBoth', 'bothIntro',
+    'lilbearReply', 'lilbearBlueprint', 'jarvisReply', 'LILBEAR_PERSONA',
+    'JARVIS_PERSONA', 'brainSystemPrompt', 'thatladybears made me',
+    'brain number two', 'Lil-Bear AI Studio'])
+    assert.ok(html.includes(s), s);
+  // the switch persists in the same on-device store as theme/voice style,
+  // defaults to jarvis, and is written through the existing save()
+  assert.match(html, /store\.brain=brainOrDefault\(store\.brain\)/);
+  assert.match(html, /function setBrain\(name,announce\)\{store\.brain=brainOrDefault\(name\);save\(\);applyBrain\(\);/);
+  // quick buttons from PR #24 now land on real in-app handling
+  assert.match(html, /\^ask lilbear/);
+  assert.match(html, /\^both brains/);
+  assert.match(html, /t==='switch brain'/);
+  // the active brain is always labelled: header button + subsystem line
+  assert.match(html, /id="brainBtn"[^>]*>🧠 Jarvis<\/button>/);
+  assert.match(html, /BRAIN: <span id="brainLine">JARVIS<\/span>/);
+});
+
+test('BYO model answers as the active brain; key still session-only', () => {
+  assert.match(html, /function askOwnModelAs\(brain,prompt,cb\)/);
+  assert.match(html, /role:'system',content:brainSystemPrompt\(brain\)/);
+  assert.match(html, /function askOwnModel\(prompt,cb\)\{askOwnModelAs\(activeBrain\(\),prompt,cb\);\}/);
+  assert.match(html, /answers as whichever brain is active/);
+});
+
+test('jarvis brain behaviour unchanged by the second brain', () => {
+  assert.ok(html.includes("return done('I heard you. I can do that best with a command like: open YouTube"),
+    'original Jarvis fallback line still present');
+  assert.match(html, /if\(activeBrain\(\)==='lilbear'\)return done\(LILBEAR_FALLBACK\);/);
+  assert.match(html, /log\(brainName\(\),text\)/, 'speaker label follows the active brain');
+});
+
+test('game engine front door: describe, picture, checklist, get the game', () => {
+  for (const s of ['GAME ENGINE — BUILD MY GAME', 'engineDesc', 'engineConcept',
+    'engineBuild', 'engineStatus', 'engineGetApk', 'Get my game on this phone',
+    'Build status / checklist', 'engineArt', 'engineTarget', 'engineSlug',
+    'engineVoice', 'voiceTarget===\'engineDesc\''])
+    assert.ok(html.includes(s), s);
+  assert.match(main, /pcDownloadApk/);
+  assert.match(main, /api\/tablet\/apk/);
+  assert.match(main, /apkprovider/);
+  assert.match(manifest, /REQUEST_INSTALL_PACKAGES/);
+  assert.match(manifest, /ApkProvider/);
+  const provider = read('app/src/main/java/com/thatladybear/jarvis/ApkProvider.java');
+  assert.match(provider, /JarvisGames/);
+  assert.match(provider, /application\/vnd.android.package-archive/);
+});

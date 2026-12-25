@@ -1210,11 +1210,19 @@ import designer_upgrade  # noqa: E402
 import idea_to_game  # noqa: E402
 import model_forge  # noqa: E402
 
+# PolyForge engine: blueprint modelling, skin recolors, the build-my-game
+# pipeline and the Godot pack (see docs/POLYFORGE-ENGINE.md).
+import engine_pipeline  # noqa: E402
+import godot_pack  # noqa: E402
+import polyforge  # noqa: E402
+import skin_recolor  # noqa: E402
+
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
                 streamer_coach, bluetooth_audio, desktop_agent,
                 buddy_draw, routines, walkthrough,
-                concept_art, designer_upgrade, idea_to_game, model_forge):
+                concept_art, designer_upgrade, idea_to_game, model_forge,
+                polyforge, skin_recolor, godot_pack, engine_pipeline):
     TOOLS.update(_module.TOOLS)
 TOOLS.update(integrations.load_plugins())
 
@@ -1240,6 +1248,14 @@ import app_builder  # noqa: E402
 
 app_builder.confirm_callback = lambda question: _ask(question)
 TOOLS.update(app_builder.TOOLS)
+# Everyday extras: calculator, unit conversions, dice, jokes, fun facts and
+# quick games, added after surveying other open-source Jarvis projects
+# (see docs/GAP-FILL.md).
+import handy_tools  # noqa: E402
+import quick_games  # noqa: E402
+
+for _module in (handy_tools, quick_games):
+    TOOLS.update(_module.TOOLS)
 
 
 def tool_help():
@@ -1262,3 +1278,4 @@ def run_tool(name, args):
         return f"Bad arguments for {name}: {exc}"
     except Exception as exc:  # report errors back to the brain so it can recover
         return f"Error in {name}: {exc}"
+

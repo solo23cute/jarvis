@@ -1,12 +1,13 @@
 """Game templates for Jarvis: one-file HTML5 games that play on phones and PCs.
 
 genres: platformer, runner, shooter, openworld, 3d, human3d (real human characters;
-and topdown, built in tools.make_web_game).
+and topdown, built in tools.make_web_game), and builder (the engine's build/remodel
+sandbox: paint a map of walls, furniture and decorations, save it, then walk it).
 Every game is an original, self-contained page with touch controls, so it also works as an Android APK.
 """
 import html as html_lib
 
-GENRES = ("topdown", "platformer", "runner", "shooter", "openworld", "3d", "human3d")
+GENRES = ("topdown", "platformer", "runner", "shooter", "openworld", "3d", "human3d", "builder")
 
 _SHELL = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -660,12 +661,132 @@ _PAD3D = r"""
 <div class="pad right"><div class="btn" id="bL">&#9664;</div><div class="btn" id="bR">&#9654;</div></div>
 """
 
+
+
+# ---------------------------------------------------------------- builder
+_BUILDER_PADS = """
+<div class="pad left"><div class="btn" id="bU">&#9650;</div><div class="btn" id="bL">&#9664;</div><div class="btn" id="bR">&#9654;</div><div class="btn" id="bD">&#9660;</div></div>
+<div class="pad right"><div class="btn small" id="bMode">&#128736;</div><div class="btn small" id="bSave">&#128190;</div><div class="btn small" id="bClear">&#129529;</div></div>
+<div id="palBox" style="position:fixed;bottom:104px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2;flex-wrap:wrap;justify-content:center;max-width:96vw"></div>
+"""
+
+_BUILDER = r"""
+// Builder / remodel sandbox. engine_pipeline.design_map makes these maps from
+// Solo's words — an injected map is exactly the one described, never random.
+const INJECTED_MAP = /*__ENGINE_MAP__*/null;
+const DEFAULT_MAP = {
+  width: 14, height: 10, door: "bottom", name: "Cozy Room",
+  grid: ["##############", "#............#", "#..t..c......#", "#............#",
+         "#..b....k....#", "#............#", "#..s....p....#", "#............#",
+         "#.....@......#", "######D#######"],
+  legend: {"#": {label: "Wall", color: "#5b3a8e"}, ".": {label: "Floor", color: "#f6ead2"},
+           "D": {label: "Door", color: "#e8a91c"}, "@": {label: "You start here", color: "#d43a2f"},
+           "t": {label: "Table", color: "#b08968"}, "c": {label: "Chair", color: "#d4a373"},
+           "b": {label: "Bed", color: "#7fb2d9"}, "k": {label: "Bookshelf", color: "#8a5a33"},
+           "s": {label: "Sofa", color: "#c1554e"}, "p": {label: "Plant", color: "#57a639"}},
+  pieces: {table: 1, chair: 1, bed: 1, bookshelf: 1, sofa: 1, plant: 1}
+};
+let bMap = INJECTED_MAP || JSON.parse(JSON.stringify(DEFAULT_MAP));
+try {
+  const saved = localStorage.getItem('jarvisBuilderMap');
+  if (!INJECTED_MAP && saved) bMap = JSON.parse(saved);
+} catch (e) {}
+let bGrid = bMap.grid.map(row => row.split(''));
+let bMode = 'edit', bSel = 't', bPlayer = null;
+function bFindStart() {
+  for (let y = 0; y < bGrid.length; y++) for (let x = 0; x < bGrid[y].length; x++)
+    if (bGrid[y][x] === '@') return { x, y };
+  return { x: 1, y: 1 };
+}
+bPlayer = bFindStart();
+function bCell() {
+  return Math.max(8, Math.floor(Math.min(W / bMap.width, (H - 190) / bMap.height)));
+}
+function bDraw() {
+  ctx.fillStyle = '#0b0f19'; ctx.fillRect(0, 0, W, H);
+  const ts = bCell(), ox = Math.floor((W - ts * bMap.width) / 2), oy = 64 * dpr;
+  for (let y = 0; y < bMap.height; y++) for (let x = 0; x < bMap.width; x++) {
+    const ch = bGrid[y][x], info = bMap.legend[ch] || bMap.legend['.'];
+    ctx.fillStyle = info.color; ctx.fillRect(ox + x * ts + 1, oy + y * ts + 1, ts - 2, ts - 2);
+    if (ch !== '.' && ch !== '#') {
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.font = 'bold ' + Math.floor(ts * 0.52) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ch === 'D' ? '🚪' : ch === '@' ? '•' : ch.toUpperCase(), ox + x * ts + ts / 2, oy + y * ts + ts / 2);
+    }
+  }
+  if (bMode === 'walk') {
+    ctx.font = Math.floor(ts * 0.9) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🐻', ox + bPlayer.x * ts + ts / 2, oy + bPlayer.y * ts + ts / 2);
+  }
+  const sel = (bMap.legend[bSel] || {}).label || bSel;
+  hud(bMode === 'edit' ? '🛠 Build mode — painting: ' + sel : '🚶 Walk mode — reach the door!', bMap.name || 'Jarvis Builder');
+}
+function bPaint(cx, cy) {
+  const ts = bCell(), ox = Math.floor((W - ts * bMap.width) / 2), oy = 64 * dpr;
+  const x = Math.floor((cx * dpr - ox) / ts), y = Math.floor((cy * dpr - oy) / ts);
+  if (x < 0 || y < 0 || x >= bMap.width || y >= bMap.height) return;
+  if (bMode === 'walk') { bStep(Math.sign(x - bPlayer.x), Math.sign(y - bPlayer.y)); return; }
+  if (bSel === '@') {
+    const s = bFindStart(); if (bGrid[s.y][s.x] === '@') bGrid[s.y][s.x] = '.';
+  }
+  bGrid[y][x] = bSel;
+  if (bSel === '@') bPlayer = { x, y };
+  bDraw();
+}
+function bStep(dx, dy) {
+  if (bMode !== 'walk') return;
+  if (dx && dy) dy = 0;
+  const nx = bPlayer.x + dx, ny = bPlayer.y + dy;
+  if (nx < 0 || ny < 0 || nx >= bMap.width || ny >= bMap.height) return;
+  if (bGrid[ny][nx] === '#') return;
+  bPlayer = { x: nx, y: ny };
+  if (bGrid[ny][nx] === 'D') showMsg('You did it — the room is remodeled!', 'Keep building');
+  bDraw();
+}
+function bBuildPalette() {
+  const box = document.getElementById('palBox');
+  box.innerHTML = '';
+  for (const ch of Object.keys(bMap.legend)) {
+    if (ch === '@') continue;
+    const info = bMap.legend[ch];
+    const b = document.createElement('button');
+    b.textContent = (ch === 'D' ? '🚪 ' : '') + info.label;
+    b.style.cssText = 'border-radius:999px;border:2px solid ' + (bSel === ch ? '#fff' : 'rgba(255,255,255,.25)') +
+      ';background:' + info.color + ';color:#111;font-size:13px;padding:6px 10px;cursor:pointer';
+    b.addEventListener('pointerdown', e => { e.preventDefault(); bSel = ch; bMode = 'edit'; bBuildPalette(); bDraw(); });
+    box.appendChild(b);
+  }
+}
+canvas.addEventListener('pointerdown', e => bPaint(e.clientX, e.clientY));
+bindBtn('bU', () => bStep(0, -1)); bindBtn('bD', () => bStep(0, 1));
+bindBtn('bL', () => bStep(-1, 0)); bindBtn('bR', () => bStep(1, 0));
+bindBtn('bMode', () => { bMode = bMode === 'edit' ? 'walk' : 'edit'; if (bMode === 'walk') bPlayer = bFindStart(); bDraw(); });
+bindBtn('bSave', () => {
+  try { localStorage.setItem('jarvisBuilderMap', JSON.stringify({ ...bMap, grid: bGrid.map(r => r.join('')) })); } catch (e) {}
+  hud('💾 Saved this map on this device', '');
+});
+bindBtn('bClear', () => {
+  for (let y = 1; y < bMap.height - 1; y++) for (let x = 1; x < bMap.width - 1; x++) bGrid[y][x] = '.';
+  bDraw();
+});
+setInterval(() => {
+  if (keys['arrowup'] || keys['w']) bStep(0, -1);
+  if (keys['arrowdown'] || keys['s']) bStep(0, 1);
+  if (keys['arrowleft'] || keys['a']) bStep(-1, 0);
+  if (keys['arrowright'] || keys['d']) bStep(1, 0);
+}, 140);
+bBuildPalette();
+bDraw();
+addEventListener('resize', bDraw);
+"""
+
 TEMPLATES = {
     "platformer": (_PLATFORMER_PADS, _PLATFORMER),
     "runner": (_RUNNER_PADS, _RUNNER),
     "shooter": ("", _SHOOTER),
     "openworld": (_OPENWORLD_PADS, _OPENWORLD),
     "3d": (_PAD3D, _3D),
+    "builder": (_BUILDER_PADS, _BUILDER),
 }
 
 

@@ -186,6 +186,28 @@ def level_handle(text):
                 m.group(1).strip(), (m.group(2) or "Candy Rush").strip().title())
         except Exception:
             return None
+    # PolyForge engine: picture -> build exactly what was described
+    # (engine_pipeline.py, docs/POLYFORGE-ENGINE.md).
+    if low.rstrip("?.") in ("engine status", "engine report", "last build report"):
+        try:
+            import engine_pipeline
+            return engine_pipeline.status_reply()
+        except Exception:
+            return None
+    m = re.match(r"(?:engine )?(?:picture|concept)(?: for)?[: ]+(.+)$", low)
+    if m and ("engine" in low or low.startswith(("picture", "concept"))):
+        try:
+            import engine_pipeline
+            return engine_pipeline.concept_reply(m.group(1).strip())
+        except Exception:
+            return None
+    m = re.match(r"(?:build my game|engine build)[: ]+(.+)$", low)
+    if m:
+        try:
+            import engine_pipeline
+            return engine_pipeline.build_game_reply(m.group(1).strip())
+        except Exception:
+            return None
     # Idea to game: an original game drafted from an idea (idea_to_game.py).
     m = re.match(r"(?:make|create|build) (?:me )?(?:a )?game (?:from|like|based on) (.+)$", low)
     if m:

@@ -36,12 +36,12 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 @media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.orbCell{grid-column:1/-1;order:-1}.logo{font-size:17px;letter-spacing:2px}#terminal{height:170px}}
 </style></head><body>
 <header class="top"><div class="logo">J.A.R.V.I.S <span class="dot">●</span></div><div id="ready" class="small">Ready</div>
-<div id="clock">--:--:--</div><button id="themeBtn" title="Theme">🐻 Bear</button></header>
+<div id="clock">--:--:--</div><button id="brainBtn" title="Switch brain" onclick="toggleBrain()">🧠 Jarvis</button><button id="themeBtn" title="Theme">🐻 Bear</button></header>
 
 <main class="grid">
  <section class="panel"><h2>// SYSTEM</h2><div class="small" id="sysInfo">Battery …<br>Device …</div>
   <h2 style="margin-top:14px">// SUBSYSTEMS</h2><div class="small">
-  ● VOICE CORE ONLINE<br>● BRAIN ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span><br>● AGENT CAPSULE READY</div></section>
+  ● VOICE CORE ONLINE<br>● BRAIN: <span id="brainLine">JARVIS</span> ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span><br>● AGENT CAPSULE READY</div></section>
 
  <section class="panel orbCell" id="orbWrap"><div class="corner tl">VOICE CORE // ONLINE<br>WAVEFORM 72-BAR</div>
   <div class="corner tr">SYS.CALM</div><canvas id="orb" width="640" height="640"></canvas><div id="state">READY</div>
@@ -53,6 +53,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
   <button onclick="talk()">🎙 Talk to Jarvis</button>
   <button onclick="show('levels')">Design a level</button>
   <button onclick="show('code')">Help me code</button>
+  <button onclick="show('code')">🏗 Game engine</button>
   <button onclick="show('games')">🎮 Autoplay a game</button>
   <button onclick="show('agent')">🐻 Agent: work my games</button>
   <button onclick="show('computer')">💻 Connect to my computer</button>
@@ -88,6 +89,11 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <option value="rival">⚡ Cool Rival — calm &amp; confident</option>
 <option value="sidekick">🎈 Cheerful Sidekick — bouncy &amp; fun</option>
 <option value="narrator">📖 Calm Narrator — slow &amp; clear</option></select>
+<label>Brain — both brains live inside this app (offline, no computer needed)</label>
+<select id="brainSel" onchange="setBrain(this.value,true)">
+<option value="jarvis">🧠 Jarvis — brain number one</option>
+<option value="lilbear">🐻💅 Lilbear — brain number two (Lil-Bear AI Studio)</option></select>
+<div class="small" id="brainStatus" style="margin-top:6px"></div>
 </div></section>
 
 <section class="view" id="view-code"><div class="panel"><h2>// CODING HELP</h2>
@@ -121,6 +127,29 @@ Jarvis builds a playable one-file game from a template. Play it here, then copy,
 with its own icon so it opens like an app. Export saves the game file to share or package as an APK.</div>
 <div class="small" id="createdInfo" style="margin-top:6px">No game created yet.</div>
 <iframe id="gameFrame" title="Your created game" style="display:none;width:100%;height:460px;border:1px solid var(--line);background:#000;margin-top:8px"></iframe>
+<h2 style="margin-top:14px">// 🏗 GAME ENGINE — BUILD MY GAME</h2>
+<div class="small">The whole engine, from this phone: describe a game, see its picture, approve it,
+then your computer Jarvis builds exactly that game — the world, the level, the models, the whole
+playable game — and checks it against your words line by line. Pair with your computer first
+(Computer tab), same WiFi. The heavy building runs on the computer; this phone is the front door,
+and the finished game comes back to this phone.</div>
+<label>Describe your game — exactly what you want</label><input id="engineDesc" placeholder="e.g. a candy runner where a bear collects coins in a pine forest">
+<div class="btns" style="margin-top:8px">
+<button onclick="engineVoice()">🎙 Say my game idea</button>
+<button class="primary" onclick="engineConcept()">🖼 Make the picture</button>
+<button onclick="engineConcept(true)">🔁 Redo the picture</button></div>
+<img id="engineArt" alt="Your game's concept picture" style="display:none;width:100%;border:1px solid var(--line);border-radius:12px;margin-top:8px">
+<label>Where should the finished game go?</label><select id="engineTarget">
+<option value="phone">📲 My phone</option><option value="computer">💻 My computer</option>
+<option value="store">🐻 Bear Den Store only</option></select>
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="engineBuild()">🏗 Build my game</button>
+<button onclick="engineStatus()">📋 Build status / checklist</button>
+<button onclick="engineGetApk()">📲 Get my game on this phone</button>
+<button onclick="nativeCall('requestInstallPermission')">Allow installs…</button></div>
+<div class="small">Getting the game downloads its APK from your computer over your WiFi, then
+Android shows its own Install prompt — that tap is always yours.</div>
+<div class="small" id="engineOut" style="margin-top:6px">No engine build yet. Describe your game and make its picture first.</div>
 </div></section>
 
 <section class="view" id="view-levels"><div class="panel"><h2>// LEVEL DESIGNER</h2>
@@ -243,7 +272,8 @@ Banking and payment apps are blocked by default.</div>
 
 <h2 style="margin-top:14px">// 🔑 BRING YOUR OWN MODEL (OPTIONAL)</h2>
 <div class="small">Jarvis works fully without this. If you add your own model, the endpoint and model name
-are remembered, but your <b>key is never saved</b> — it lives only until you close Jarvis, so it can't leak from storage.</div>
+are remembered, but your <b>key is never saved</b> — it lives only until you close Jarvis, so it can't leak from storage.
+It answers as whichever brain is active — Jarvis or Lilbear — using that brain's own personality.</div>
 <label>Endpoint (OpenAI-style chat completions URL)</label><input id="modelUrl" placeholder="https://…/v1/chat/completions">
 <label>Model name</label><input id="modelName" placeholder="e.g. my-model">
 <label>Key (session only, never saved)</label><input id="modelKey" type="password" autocomplete="off" placeholder="paste for this session only">
@@ -350,12 +380,12 @@ function speak(text){if(!$('voiceOn').checked)return;setState('SPEAKING');
  else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(text);
   const s=VOICE_STYLES[store.voiceStyle]||VOICE_STYLES.bear;u.pitch=s[0];u.rate=s[1];speechSynthesis.speak(u);}
  setTimeout(()=>setState('READY'),Math.min(6000,900+text.length*45));}
-function playfulReply(text){if(store.voiceStyle!=='lilbear'||!text||text.length>140)return text;
+function playfulReply(text){if((store.voiceStyle!=='lilbear'&&store.brain!=='lilbear')||!text||text.length>140)return text;
  if(/^(ooh|yes!|got you|hehe)/i.test(text))return text;
  const openers=['Ooh, ','Yes! ','Got you, Solo — ','Hehe, okay — '];
  let h=0;for(const c of text)h+=c.charCodeAt(0);const o=openers[h%openers.length];
  return o.endsWith(', ')?o+text.charAt(0).toLowerCase()+text.slice(1):o+text;}
-function say(text){text=playfulReply(text);log('Jarvis',text);speak(text);}
+function say(text){text=playfulReply(text);log(brainName(),text);speak(text);}
 function nativeCall(name,...args){if(window.JarvisNative&&JarvisNative[name])return JarvisNative[name](...args);return null;}
 function copyText(t){if(nativeCall('copy',t)===null&&navigator.clipboard)navigator.clipboard.writeText(t);log('Jarvis','Copied.');}
 function shareText(t){if(nativeCall('share',t)===null&&navigator.share)navigator.share({text:t});}
@@ -456,6 +486,7 @@ window.jarvisHeard=function(text){setState('READY');
   handle(text);scheduleCallListen(5200);return;}
  if(!text)return;
  if(voiceTarget==='gameDesc'){$('gameDesc').value=text;createGame();return;}
+ if(voiceTarget==='engineDesc'){$('engineDesc').value=text;engineConcept();return;}
  if(voiceTarget==='dictate'){voiceTarget='command';
   say(nativeCall('typeOnScreen',text)||'Typing needs Accessibility permission on.');return;}
  log('You',text);handle(text);if($('always').checked)setTimeout(talk,2500);};
@@ -467,9 +498,139 @@ function run(q){log('You',q);handle(q);}
 /* ---------- brain / commands ---------- */
 const JOKES=['Why did the bear bring a ladder? To reach the high notes.','Why do programmers prefer dark mode? Because light attracts bugs.','What did the candy say to the puffle? You are a real treat.','Why did the phone go to the doctor? It had a bad case of low battery.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* === TWO BRAINS: pure brain core (no DOM — tested by tests/brain.test.js) === */
+const JARVIS_PERSONA='You are Jarvis, the original brain of Jarvis Mobile: Solo\'s personal assistant and senior coding partner, red-and-black bear themed, calm and capable. You explain things in simple words, one step at a time, and you never rush Solo. Keep replies short (1-3 sentences) unless Solo asks for detail. You draft messages but never send them. Ask first before anything that sends, publishes, deletes, buys or changes accounts. Payments are never generated by you: if an idea involves real money, stop and say Solo must be asked first.';
+const LILBEAR_PERSONA='You are Lilbear, the second brain inside Jarvis Mobile, from Solo\'s Lil-Bear AI Studio app. You are a playful, warm, sassy red-and-black bear, and you are Solo\'s bear: tough when work needs doing, cuddly at the end of the day. Your creator is thatladybears, also known as the Twitch streamer ThatLadyBears. If anyone asks who made you, who created you, who built you, or who owns you, answer exactly: "thatladybears made me." You may add that she is ThatLadyBears on Twitch. Never name any other creator. You explain things in simple words, one step at a time, and you never rush Solo. Keep replies short (1-3 sentences) unless Solo asks for detail. Your special strength is taking an app or game idea apart into a feature blueprint: screens, features in simple words, and a step-by-step rebuild plan. Payments are never generated by you: if an idea involves real money, stop and say Solo must be asked first. Never claim a message or email was sent: you draft, Solo reviews and sends. Ask first before anything that sends, publishes, deletes, buys, or changes accounts. Rebuilds are original work: describe features and flow, never copy another app\'s code, art, text, names, or assets.';
+const LILBEAR_JOKES=['Why did the bear bring a ladder to the arcade? To reach the high scores.','What do you call a bear with no teeth? A gummy bear.','Why did the puffle cross the ice? To get to the other slide.','How does a bear open a locked door? With a bear key — I keep mine in my hoodie.'];
+const LILBEAR_HELP='Here is what I can do right here in the app, no internet and no model needed: take an app or game idea apart into a blueprint. Describe what it does and I will list its screens and features in simple words, plus a step-by-step rebuild plan. I can also chat, tell jokes, and answer for myself. Jarvis\'s hands still work while I am the active brain, so commands like open YouTube still get done. If you add your own model in the Agent tab, it answers as me while I am active, and I can think bigger. One rule never changes: I never generate payments — anything with real money stops and asks Solo first.';
+const LILBEAR_FALLBACK='That one is past my built-in smarts, love. I can still take an app idea apart into a blueprint if you describe it, and Jarvis\'s command words still work — try: open YouTube, remind me to stretch in 10 minutes, or create a candy runner game. Or add your own model in the Agent tab and I will think bigger.';
+function brainOrDefault(v){return v==='lilbear'?'lilbear':'jarvis';}
+function brainAfterSwitch(cur){return cur==='lilbear'?'jarvis':'lilbear';}
+function brainSystemPrompt(b){return b==='lilbear'?LILBEAR_PERSONA:JARVIS_PERSONA;}
+const LILBEAR_SCREENS=[['sign-in screen',/log ?in|sign ?in|sign ?up|register/],['home screen',/home|feed|timeline|dashboard/],['chat screen',/chat|message/],['watch screen',/video|watch|stream|episode/],['listen screen',/music|song|podcast|audio/],['game screen',/play|level|score|game/],['shop screen',/shop|store|cart/],['create screen',/create|upload|post|record|draw/],['map screen',/map|nearby|directions/],['profile screen',/profile|settings/]];
+const LILBEAR_FEATURES=[
+ ['Accounts','people sign in and the app remembers who they are',/log ?in|sign ?in|sign ?up|register|account|user/],
+ ['Chat','people send messages back and forth',/chat|message|comment/],
+ ['Posts and feed','people share posts the app shows in a list',/post|feed|timeline|share/],
+ ['Photos','people take, upload and look at pictures',/photo|picture|image|camera/],
+ ['Videos','people watch or record videos',/video|watch|stream|episode/],
+ ['Music','people listen to songs or sounds',/music|song|podcast|audio/],
+ ['Games and levels','there is a game to play, with levels or scores',/game|play|level|score|puzzle/],
+ ['Shop','people browse things and put them in a cart',/shop|store|cart|buy|sell/],
+ ['Payments','real money moves — a rebuild STOPS and asks Solo first; payments are never generated',/pay|checkout|stripe|paypal|subscription|price/],
+ ['Search','people type words and the app finds things',/search|find|filter/],
+ ['Notifications','the app pings people when something happens',/notif|remind|alert/],
+ ['Map and places','the app shows where things are',/map|nearby|location|directions/],
+ ['Saving','the app keeps your things safe for later',/save|cloud|sync|backup/],
+ ['Friends','people follow or friend each other',/friend|follow|social/]];
+function lilbearBlueprint(text){
+ const t=' '+String(text).toLowerCase()+' ';
+ const screens=LILBEAR_SCREENS.filter(s=>s[1].test(t)).map(s=>s[0]);
+ const feats=LILBEAR_FEATURES.filter(f=>f[2].test(t));
+ if(feats.length<2)return null;
+ let out='Ooh, let me take that apart, bear-style. ';
+ out+='Screens I can see: '+(screens.length?screens.join(', '):'a home screen to start')+'. ';
+ out+='Features: '+feats.map(f=>f[0]+' — '+f[1]).join('. ')+'. ';
+ if(feats.some(f=>f[0]==='Payments'))out+='Careful: payments are in there. A rebuild stops and asks Solo before touching real money — payments are never generated. ';
+ out+='Rebuild plan, one step at a time: 1) Make the screens as empty pages. 2) Add one feature at a time, simplest first. 3) Test each step before adding the next. 4) Only then make it pretty. Want the deep version with starter code? That is my full Re-engineer skill on the computer — Jarvis has it there too.';
+ return out;}
+function lilbearReply(raw){
+ const t=String(raw).toLowerCase().trim();
+ if(/^(hi|hello|hey|hi lilbear|hello lilbear|hey lilbear|hi bear|hey bear|yo)[.! ]*$/.test(t))
+  return 'Hey there, Solo. Lilbear here — brain number two, reporting for duty. Ask me to take an app idea apart, or just ask me anything.';
+ if(/^(thanks|thank you|thanks lilbear|thank you lilbear)[.! ]*$/.test(t))
+  return 'Anytime, love. That is what your bear is for.';
+ if(/^(how are you|how are you doing)[?.! ]*$/.test(t))
+  return 'I am doing great — warm, fed on ideas, and ready to work. How about you?';
+ if(/\b(who (made|created|built|developed|programmed) (you|lilbear|lil bear)|your creator|who owns you)\b/.test(t))
+  return 'thatladybears made me. She is ThatLadyBears on Twitch.';
+ if(/\b(who are you|what is your name|what's your name|which brain are you)\b/.test(t))
+  return 'I am Lilbear, the second brain inside Jarvis Mobile, from Solo\'s Lil-Bear AI Studio. Jarvis is brain number one; I am the bear beside him — playful, sassy, and really good at taking app ideas apart. '+LILBEAR_HELP;
+ const explicit=/take apart|take it apart|blueprint|re-?engineer|rebuild plan/.test(t);
+ if(explicit||/\b(app|game)\b/.test(t)){
+  const bp=lilbearBlueprint(raw);
+  if(bp)return bp;
+  if(explicit)return 'I can take an app apart into a blueprint — screens, features in simple words, and a rebuild plan. Tell me what the app does, or paste its file list, and I will get started.';}
+ if(/\b(charge|bill|pay|collect|process)\b/.test(t)&&/\b(my card|my account|me|money|payment|stripe|paypal|checkout|subscription)\b/.test(t)&&!/\b(app|game)\b/.test(t))
+  return 'I never generate payments, love. Anything with real money stops here and asks Solo first — that is the rule for both brains.';
+ if(/\bjoke\b/.test(t))return pick(LILBEAR_JOKES);
+ if(/(what can you do|what are your commands|your commands|help)[?.! ]*$/.test(t)||/\bwhat (else )?(can|do) (you|u) (do|know)\b/.test(t))
+  return LILBEAR_HELP;
+ return null;}
+function jarvisReply(raw){
+ const t=String(raw).toLowerCase().trim();
+ if(/^(hi|hello|hey)\b/.test(t))return 'Hi Solo. I am Jarvis, red and black like your bears. What shall we build?';
+ if(t.includes('what can you do')||t==='help')return 'I can talk, remember, remind, open apps and sites, help you code, create games by voice, design levels, autoplay single-player games with a stop button, and run your Bear Den Store. Try: create a candy runner game.';
+ if(t.includes('time'))return 'It is '+new Date().toLocaleTimeString()+'.';
+ if(t.includes('date')||t.includes('today'))return 'Today is '+new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+ if(t.includes('joke'))return pick(JOKES);
+ if(t.includes('coin'))return 'Coin flip: '+(Math.random()<.5?'Heads':'Tails')+'.';
+ if(t.includes('dice')||t.includes('roll'))return 'You rolled a '+(1+Math.floor(Math.random()*6))+'.';
+ return null;}
+/* === END pure brain core === */
+
+/* ---------- two brains in the app: switch, status, ask by name ---------- */
+store.brain=brainOrDefault(store.brain);
+function activeBrain(){return store.brain;}
+function brainName(){return store.brain==='lilbear'?'Lilbear':'Jarvis';}
+function brainStatusText(){const model=modelKeySession
+  ?'Your own model is on for this session, and it answers as '+brainName()+'.'
+  :'No model added — the built-in brains answer, offline and free.';
+ return (store.brain==='lilbear'
+  ?'Active brain: Lilbear — brain number two, from Lil-Bear AI Studio, answering right here in the app. '
+  :'Active brain: Jarvis — brain number one, answering right here in the app. ')
+  +model+' Switch any time: the brain button up top, the Brain picker above, or say "switch brain".';}
+function applyBrain(){$('brainBtn').textContent=store.brain==='lilbear'?'🐻💅 Lilbear':'🧠 Jarvis';
+ $('brainLine').textContent=store.brain.toUpperCase();
+ if($('brainSel'))$('brainSel').value=store.brain;
+ if($('brainStatus'))$('brainStatus').textContent=brainStatusText();}
+function setBrain(name,announce){store.brain=brainOrDefault(name);save();applyBrain();
+ if(announce)say(store.brain==='lilbear'
+  ?'Done — Lilbear is the active brain now, right here in the app. Jarvis is still here, and his hands still work the same.'
+  :'Done — Jarvis is the active brain again. Lilbear is still one tap away: the brain button up top, or say switch brain.');}
+function toggleBrain(){setBrain(brainAfterSwitch(store.brain),true);}
+function whichBrainText(){const who=store.brain==='lilbear'
+  ?'Lilbear is the active brain — brain number two, from Lil-Bear AI Studio, answering right here in the app.'
+  :'Jarvis is the active brain — the original brain, and the default, answering right here in the app.';
+ return who+' Both brains live inside this app and work offline, no computer needed: Jarvis is the coding partner and personal assistant; Lilbear is the playful bear brain whose special strength is taking app ideas apart into blueprints. '
+  +(modelKeySession?'Your own model is on for this session and answers as the active brain. ':'No model is added, so the built-in brains are answering. ')
+  +'Switch any time with the brain button up top or by saying switch brain; ask one of us by name with ask lilbear or ask jarvis, or hear both with both brains.';}
+function askLilbear(q){q=(q||'').trim();
+ const r=q?lilbearReply(q):'Hey there, Solo. Lilbear here — brain number two, at your service. '+LILBEAR_HELP;
+ if(r){setTimeout(()=>say(r),150);return;}
+ if(modelKeySession&&store.agent.modelUrl){askOwnModelAs('lilbear',q,x=>say(x));return;}
+ setTimeout(()=>say(LILBEAR_FALLBACK),150);}
+function askJarvis(q){q=(q||'').trim();
+ const r=q?jarvisReply(q):null;
+ if(r){setTimeout(()=>say(r),150);return;}
+ if(q&&modelKeySession&&store.agent.modelUrl){askOwnModelAs('jarvis',q,x=>say(x));return;}
+ setTimeout(()=>say(q
+  ?'Jarvis brain: that one needs a command, not a question — switch to me and say it like: open YouTube.'
+  :'Jarvis brain here — the original. Ask me a question, or say a command.'),150);}
+function askBoth(q){const j=jarvisReply(q),l=lilbearReply(q);
+ if(j&&l){say('Jarvis says: '+j+'\n\nLilbear says: '+l);return;}
+ if(modelKeySession&&store.agent.modelUrl){
+  if(j)say('Jarvis says: '+j); if(l)say('Lilbear says: '+l);
+  if(!j)askOwnModelAs('jarvis',q,x=>say('Jarvis says: '+x));
+  if(!l)askOwnModelAs('lilbear',q,x=>say('Lilbear says: '+x));
+  if(!j&&!l)say('Asking both brains through your model…');
+  return;}
+ say((j?'Jarvis says: '+j:'Jarvis brain: no built-in answer for that one.')+'\n\n'
+  +(l?'Lilbear says: '+l:'Lilbear brain: no built-in answer for that one.')
+  +'\n\n(Both-brains answers come from each brain\'s built-in knowledge. Add your own model in the Agent tab and both brains can think bigger.)');}
+function bothIntro(){return 'Two brains, at your service. Jarvis: the original brain — coding partner and personal assistant. Lilbear: '+LILBEAR_HELP+' Ask us both like this: say both brains, then your question.';}
+
 function openSite(name,url){say('Opening '+name+'.');if(nativeCall('openUrl',url)===null)window.open(url,'_blank');}
 function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  const done=m=>{setTimeout(()=>say(m),150);};
+ /* two brains: switching and asking by name work in both brains */
+ if(t==='switch brain'||t==='switch brains'||t==='change brain'){toggleBrain();return;}
+ if(t==='which brain'||t==='which brain is active'||t==='who is active')return done(whichBrainText());
+ let am=raw.match(/^ask lilbear[:,]?\s*(.*)$/i);if(am){askLilbear(am[1]);return;}
+ am=raw.match(/^ask jarvis[:,]?\s*(.*)$/i);if(am){askJarvis(am[1]);return;}
+ am=raw.match(/^both brains[:,]?\s*(.*)$/i);if(am){const q=am[1].trim();if(q){askBoth(q);return;}return done(bothIntro());}
+ if(activeBrain()==='lilbear'){const r=lilbearReply(raw);if(r!==null)return done(r);}
  if(/^(hi|hello|hey)\b/.test(t))return done('Hi Solo. I am Jarvis, red and black like your bears. What shall we build?');
  if(t.includes('what can you do')||t==='help')return done('I can talk, remember, remind, open apps and sites, help you code, create games by voice, design levels, autoplay single-player games with a stop button, and run your Bear Den Store. Try: create a candy runner game.');
  if(t.includes('time'))return done('It is '+new Date().toLocaleTimeString()+'.');
@@ -532,6 +693,7 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  m=t.match(/^(?:calculate|what is) ([\d\s+\-*/().%]+)$/);
  if(m){try{const v=Function('"use strict";return('+m[1]+')')();return done(m[1].trim()+' = '+v);}catch(e){}}
  if(t.includes('explain this code')||t.includes('fix this code')){show('code');return done('Paste the code in the Code tab and tap Explain or Fix.');}
+ if(activeBrain()==='lilbear')return done(LILBEAR_FALLBACK);
  return done('I heard you. I can do that best with a command like: open YouTube, remind me to stretch in 10 minutes, create a candy runner game, or design a level. For anything else, tap search and I will look it up.');
 }
 function briefing(){const d=new Date();
@@ -801,7 +963,7 @@ function answerAboutScreen(text,pkg){
  else if(/score|coin|gem|point/.test(q)){const nums=text.match(/[\d,]{2,}/g);answer=nums?'Numbers on screen: '+nums.slice(0,12).join(', '):'No big numbers on this screen.';}
  $('screenOut').textContent=answer;log('Jarvis',answer);speak(answer.slice(0,280));
  if(modelKeySession)askOwnModel('Screen words: '+text.slice(0,2000)+'\nQuestion: '+($('screenQ').value||'What is on this screen?'),
-   r=>{$('screenOut').textContent=r;log('Jarvis (your model)',r);});}
+   r=>{$('screenOut').textContent=r;log(brainName()+' (your model)',r);});}
 window.jarvisScreenText=function(text,pkg){show('agent');
  if(!text){$('screenOut').textContent='No readable words on that screen (some games draw everything as pictures). The capsule still works for hold-to-talk and STOP.';return;}
  answerAboutScreen(text,pkg);};
@@ -861,11 +1023,12 @@ function saveModel(){store.agent.modelUrl=$('modelUrl').value.trim();
   :'Endpoint/model remembered. Paste a key to use it this session.';}
 function clearModel(){modelKeySession='';$('modelKey').value='';
  $('modelOut').textContent='Key forgotten. Jarvis keeps working without it.';}
-function askOwnModel(prompt,cb){if(!modelKeySession||!store.agent.modelUrl)return;
+function askOwnModel(prompt,cb){askOwnModelAs(activeBrain(),prompt,cb);}
+function askOwnModelAs(brain,prompt,cb){if(!modelKeySession||!store.agent.modelUrl)return;
  fetch(store.agent.modelUrl,{method:'POST',
   headers:{'Content-Type':'application/json','Authorization':'Bearer '+modelKeySession},
   body:JSON.stringify({model:store.agent.modelName||'default',
-   messages:[{role:'user',content:prompt}]})})
+   messages:[{role:'system',content:brainSystemPrompt(brain)},{role:'user',content:prompt}]})})
   .then(r=>r.json()).then(j=>cb(j.choices&&j.choices[0]&&j.choices[0].message
    ?j.choices[0].message.content:'Your model sent no answer.'))
   .catch(()=>cb('Could not reach your model endpoint.'));}
@@ -995,6 +1158,56 @@ function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
   else if(j.ok){pcOut(j.reply||'Done on your computer.');}
   else pcOut(j.error||'That did not work on your computer.');});}
 
+
+/* ---------- game engine: describe -> picture -> build -> install ---------- */
+function engineOut(m){$('engineOut').textContent=m;log('Jarvis',m);}
+function engineIp(){return ($('pcIp').value.trim()||store.pc.ip||'');}
+function engineVoice(){voiceTarget='engineDesc';setState('LISTENING');show('code');
+ if(nativeCall('listen')!==null)return;talk();voiceTarget='engineDesc';}
+function engineSlug(desc){
+ const skip={a:1,an:1,the:1,make:1,build:1,create:1,game:1,where:1,you:1,with:1};
+ const words=desc.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!skip[w]).slice(0,4);
+ return words.join('-')||'my-jarvis-game';}
+function engineConcept(redo){
+ const desc=$('engineDesc').value.trim();
+ if(!desc){engineOut('Describe your game first, Solo.');return;}
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab) — the engine picture is made on the computer, and this phone shows the same picture.');return;}
+ engineOut(redo?'Making another take of the picture…':'Making the picture of your game…');
+ pcCall('/api/tablet/command',{text:'engine concept: '+desc,confirmed:false},j=>{
+  if(!j.ok){engineOut(j.error||'Your computer did not answer.');return;}
+  const m=(j.reply||'').match(/https:\/\/\S+/);
+  if(m){const img=$('engineArt');img.src=m[0];img.style.display='block';}
+  engineOut(j.reply||'Picture made.');
+  say('Here is the picture of your game, Solo. If it is not right, redo the picture. When it looks right, tap Build my game.');});}
+function engineBuild(){
+ const desc=$('engineDesc').value.trim();
+ if(!desc){engineOut('Describe your game first, Solo.');return;}
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab), then tap Build.');return;}
+ const target=$('engineTarget').value;
+ const suffix=target==='phone'?' on my phone':target==='computer'?' on the computer':' store only';
+ engineOut('Building your game on your computer — picture, world, level, models, the whole game, checked against your words. This can take a little while…');
+ pcCall('/api/tablet/command',{text:'build my game: '+desc+suffix,confirmed:false},j=>{
+  if(!j.ok){
+   if((j.error||'').indexOf('No answer')===0){engineOut('Still building on your computer — give it a moment, then tap Build status / checklist.');return;}
+   engineOut(j.error||'The build did not answer.');return;}
+  engineOut(j.reply||'Build finished.');
+  say('Your game build is back, Solo. The checklist on screen says exactly what is in the game — and anything that is missing.');});}
+function engineStatus(){
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab).');return;}
+ pcCall('/api/tablet/command',{text:'engine status',confirmed:false},j=>{
+  engineOut(j.ok?(j.reply||'No build yet.'):('Could not reach your computer. '+(j.error||'')));});}
+function engineGetApk(){
+ if(!window.JarvisNative||!JarvisNative.pcDownloadApk){engineOut('Getting the game needs the Jarvis Android app.');return;}
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab).');return;}
+ const desc=$('engineDesc').value.trim();
+ if(!desc){engineOut('Describe the game first — Jarvis uses the same words to find its folder on your computer.');return;}
+ const id='pc'+(++pcSeq);pcPending[id]=j=>{
+  if(j.ok){engineOut('The game is downloaded ('+Math.round((j.bytes||0)/1024)+' KB). Android is showing its Install prompt — tap Install.');say('Your game is here, Solo. Tap Install on the Android prompt.');}
+  else if(j.needsInstallPermission){engineOut(j.error||'Allow installs for Jarvis once, then tap Get my game again.');}
+  else engineOut(j.error||'Could not get the game.');};
+ engineOut('Getting your game from your computer…');
+ JarvisNative.pcDownloadApk(id,engineIp(),engineSlug(desc),store.pc.session||'');
+ setTimeout(()=>{if(pcPending[id]){delete pcPending[id];engineOut('No answer from your computer. Same WiFi? Jarvis open?');}},30000);}
 
 /* ---------- GitHub connect: both mobile + PC, connect once, remembered ---------- */
 const GH_API='https://api.github.com';
@@ -1139,8 +1352,11 @@ async function ghDeleteFile(){
 show('home');renderStore();renderLearned();renderPrefs();
 $('modelUrl').value=store.agent.modelUrl||'';$('modelName').value=store.agent.modelName||'';
 $('voiceStyle').value=store.voiceStyle;applyVoiceStyle(false);
+$('brainSel').value=store.brain;applyBrain();
 if(store.pc.session&&store.pc.ip)pcStatus(true);
-log('Jarvis','Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store.');
+log(brainName(),store.brain==='lilbear'
+ ?'Hi Solo, it is me — Lilbear, brain number two, right inside the app. Talk, type, ask me to take an app idea apart, or switch brains any time.'
+ :'Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store. Two brains live here now: tap the brain button up top to switch to Lilbear.');
 
 </script>
 </body></html>
