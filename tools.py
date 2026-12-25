@@ -1203,10 +1203,16 @@ import buddy_draw  # noqa: E402
 import routines  # noqa: E402
 import walkthrough  # noqa: E402
 
+# Re-engineer + Re-craft, ported from Lil-Bear AI Studio and RemakeCraft
+# (see docs/REENGINEER-RECRAFT.md).
+import recraft  # noqa: E402
+import reengineer  # noqa: E402
+
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
                 streamer_coach, bluetooth_audio, desktop_agent,
-                buddy_draw, routines, walkthrough):
+                buddy_draw, routines, walkthrough,
+                recraft, reengineer):
     TOOLS.update(_module.TOOLS)
 TOOLS.update(integrations.load_plugins())
 

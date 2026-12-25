@@ -832,6 +832,12 @@ class JarvisWindow:
         tk.Label(ghrow, textvariable=self.github_var, bg=BG, fg=MUTE,
                  font=("Consolas", 9), anchor="w").pack(side="left", fill="x", expand=True)
         self._button(ghrow, "🐙 Connect GitHub / My repos", self.open_github).pack(side="right")
+        makerrow = tk.Frame(self.root, bg=BG)
+        makerrow.pack(fill="x", padx=10, pady=(0, 10))
+        tk.Label(makerrow, text="🛠 App maker — take an app apart, re-craft it in your style (only apps you own)",
+                 bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(side="left", fill="x", expand=True)
+        self._button(makerrow, "♻️ Re-craft an app", self.recraft_start).pack(side="right")
+        self._button(makerrow, "🔍 Take it apart", self.reengineer_start).pack(side="right")
 
     # ------------------------------------------------------------ chat
     def _append(self, who, text):
@@ -1298,6 +1304,63 @@ class JarvisWindow:
         def work():
             import walkthrough
             msg = walkthrough.execute_walkthrough({"action": "start", "task": task})
+            self.root.after(0, lambda: self._append("Jarvis", msg))
+        threading.Thread(target=work, daemon=True).start()
+
+    def reengineer_start(self):
+        """Take it apart: describe an app in plain words -> feature blueprint."""
+        from tkinter import simpledialog
+        name = simpledialog.askstring("Jarvis take it apart", "App name (you can leave this blank):")
+        if name is None:
+            return
+        description = simpledialog.askstring(
+            "Jarvis take it apart",
+            "Describe the app in plain words — what does it do?\n"
+            "(For a file list too, ask Jarvis by voice or chat with the list pasted in.)")
+        if description is None:
+            return
+        def work():
+            import reengineer
+            msg = reengineer.execute_reengineer(
+                {"action": "analyze", "name": name, "description": description})
+            self.root.after(0, lambda: self._append("Jarvis", msg))
+        threading.Thread(target=work, daemon=True).start()
+
+    def recraft_start(self):
+        """Re-craft: pick an APK or source ZIP -> blueprint, then build fresh."""
+        from tkinter import filedialog
+        path = filedialog.askopenfilename(
+            title="Pick an app file to re-craft (only apps you own)",
+            filetypes=[("App files", "*.apk *.zip"), ("All files", "*.*")])
+        if not path:
+            return
+        def work():
+            import recraft
+            msg = recraft.execute_recraft({"action": "inspect", "path": path})
+            self.root.after(0, lambda: self._append("Jarvis", msg))
+            if msg.startswith("REMAKECRAFT FEATURE BLUEPRINT"):
+                self.root.after(0, lambda: self._recraft_offer_build(path))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _recraft_offer_build(self, source_path):
+        from tkinter import messagebox, simpledialog
+        if not messagebox.askyesno("Jarvis re-craft",
+                "Blueprint done. Build a fresh app from it now?\n"
+                "Only re-craft apps you own or are licensed to study."):
+            return
+        name = simpledialog.askstring("Jarvis re-craft", "New app name:")
+        if not name:
+            return
+        theme = simpledialog.askstring(
+            "Jarvis re-craft",
+            "Theme: bear (Bear Red & Black), ocean, forest, sunset, purple, or mono:")
+        if theme is None:
+            return
+        def work():
+            import recraft
+            msg = recraft.execute_recraft({"action": "build", "path": source_path,
+                                           "name": name,
+                                           "theme": theme.strip().lower() or "bear"})
             self.root.after(0, lambda: self._append("Jarvis", msg))
         threading.Thread(target=work, daemon=True).start()
 
