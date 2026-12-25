@@ -171,6 +171,29 @@ def level_handle(text):
         import level_designer
     except Exception:
         return None
+    # Designer upgrade: picture first, redo until approved (designer_upgrade.py).
+    if low.rstrip("?.") in ("redo the picture", "redo picture", "another picture"):
+        try:
+            import designer_upgrade
+            return designer_upgrade.picture_level_reply(redo=True)
+        except Exception:
+            return None
+    m = re.match(r"(?:design|make|create) (?:me )?(?:a |an )?(?:picture|concept) level (?:of |about )?(.+?)(?: for (.+))?$", low)
+    if m:
+        try:
+            import designer_upgrade
+            return designer_upgrade.picture_level_reply(
+                m.group(1).strip(), (m.group(2) or "Candy Rush").strip().title())
+        except Exception:
+            return None
+    # Idea to game: an original game drafted from an idea (idea_to_game.py).
+    m = re.match(r"(?:make|create|build) (?:me )?(?:a )?game (?:from|like|based on) (.+)$", low)
+    if m:
+        try:
+            import idea_to_game
+            return idea_to_game.game_from_idea(m.group(1).strip())
+        except Exception:
+            return None
     m = re.match(r"level ideas(?: for (.+))?\??$", low)
     if m:
         return level_designer.level_ideas((m.group(1) or "Candy Rush").title())
