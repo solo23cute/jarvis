@@ -1241,6 +1241,13 @@ import lilbear_brain  # noqa: E402
 
 TOOLS.update(lilbear_brain.TOOLS)
 
+# App builder: describe it -> blueprint -> Android project -> real APK via
+# GitHub Actions -> Bear Den Store (see docs/APP-BUILDER.md). Both brains
+# can drive it; repo creation and the store send ask Solo first.
+import app_builder  # noqa: E402
+
+app_builder.confirm_callback = lambda question: _ask(question)
+TOOLS.update(app_builder.TOOLS)
 # Everyday extras: calculator, unit conversions, dice, jokes, fun facts and
 # quick games, added after surveying other open-source Jarvis projects
 # (see docs/GAP-FILL.md).
