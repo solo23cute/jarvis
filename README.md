@@ -100,6 +100,20 @@ Use headphones so Jarvis doesn't hear itself.
 Jarvis asks for approval before running commands or pushing to GitHub. You can turn that off by
 setting `REQUIRE_COMMAND_APPROVAL = False` in `config.py`. Doing so is not recommended.
 
+## Merged from Clicker — AI Buddy
+
+Jarvis is now the single home for Clicker — AI Buddy's best features too: timers
+and Pomodoro, deep-research reports saved as Markdown, a local document
+knowledge base, MCP client and server support, named helper agents with their
+own memory, proactive suggestions, a streamer coach, Bluetooth audio
+check/repair (Windows), desktop-agent action modes (drive / guide / dry-run /
+background) and speed, Windows Speech and faster-whisper as extra offline
+speech-to-text options, edge-tts voices as an optional extra voice, and
+Clicker's free-chat provider order with plain-language "services busy" errors.
+Full details — including what was deferred and what was deliberately not ported
+(Clicker's uncensored mode and its password vault) and why — are in
+[docs/MERGED-FROM-CLICKER.md](docs/MERGED-FROM-CLICKER.md).
+
 ## 4. Where things live
 
 All projects live in `~/jarvis_projects` (change with `JARVIS_WORKSPACE`). Jarvis can only
@@ -125,6 +139,11 @@ pyinstaller --onefile ~/jarvis_projects/toolbox/app.py
 - `tools.py`: projects, files, commands, git, GitHub, game/level/art generators, and project combining
 - `voice.py`: free speech recognition and speech output
 - `config.py`: all settings, each can be set with an environment variable
+- Merged from Clicker: `timers.py` (timers/Pomodoro), `research.py` (deep-research reports),
+  `knowledge_base.py` (local document knowledge base), `mcp_tools.py` + `mcp_server.py` (MCP
+  client and server), `named_agents.py` (named agents with own memory), `suggestions.py`
+  (proactive suggestions), `streamer_coach.py` (streamer coach), `bluetooth_audio.py`
+  (Bluetooth audio check/repair, Windows) — see `docs/MERGED-FROM-CLICKER.md`
 
 ## Limits to know
 

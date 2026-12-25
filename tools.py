@@ -1187,7 +1187,20 @@ import integrations  # noqa: E402
 import phone  # noqa: E402
 import system_control  # noqa: E402
 
-for _module in (assistant, coding_help, level_designer, system_control, integrations, phone):
+# Merged from Clicker — AI Buddy (see docs/MERGED-FROM-CLICKER.md).
+import bluetooth_audio  # noqa: E402
+import desktop_agent  # noqa: E402
+import knowledge_base  # noqa: E402
+import mcp_tools  # noqa: E402
+import named_agents  # noqa: E402
+import research  # noqa: E402
+import streamer_coach  # noqa: E402
+import suggestions  # noqa: E402
+import timers  # noqa: E402
+
+for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
+                timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
+                streamer_coach, bluetooth_audio, desktop_agent):
     TOOLS.update(_module.TOOLS)
 TOOLS.update(integrations.load_plugins())
 

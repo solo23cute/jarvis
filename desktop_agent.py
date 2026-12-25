@@ -12,6 +12,9 @@ Safety built in:
   - Press Esc at any time to stop.
   - Slam the mouse into a screen corner (pyautogui failsafe) to stop immediately.
   - Use --dry-run first: Jarvis prints what it would do and never touches the mouse or keyboard.
+  - Action modes (merged from Clicker): drive, guide (explain only), dry_run (plan only),
+    background (background thread). Set one with the agent_mode tool, --mode, or JARVIS_AGENT_MODE;
+    the action speed (deliberate/balanced/fast) works the same way.
 
 Run:
     python desktop_agent.py "open notes and write a shopping list"
@@ -35,6 +38,93 @@ from config import OLLAMA_URL, VISION_MODEL
 
 MAX_STEPS = int(os.environ.get("JARVIS_AGENT_STEPS", "25"))
 STEP_DELAY = float(os.environ.get("JARVIS_AGENT_DELAY", "1.5"))
+
+# ------------------------------------------------------- action modes (from Clicker)
+# drive      - normal: Jarvis moves the real mouse and keyboard.
+# guide      - explains each step and never clicks or types; you do it yourself.
+# dry_run    - plans each step and reports it; never acts (same as --dry-run).
+# background - runs on a background thread (start_background) so the phone and
+#              console stay free; risky steps still need approval on this PC.
+MODES = ("drive", "guide", "dry_run", "background")
+MODE_LABELS = {
+    "drive": "Drive (real mouse and keyboard)",
+    "guide": "Guide (explain only, never clicks or types)",
+    "dry_run": "Dry-run (plan only, no actions)",
+    "background": "Background (runs on a background thread)",
+}
+SPEED_DELAYS = {"deliberate": 3.0, "balanced": STEP_DELAY, "fast": 0.5}
+SPEED_LABELS = {"deliberate": "Deliberate (slower, easy to follow)", "balanced": "Balanced", "fast": "Fast"}
+
+
+def normalize_mode(value):
+    raw = str(value or "drive").strip().lower().replace("-", "_").replace(" ", "_")
+    aliases = {"dryrun": "dry_run", "dry": "dry_run", "plan": "dry_run", "bg": "background",
+               "normal": "drive", "act": "drive", "explain": "guide", "no_act": "guide"}
+    raw = aliases.get(raw, raw)
+    return raw if raw in MODES else "drive"
+
+
+def _settings_path():
+    from config import ASSISTANT_DIR
+    return ASSISTANT_DIR / "agent_settings.json"
+
+
+def _load_settings():
+    try:
+        data = json.loads(_settings_path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_settings(data):
+    try:
+        path = _settings_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def current_mode():
+    """The saved action mode (env JARVIS_AGENT_MODE wins for one run)."""
+    env = os.environ.get("JARVIS_AGENT_MODE", "").strip()
+    if env:
+        return normalize_mode(env)
+    return normalize_mode(_load_settings().get("action_mode", "drive"))
+
+
+def set_mode(mode):
+    """Save the action mode. Returns the normalized mode."""
+    mode = normalize_mode(mode)
+    data = _load_settings()
+    data["action_mode"] = mode
+    _save_settings(data)
+    return mode
+
+
+def current_speed():
+    env = os.environ.get("JARVIS_AGENT_SPEED", "").strip().lower()
+    if env in SPEED_DELAYS:
+        return env
+    saved = str(_load_settings().get("action_speed", "balanced")).strip().lower()
+    return saved if saved in SPEED_DELAYS else "balanced"
+
+
+def set_speed(speed):
+    """Save the action speed (deliberate, balanced or fast). Returns the speed name."""
+    raw = str(speed or "").strip().lower()
+    if raw not in SPEED_DELAYS:
+        raise ValueError("Use deliberate, balanced or fast for the action speed.")
+    data = _load_settings()
+    data["action_speed"] = raw
+    _save_settings(data)
+    return raw
+
+
+def step_delay():
+    """Seconds to wait between actions at the current speed."""
+    return SPEED_DELAYS[current_speed()]
 TAKEOVER_TOLERANCE = 60  # pixels the mouse can drift before Jarvis thinks you took over
 ACTIONS = {"click", "double_click", "right_click", "type", "key", "scroll", "wait", "done", "ask"}
 COORD_ACTIONS = {"click", "double_click", "right_click"}
@@ -217,14 +307,22 @@ def confirm(question, say, text_mode):
     return any(word in answer for word in ("yes", "yeah", "okay", "go ahead", "do it", "sure", "confirm"))
 
 
-def run_task(task, say, text_mode=False, dry_run=False):
-    """Work through a task one action at a time. say(text) speaks or prints Jarvis's updates."""
+def run_task(task, say, text_mode=False, dry_run=False, mode=None):
+    """Work through a task one action at a time. say(text) speaks or prints Jarvis's updates.
+
+    mode is one of MODES (merged from Clicker); dry_run=True forces dry_run mode.
+    In guide and dry_run modes nothing is ever clicked or typed.
+    """
+    effective = normalize_mode(mode) if mode else ("dry_run" if dry_run else current_mode())
+    plan_only = effective in ("guide", "dry_run")
+    if effective == "guide":
+        say("Guide mode is on. I'll explain each step and point, but I won't click or type — you do it.")
     history = []
     expected = None
     for step in range(1, MAX_STEPS + 1):
         if stop_event.is_set():
             raise StopRequested()
-        if expected is not None and not dry_run:
+        if expected is not None and not plan_only:
             pos = current_position()
             if abs(pos[0] - expected[0]) > TAKEOVER_TOLERANCE or abs(pos[1] - expected[1]) > TAKEOVER_TOLERANCE:
                 say("I see you moved the mouse, so I've paused. Say continue when you're ready, or stop.")
@@ -252,8 +350,15 @@ def run_task(task, say, text_mode=False, dry_run=False):
             history.append(f"Asked the user: {action['say']}. Their answer: {hear_or_type(text_mode)}")
             continue
         if action["action"] == "wait":
-            execute(action, scale, dry_run)
+            execute(action, scale, plan_only)
             history.append(f"Step {step}: waited for the screen to load.")
+            continue
+        if plan_only:
+            if effective == "guide":
+                say(f"Step {step}: {describe(action)} — that's yours to do.")
+            else:
+                print(f"  [dry run] would {describe(action)}")
+            history.append(f"Step {step}: ({effective}) planned {describe(action)}.")
             continue
         if looks_risky(action):
             question = f"I'm about to {describe(action)}. Should I go ahead?"
@@ -263,7 +368,7 @@ def run_task(task, say, text_mode=False, dry_run=False):
                 continue
         expected = execute(action, scale, dry_run)
         history.append(f"Step {step}: {describe(action)}.")
-        time.sleep(STEP_DELAY)
+        time.sleep(step_delay())
     say("I've reached my step limit, so I'm stopping here. Tell me how to continue.")
 
 
@@ -319,12 +424,37 @@ def start_background(task, dry_run=False):
     return True
 
 
+def agent_mode(action="status", mode="", speed=""):
+    """Desktop agent action mode and speed. action: status, set_mode (mode: drive/guide/dry_run/background), set_speed (speed: deliberate/balanced/fast)."""
+    if action in ("set_mode", "mode"):
+        chosen = set_mode(mode)
+        return f"Action mode set to {chosen}: {MODE_LABELS[chosen]}. It applies to the desktop agent's next task."
+    if action in ("set_speed", "speed"):
+        try:
+            chosen = set_speed(speed)
+        except ValueError as exc:
+            return str(exc)
+        return f"Action speed set to {chosen}: {SPEED_LABELS[chosen]}."
+    return (f"Action mode: {current_mode()} ({MODE_LABELS[current_mode()]}). "
+            f"Action speed: {current_speed()} ({SPEED_LABELS[current_speed()]}). "
+            "Modes: " + "; ".join(f"{name} = {label}" for name, label in MODE_LABELS.items()))
+
+
+TOOLS = {
+    "agent_mode": agent_mode,
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Jarvis desktop agent")
     parser.add_argument("task", nargs="?", help="what you want done on the computer")
     parser.add_argument("--text", action="store_true", help="type replies instead of speaking")
     parser.add_argument("--dry-run", action="store_true", help="show actions without moving the mouse or typing")
+    parser.add_argument("--mode", choices=MODES, help="action mode for this run (default: your saved mode)")
+    parser.add_argument("--speed", choices=tuple(SPEED_DELAYS), help="action speed for this run")
     args = parser.parse_args()
+    if args.speed:
+        os.environ["JARVIS_AGENT_SPEED"] = args.speed
 
     if args.text or args.dry_run:
         say = print
@@ -340,7 +470,7 @@ def main():
     start_escape_listener()
     print("Press Esc at any time to stop. Slam the mouse into a corner for an emergency stop.")
     try:
-        run_task(task, say, text_mode=text_mode, dry_run=args.dry_run)
+        run_task(task, say, text_mode=text_mode, dry_run=args.dry_run, mode=args.mode)
     except StopRequested:
         say("Stopped.")
     except KeyboardInterrupt:
