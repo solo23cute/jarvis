@@ -471,6 +471,58 @@ public class MainActivity extends Activity {
                 js("window.jarvisPcResult&&jarvisPcResult(" + q(requestId) + "," + q(result) + ")");
             }).start();
         }
+        /* ----- engine delivery: download a built game's APK from the paired
+           computer and open Android's own install prompt. The download rides
+           the tablet session; Android's Install tap always stays Solo's. ----- */
+        @JavascriptInterface public void pcDownloadApk(final String requestId, final String ip,
+                                                       final String project, final String session) {
+            new Thread(() -> {
+                String out;
+                try {
+                    if (!isPrivateLanIp(ip)) throw new Exception(
+                        "That is not a home WiFi address. Use the IP shown on your computer.");
+                    String slug = project == null ? "" : project.replaceAll("[^A-Za-z0-9._-]", "-");
+                    java.net.URL url = new java.net.URL("http://" + ip.trim()
+                        + ":8765/api/tablet/apk?project=" + java.net.URLEncoder.encode(slug, "UTF-8"));
+                    java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) url.openConnection();
+                    c.setConnectTimeout(5000); c.setReadTimeout(60000);
+                    if (session != null && !session.isEmpty())
+                        c.setRequestProperty("X-Jarvis-Session", session);
+                    int code = c.getResponseCode();
+                    if (code >= 400) throw new Exception("computer said no " + code);
+                    java.io.File dir = new java.io.File(getExternalFilesDir(null), "JarvisGames");
+                    if (!dir.exists()) dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, slug + ".apk");
+                    try (java.io.InputStream in = c.getInputStream();
+                         java.io.FileOutputStream fos = new java.io.FileOutputStream(f)) {
+                        byte[] buf = new byte[65536]; int r;
+                        while ((r = in.read(buf)) > 0) fos.write(buf, 0, r);
+                    }
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        out = "{\"ok\":false,\"needsInstallPermission\":true,\"file\":\""
+                            + f.getName() + "\",\"error\":\"The game is on your phone. "
+                            + "Allow installs for Jarvis once, then tap Get my game again.\"}";
+                    } else {
+                        android.net.Uri uri = android.net.Uri.parse(
+                            "content://com.thatladybear.jarvis.apkprovider/" + f.getName());
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(uri, "application/vnd.android.package-archive");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                        out = "{\"ok\":true,\"file\":\"" + f.getName()
+                            + "\",\"bytes\":" + f.length() + "}";
+                    }
+                } catch (Exception e) {
+                    out = "{\"ok\":false,\"error\":\"Could not get the game from your "
+                        + "computer. Same WiFi? Jarvis open on the computer? Game built first?\"}";
+                }
+                final String result = out;
+                js("window.jarvisPcResult&&jarvisPcResult(" + q(requestId) + "," + q(result) + ")");
+            }).start();
+        }
+
         private boolean isPrivateLanIp(String ip) {
             if (ip == null) return false;
             String[] parts = ip.trim().split("\\.");

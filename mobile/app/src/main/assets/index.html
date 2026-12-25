@@ -53,6 +53,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
   <button onclick="talk()">🎙 Talk to Jarvis</button>
   <button onclick="show('levels')">Design a level</button>
   <button onclick="show('code')">Help me code</button>
+  <button onclick="show('code')">🏗 Game engine</button>
   <button onclick="show('games')">🎮 Autoplay a game</button>
   <button onclick="show('agent')">🐻 Agent: work my games</button>
   <button onclick="show('computer')">💻 Connect to my computer</button>
@@ -121,6 +122,29 @@ Jarvis builds a playable one-file game from a template. Play it here, then copy,
 with its own icon so it opens like an app. Export saves the game file to share or package as an APK.</div>
 <div class="small" id="createdInfo" style="margin-top:6px">No game created yet.</div>
 <iframe id="gameFrame" title="Your created game" style="display:none;width:100%;height:460px;border:1px solid var(--line);background:#000;margin-top:8px"></iframe>
+<h2 style="margin-top:14px">// 🏗 GAME ENGINE — BUILD MY GAME</h2>
+<div class="small">The whole engine, from this phone: describe a game, see its picture, approve it,
+then your computer Jarvis builds exactly that game — the world, the level, the models, the whole
+playable game — and checks it against your words line by line. Pair with your computer first
+(Computer tab), same WiFi. The heavy building runs on the computer; this phone is the front door,
+and the finished game comes back to this phone.</div>
+<label>Describe your game — exactly what you want</label><input id="engineDesc" placeholder="e.g. a candy runner where a bear collects coins in a pine forest">
+<div class="btns" style="margin-top:8px">
+<button onclick="engineVoice()">🎙 Say my game idea</button>
+<button class="primary" onclick="engineConcept()">🖼 Make the picture</button>
+<button onclick="engineConcept(true)">🔁 Redo the picture</button></div>
+<img id="engineArt" alt="Your game's concept picture" style="display:none;width:100%;border:1px solid var(--line);border-radius:12px;margin-top:8px">
+<label>Where should the finished game go?</label><select id="engineTarget">
+<option value="phone">📲 My phone</option><option value="computer">💻 My computer</option>
+<option value="store">🐻 Bear Den Store only</option></select>
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="engineBuild()">🏗 Build my game</button>
+<button onclick="engineStatus()">📋 Build status / checklist</button>
+<button onclick="engineGetApk()">📲 Get my game on this phone</button>
+<button onclick="nativeCall('requestInstallPermission')">Allow installs…</button></div>
+<div class="small">Getting the game downloads its APK from your computer over your WiFi, then
+Android shows its own Install prompt — that tap is always yours.</div>
+<div class="small" id="engineOut" style="margin-top:6px">No engine build yet. Describe your game and make its picture first.</div>
 </div></section>
 
 <section class="view" id="view-levels"><div class="panel"><h2>// LEVEL DESIGNER</h2>
@@ -456,6 +480,7 @@ window.jarvisHeard=function(text){setState('READY');
   handle(text);scheduleCallListen(5200);return;}
  if(!text)return;
  if(voiceTarget==='gameDesc'){$('gameDesc').value=text;createGame();return;}
+ if(voiceTarget==='engineDesc'){$('engineDesc').value=text;engineConcept();return;}
  if(voiceTarget==='dictate'){voiceTarget='command';
   say(nativeCall('typeOnScreen',text)||'Typing needs Accessibility permission on.');return;}
  log('You',text);handle(text);if($('always').checked)setTimeout(talk,2500);};
@@ -995,6 +1020,56 @@ function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
   else if(j.ok){pcOut(j.reply||'Done on your computer.');}
   else pcOut(j.error||'That did not work on your computer.');});}
 
+
+/* ---------- game engine: describe -> picture -> build -> install ---------- */
+function engineOut(m){$('engineOut').textContent=m;log('Jarvis',m);}
+function engineIp(){return ($('pcIp').value.trim()||store.pc.ip||'');}
+function engineVoice(){voiceTarget='engineDesc';setState('LISTENING');show('code');
+ if(nativeCall('listen')!==null)return;talk();voiceTarget='engineDesc';}
+function engineSlug(desc){
+ const skip={a:1,an:1,the:1,make:1,build:1,create:1,game:1,where:1,you:1,with:1};
+ const words=desc.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!skip[w]).slice(0,4);
+ return words.join('-')||'my-jarvis-game';}
+function engineConcept(redo){
+ const desc=$('engineDesc').value.trim();
+ if(!desc){engineOut('Describe your game first, Solo.');return;}
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab) — the engine picture is made on the computer, and this phone shows the same picture.');return;}
+ engineOut(redo?'Making another take of the picture…':'Making the picture of your game…');
+ pcCall('/api/tablet/command',{text:'engine concept: '+desc,confirmed:false},j=>{
+  if(!j.ok){engineOut(j.error||'Your computer did not answer.');return;}
+  const m=(j.reply||'').match(/https:\/\/\S+/);
+  if(m){const img=$('engineArt');img.src=m[0];img.style.display='block';}
+  engineOut(j.reply||'Picture made.');
+  say('Here is the picture of your game, Solo. If it is not right, redo the picture. When it looks right, tap Build my game.');});}
+function engineBuild(){
+ const desc=$('engineDesc').value.trim();
+ if(!desc){engineOut('Describe your game first, Solo.');return;}
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab), then tap Build.');return;}
+ const target=$('engineTarget').value;
+ const suffix=target==='phone'?' on my phone':target==='computer'?' on the computer':' store only';
+ engineOut('Building your game on your computer — picture, world, level, models, the whole game, checked against your words. This can take a little while…');
+ pcCall('/api/tablet/command',{text:'build my game: '+desc+suffix,confirmed:false},j=>{
+  if(!j.ok){
+   if((j.error||'').indexOf('No answer')===0){engineOut('Still building on your computer — give it a moment, then tap Build status / checklist.');return;}
+   engineOut(j.error||'The build did not answer.');return;}
+  engineOut(j.reply||'Build finished.');
+  say('Your game build is back, Solo. The checklist on screen says exactly what is in the game — and anything that is missing.');});}
+function engineStatus(){
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab).');return;}
+ pcCall('/api/tablet/command',{text:'engine status',confirmed:false},j=>{
+  engineOut(j.ok?(j.reply||'No build yet.'):('Could not reach your computer. '+(j.error||'')));});}
+function engineGetApk(){
+ if(!window.JarvisNative||!JarvisNative.pcDownloadApk){engineOut('Getting the game needs the Jarvis Android app.');return;}
+ if(!store.pc.session){engineOut('Pair with your computer first (Computer tab).');return;}
+ const desc=$('engineDesc').value.trim();
+ if(!desc){engineOut('Describe the game first — Jarvis uses the same words to find its folder on your computer.');return;}
+ const id='pc'+(++pcSeq);pcPending[id]=j=>{
+  if(j.ok){engineOut('The game is downloaded ('+Math.round((j.bytes||0)/1024)+' KB). Android is showing its Install prompt — tap Install.');say('Your game is here, Solo. Tap Install on the Android prompt.');}
+  else if(j.needsInstallPermission){engineOut(j.error||'Allow installs for Jarvis once, then tap Get my game again.');}
+  else engineOut(j.error||'Could not get the game.');};
+ engineOut('Getting your game from your computer…');
+ JarvisNative.pcDownloadApk(id,engineIp(),engineSlug(desc),store.pc.session||'');
+ setTimeout(()=>{if(pcPending[id]){delete pcPending[id];engineOut('No answer from your computer. Same WiFi? Jarvis open?');}},30000);}
 
 /* ---------- GitHub connect: both mobile + PC, connect once, remembered ---------- */
 const GH_API='https://api.github.com';
