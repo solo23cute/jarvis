@@ -142,3 +142,19 @@ test('jarvis brain behaviour unchanged by the second brain', () => {
   assert.match(html, /if\(activeBrain\(\)==='lilbear'\)return done\(LILBEAR_FALLBACK\);/);
   assert.match(html, /log\(brainName\(\),text\)/, 'speaker label follows the active brain');
 });
+
+test('game engine front door: describe, picture, checklist, get the game', () => {
+  for (const s of ['GAME ENGINE — BUILD MY GAME', 'engineDesc', 'engineConcept',
+    'engineBuild', 'engineStatus', 'engineGetApk', 'Get my game on this phone',
+    'Build status / checklist', 'engineArt', 'engineTarget', 'engineSlug',
+    'engineVoice', 'voiceTarget===\'engineDesc\''])
+    assert.ok(html.includes(s), s);
+  assert.match(main, /pcDownloadApk/);
+  assert.match(main, /api\/tablet\/apk/);
+  assert.match(main, /apkprovider/);
+  assert.match(manifest, /REQUEST_INSTALL_PACKAGES/);
+  assert.match(manifest, /ApkProvider/);
+  const provider = read('app/src/main/java/com/thatladybear/jarvis/ApkProvider.java');
+  assert.match(provider, /JarvisGames/);
+  assert.match(provider, /application\/vnd.android.package-archive/);
+});

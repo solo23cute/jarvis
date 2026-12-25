@@ -522,7 +522,28 @@ Settings (all optional):
   spoken in the app.
 - **Home Assistant and desktop controls** need their packages on the PC: the Windows program already includes them.
 
-## 19. Two brains: Jarvis and Lilbear
+## 19. Everyday extras (gap-fill)
+
+Solo asked Jarvis to look at the other open-source Jarvis projects on GitHub and add what was
+missing. The survey and the full gap list are in [docs/GAP-FILL.md](docs/GAP-FILL.md). The small
+everyday tools most of those projects have — and Jarvis did not — are now in, all offline and
+original (`handy_tools.py` and `quick_games.py`):
+
+| Ask Jarvis | Tools |
+|---|---|
+| "Calculate 23 times 4 plus 5" / "What is 15% of 240?" / "sqrt of 144" | `calculate` (safe maths — expressions are worked out step by step, never run as code) |
+| "Convert 5 miles to kilometres" / "100 Celsius in Fahrenheit" / "How many cups in a litre?" | `convert_units` (length, mass, volume, speed, time, data sizes, temperature) |
+| "Roll 2d6" / "Flip a coin" / "Pick a number between 1 and 100" / "Choose: pizza, tacos or salad" | `roll_dice`, `flip_coin`, `random_number`, `pick_one` |
+| "Tell me a joke" / "Give me a fun fact" | `tell_joke`, `fun_fact` (written fresh for Jarvis) |
+| "Play rock paper scissors: rock" / "Start a guessing game", then "Guess 42" | `play_rock_paper_scissors`, `guess_number` (scores live for the session) |
+
+Deliberately not added, by Solo's standing rules: password generators or vaults, uncensored
+modes, payment features, and sending email (Jarvis still drafts only). Currency conversion and
+stock prices need live-rate accounts, so they are listed in the gap-fill doc as picks for later,
+not built in.
+
+
+## 20. Two brains: Jarvis and Lilbear
 
 Jarvis has two brains now. His own brain is still the default. The second brain is **Lilbear**, from Solo's
 Lil-Bear AI Studio app: a playful, sassy red-and-black bear who explains things in simple words, one step

@@ -260,6 +260,23 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/tablet/status":
             return self._json(200, tablet_link.status(
                 self.client_address[0], self.headers.get("X-Jarvis-Session", "")))
+        if path == "/api/tablet/apk":
+            # Engine delivery: a paired tablet downloads a built game's APK.
+            # Checked with the tablet session (not the phone-page token) —
+            # same WiFi, paired devices only. Android still shows its own
+            # install prompt on the phone; this only serves the file.
+            sess = tablet_link._session(self.client_address[0],
+                                        self.headers.get("X-Jarvis-Session", ""))
+            if not sess:
+                return self._json(401, {"error": "Not connected. Pair once with the code on your computer."})
+            base = project_dir((query.get("project") or [""])[0])
+            if base is None:
+                return self._send(404, b"No such project.", "text/plain")
+            apk = apk_builder.game_info(base) if apk_builder.available() else None
+            if apk is None:
+                return self._send(404, b"No game APK built yet. Build the game first.", "text/plain")
+            return self._send(200, apk.read_bytes(), "application/vnd.android.package-archive",
+                              {"Content-Disposition": f'attachment; filename="{apk.name}"'})
         if not self._authorised(query):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
         if path == "/api/remote/info":
