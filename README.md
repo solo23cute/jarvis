@@ -549,3 +549,16 @@ with her persona answers and Jarvis's shared offline brain for simple jobs. She 
 honestly which engine would answer. The phone app adds **Ask Lilbear**, **Both brains** and
 **Switch brain** quick buttons. Same safety rules as Jarvis: payments are never generated, messages
 are drafted never sent, and consequential actions ask first.
+
+## 20. Build a real app APK and send it to the Bear Den Store
+
+The Studio / RemakeCraft chain now runs end to end inside Jarvis — for both brains. Full details: [docs/APP-BUILDER.md](docs/APP-BUILDER.md).
+
+| Ask Jarvis | Tools |
+|---|---|
+| "Build an app: a pet reminder with a list of my pets and notes" | `build_app` (description → blueprint → fresh Android project + the GitHub Actions build workflow, with a checklist that verifies the project against your description) |
+| "Publish it so GitHub builds the APK" | `publish_app_build` (asks first; creates the app's own repo under your account through Jarvis's GitHub connect and pushes — the push starts the build) |
+| "Is the APK ready?" | `app_build_status` (plain-words run status, then the v1.0 release APK link) |
+| "Send it to my store" | `send_to_bear_den_store` (asks first; adds the app to the Bear Den Store catalog — the store reads its list live from GitHub, so no store rebuild is needed) |
+
+The workflow is the standard one Solo's projects use (Temurin 17, Gradle 8.9, `gradle assembleDebug`), plus a step that publishes the APK as the repo's v1.0 release so the store entry has one steady download link. Same safety rules as everywhere else: the app is built exactly as described (checklist verified, nothing substituted), payments are never generated (a blueprint that mentions them stops and asks), and the repo push and the store send both ask Solo first.
