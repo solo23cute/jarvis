@@ -1226,6 +1226,15 @@ import reengineer  # noqa: E402
 for _module in (recraft, reengineer):
     TOOLS.update(_module.TOOLS)
 
+# Everyday extras: calculator, unit conversions, dice, jokes, fun facts and
+# quick games, added after surveying other open-source Jarvis projects
+# (see docs/GAP-FILL.md).
+import handy_tools  # noqa: E402
+import quick_games  # noqa: E402
+
+for _module in (handy_tools, quick_games):
+    TOOLS.update(_module.TOOLS)
+
 
 def tool_help():
     lines = []
@@ -1247,3 +1256,4 @@ def run_tool(name, args):
         return f"Bad arguments for {name}: {exc}"
     except Exception as exc:  # report errors back to the brain so it can recover
         return f"Error in {name}: {exc}"
+
