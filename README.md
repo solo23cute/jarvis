@@ -254,6 +254,23 @@ The whole project is open source under the MIT License (`LICENSE`): use it, chan
   built-in service; Jarvis itself needs no key for it.
 - **Downloads:** Ollama models, Vosk models and Piper voices are downloaded once, then run offline.
 
+## Voice approvals — speak to authorize Jarvis
+
+Jarvis can ask for permission out loud and accept a spoken answer instead of requiring
+you to type. In voice mode, risky desktop-agent actions are described before execution.
+Say **"yes, proceed"** (or another clear affirmative such as "go ahead") to approve
+that single action, or **"no"**, **"stop"**, or **"cancel"** to refuse it.
+
+- Approval is one-shot and applies only to the action Jarvis just described.
+- Silence, microphone errors, unclear speech, and ambiguous answers fail closed.
+- A refusal does not authorize a later action; Jarvis must ask again.
+- Voice approval does not bypass Android's own permission dialogs or operating-system
+  security prompts.
+- Use the Escape key or the desktop-agent stop control to interrupt an active task.
+
+This is an original Jarvis implementation of voice-first consent, not copied OpenAI code
+or a connection to OpenAI's private systems.
+
 ## 12. Desktop agent (talk to Jarvis and have it work on your computer)
 
 `desktop_agent.py` is Jarvis's version of a computer-use assistant. You say what you want, and Jarvis looks
