@@ -1263,7 +1263,8 @@ def tool_help():
     import inspect
     for name, fn in TOOLS.items():
         sig = str(inspect.signature(fn))
-        doc = (fn.__doc__ or "").strip().splitlines()[0]
+        doc_lines = (fn.__doc__ or "").strip().splitlines()
+        doc = doc_lines[0] if doc_lines else ""
         lines.append(f"- {name}{sig}: {doc}")
     return "\n".join(lines)
 
