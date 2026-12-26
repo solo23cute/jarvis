@@ -1248,6 +1248,15 @@ import app_builder  # noqa: E402
 
 app_builder.confirm_callback = lambda question: _ask(question)
 TOOLS.update(app_builder.TOOLS)
+
+# Knowledge pack: rule-computed holidays and world events, teach-me lessons
+# (languages, tech, game design) and game-master how-to-play guides that feed
+# the mobile autoplay and the PC agent under Solo's safety rules
+# (see docs/KNOWLEDGE-PACK.md).
+import knowledge  # noqa: E402
+
+knowledge.confirm_callback = lambda question: _ask(question)
+TOOLS.update(knowledge.TOOLS)
 # Everyday extras: calculator, unit conversions, dice, jokes, fun facts and
 # quick games, added after surveying other open-source Jarvis projects
 # (see docs/GAP-FILL.md).
