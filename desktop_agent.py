@@ -302,9 +302,15 @@ def hear_or_type(text_mode):
 
 
 def confirm(question, say, text_mode):
-    say(question)
-    answer = hear_or_type(text_mode)
-    return any(word in answer for word in ("yes", "yeah", "okay", "go ahead", "do it", "sure", "confirm"))
+    """Ask for explicit one-time approval; voice mode uses Jarvis's microphone."""
+    from voice_approval import ask_voice_approval
+    if text_mode:
+        say(f"{question} Type 'yes, proceed' to approve this action, or 'no' to cancel.")
+        answer = hear_or_type(True)
+        from voice_approval import is_approval
+        return is_approval(answer)
+    import voice
+    return ask_voice_approval(question, say, lambda **kwargs: voice.listen(**kwargs))
 
 
 def run_task(task, say, text_mode=False, dry_run=False, mode=None):
