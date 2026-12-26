@@ -45,9 +45,11 @@ class IO:
         print(f"  [tool] {text}")
 
     def ask_yes_no(self, question):
-        self.say(question)
-        answer = self.hear("Approve? (yes/no): ").lower()
-        return any(word in answer for word in YES_WORDS)
+        """Ask for explicit, one-time spoken approval when voice mode is active."""
+        from voice_approval import is_approval
+        self.say(f"{question} Say 'yes, proceed' to approve, or 'no' to cancel.")
+        answer = self.hear("Approve? (say yes, proceed / no): ")
+        return is_approval(answer)
 
 
 SCREEN_HELPER_WORDS = commands.phrases("screen_helper")
