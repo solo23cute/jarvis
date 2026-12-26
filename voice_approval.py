@@ -9,7 +9,9 @@ import unicodedata
 _APPROVE = {
     "yes", "yes jarvis", "yes proceed", "yes go ahead", "go ahead",
     "proceed", "approve", "approved", "confirm", "confirmed",
-    "do it", "allow once", "okay proceed", "ok proceed", "sure proceed",
+    "do it", "allow once", "okay", "ok", "sure", "yeah",
+    "yes please", "yes proceed please", "yes jarvis proceed",
+    "yeah go ahead", "okay go ahead", "ok go ahead", "sure go ahead",
 }
 _DENY = {
     "no", "no jarvis", "no stop", "stop", "cancel", "deny", "denied",
@@ -37,10 +39,6 @@ def is_approval(value):
         return False
     if answer in _APPROVE:
         return True
-    # Permit a short wake-name/polite tail, but not arbitrary sentences.
-    for phrase in _APPROVE:
-        if answer.startswith(phrase + " ") and len(answer.split()) <= len(phrase.split()) + 3:
-            return True
     return False
 
 
@@ -49,8 +47,6 @@ def ask_voice_approval(question, say, hear, timeout=10):
     say(f"{question} Say 'yes, proceed' to approve this action, or 'no' to cancel.")
     try:
         answer = hear(timeout=timeout, phrase_limit=8)
-    except TypeError:
-        answer = hear()
     except Exception:
         answer = ""
     return is_approval(answer)
