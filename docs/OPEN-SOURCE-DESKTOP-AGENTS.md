@@ -62,7 +62,7 @@ This expansion exposes these through one shared tool adapter, so the Jarvis mode
 
 - The screen helper currently captures one primary display; multi-monitor support needs a tested capture/coordinate adapter.
 - Native accessibility-tree querying (Windows UI Automation, macOS AXUIElement, Linux AT-SPI) is not yet integrated.
-- Dictation's local Whisper/Parakeet model download and model selection UI are not yet wired into Jarvis settings.
+- Parakeet model download/selection and the full OpenWhispr meeting suite (speaker diarization, voice fingerprinting, meeting calendar detection, translation hotkeys and semantic notes) are not yet ported as full features.
 - Meeting diarization, voice fingerprinting, meeting calendar detection, translation hotkeys and semantic note search are not yet ported as full features.
 - Jarvis's screen/desktop actions and dictation need physical Windows testing; Linux/macOS require platform-specific permission and input tests.
 - Do not claim upstream application features are present merely because their repositories are listed here.
