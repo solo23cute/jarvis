@@ -115,7 +115,7 @@ def refine_transcript(text):
     try:
         from brain import _chat_ollama
         raw = _chat_ollama([
-            {"role": "system", "content": "Clean up dictated text for punctuation, capitalization and obvious speech disfluencies. Preserve the exact meaning, names, numbers, and language. Do not answer the content or add facts. Return JSON only: {\\"text\\": \\"cleaned text\\"}."},
+            {"role": "system", "content": 'Clean up dictated text for punctuation, capitalization and obvious speech disfluencies. Preserve the exact meaning, names, numbers, and language. Do not answer the content or add facts. Return JSON only: {"text": "cleaned text"}.'},
             {"role": "user", "content": original},
         ])
         result = json.loads(raw)
