@@ -1,0 +1,56 @@
+name: Jarvis creative feature tests
+
+on:
+  pull_request:
+    paths:
+      - "agent.py"
+      - "creative_commands.py"
+      - "creative_builder.py"
+      - "creative_studio.py"
+      - "animation_studio.py"
+      - "world_calendar.py"
+      - "companion.py"
+      - "tests/test_creative_commands.py"
+      - "tests/test_creative_builder.py"
+      - "tests/test_animation_studio.py"
+      - "tests/test_jarvis_ecosystem.py"
+      - ".github/workflows/creative-features.yml"
+  push:
+    branches:
+      - main
+      - "feat/jarvis-knowledge-3d-companion"
+    paths:
+      - "agent.py"
+      - "creative_commands.py"
+      - "creative_builder.py"
+      - "creative_studio.py"
+      - "animation_studio.py"
+      - "world_calendar.py"
+      - "companion.py"
+      - "tests/test_creative_commands.py"
+      - "tests/test_creative_builder.py"
+      - "tests/test_animation_studio.py"
+      - "tests/test_jarvis_ecosystem.py"
+      - ".github/workflows/creative-features.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  creative-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runtime dependencies needed by the shared tool registry
+        run: python -m pip install pillow pygame pynput pyautogui pygetwindow pyperclip SpeechRecognition discord.py
+      - name: Compile changed Python modules
+        run: python -m compileall -q agent.py creative_commands.py creative_builder.py creative_studio.py animation_studio.py world_calendar.py companion.py
+      - name: Run focused creative feature tests
+        run: |
+          python -m unittest discover -s tests -p "test_creative_commands.py" -v
+          python -m unittest discover -s tests -p "test_creative_builder.py" -v
+          python -m unittest discover -s tests -p "test_animation_studio.py" -v
+          python -m unittest discover -s tests -p "test_jarvis_ecosystem.py" -v
