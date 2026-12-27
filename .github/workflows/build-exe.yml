@@ -7,6 +7,8 @@ name: Build Windows exe and update release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/build-exe.yml"
 
@@ -39,13 +41,30 @@ jobs:
           --hidden-import discord_bot --collect-all discord --hidden-import aiohttp
           --hidden-import tkinter launcher.py
 
-      - name: Sign Jarvis.exe with the Jarvis certificate
+      - name: Sign Jarvis.exe with the protected release certificate
         shell: pwsh
+        env:
+          JARVIS_SIGNING_PFX_BASE64: ${{ secrets.JARVIS_SIGNING_PFX_BASE64 }}
+          JARVIS_SIGNING_PFX_PASSWORD: ${{ secrets.JARVIS_SIGNING_PFX_PASSWORD }}
         run: |
-          $pw = ConvertTo-SecureString "jarvis-signing-2026" -AsPlainText -Force
-          $cert = Import-PfxCertificate -FilePath certs/Jarvis-CodeSigning.pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
-          $res = Set-AuthenticodeSignature -FilePath dist\Jarvis.exe -Certificate $cert -HashAlgorithm SHA256
-          Write-Host "Signature status:" $res.Status
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:JARVIS_SIGNING_PFX_BASE64) -or
+              [string]::IsNullOrWhiteSpace($env:JARVIS_SIGNING_PFX_PASSWORD)) {
+            throw "Configure JARVIS_SIGNING_PFX_BASE64 and JARVIS_SIGNING_PFX_PASSWORD in GitHub Actions secrets before publishing."
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "jarvis-signing.pfx"
+          $bytes = [Convert]::FromBase64String($env:JARVIS_SIGNING_PFX_BASE64)
+          [System.IO.File]::WriteAllBytes($pfxPath, $bytes)
+          try {
+            $pw = ConvertTo-SecureString $env:JARVIS_SIGNING_PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+            if ($null -eq $cert) { throw "Could not import the protected Jarvis signing certificate." }
+            $res = Set-AuthenticodeSignature -FilePath dist\Jarvis.exe -Certificate $cert -HashAlgorithm SHA256
+            if ($res.Status -ne "Valid") { throw "Jarvis.exe signing failed: $($res.Status)" }
+            Write-Host "Jarvis.exe signature verified:" $res.Status
+          } finally {
+            Remove-Item -LiteralPath $pfxPath -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Make the QR code for this APK version
         run: python make_qr.py

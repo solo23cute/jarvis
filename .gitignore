@@ -25,3 +25,9 @@ android/arcade/src/main/res/mipmap-anydpi-v26/
 android/arcade/src/main/res/mipmap-*/ic_launcher_foreground.png
 android/arcade/src/main/res/mipmap-*/ic_launcher_round.png
 android/arcade/src/main/res/values/colors.xml
+
+# Private signing material must never be committed.
+*.pfx
+*.p12
+*.keystore
+android/arcade-key.pem
