@@ -29,6 +29,13 @@ on:
     paths:
       - "agent.py"
       - "creative_commands.py"
+      - "tests/test_computer_use.py"
+      - "brain.py"
+      - "tools.py"
+      - "desktop_agent.py"
+      - "jarvis_vision.py"
+      - "dictation.py"
+      - "computer_use.py"
       - "creative_builder.py"
       - "creative_studio.py"
       - "animation_studio.py"
