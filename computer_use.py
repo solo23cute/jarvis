@@ -158,5 +158,6 @@ TOOLS = {
     "start_dictation": start_dictation,
     "stop_dictation": stop_dictation,
     "dictation_status": dictation_status,
-    "computer_use_capabilities": computer_use_capabilities,\n    "desktop_agent_ecosystem": desktop_agent_ecosystem,
+    "computer_use_capabilities": computer_use_capabilities,
+    "desktop_agent_ecosystem": desktop_agent_ecosystem,
 }
