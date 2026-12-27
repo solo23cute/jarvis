@@ -61,6 +61,12 @@ class ComputerUseIntegrationTests(unittest.TestCase):
     def test_desktop_task_requires_a_task(self):
         self.assertIn("Tell me", computer_use.start_desktop_task("", "guide"))
 
+    def test_catalog_explains_sources_and_license_cautions(self):
+        result = computer_use.desktop_agent_ecosystem()
+        self.assertIn("OpenWhispr", result)
+        self.assertIn("Open Skydive", result)
+        self.assertIn("no detected license", result)
+
     def test_capabilities_disclose_current_gaps(self):
         result = computer_use.computer_use_capabilities()
         self.assertIn("primary display", result)
