@@ -125,6 +125,20 @@ def dictation_status():
     )
 
 
+def desktop_agent_ecosystem():
+    """Summarize researched open-source screen agents and dictation projects and their integration status."""
+    return (
+        "HeyClicky/Clicky (MIT): screen-aware voice buddy, screenshot context and cursor pointing; Jarvis already has local vision, pointers and guided walkthroughs. "
+        "ClickyX (MIT): cross-platform overlay, local computer-use runtime and skill system; architecture reference. "
+        "OpenWhispr (MIT): local Whisper/Parakeet, dictation, translation, meetings, diarization and notes; Jarvis currently integrates local-first dictation, not its entire meeting suite. "
+        "OpenWhisper (MIT): Whisper.cpp plus local LLM cleanup and cursor paste; Jarvis now uses configured Vosk/faster-whisper/Windows Speech and optional local Ollama cleanup. "
+        "Open Skydive by Anil-matcha (MIT): visual computer-use agent, step checks, dry-run and MCP; Jarvis reuses its own desktop agent and safety gates. "
+        "openSkydive by ThinkFlowLab (Apache-2.0): cross-platform desktop agent and MCP; architecture reference for future native accessibility adapters. "
+        "Opensky (MIT): voice/text desktop control and multilingual workflows; reference. "
+        "The early openskydive/skydive and clicky-win repositories have no detected license, so Jarvis does not copy their code. See docs/OPEN-SOURCE-DESKTOP-AGENTS.md for the full curated register and limitations."
+    )
+
+
 def computer_use_capabilities():
     """Explain the computer-use and dictation features available in this Jarvis build."""
     return (
@@ -144,5 +158,5 @@ TOOLS = {
     "start_dictation": start_dictation,
     "stop_dictation": stop_dictation,
     "dictation_status": dictation_status,
-    "computer_use_capabilities": computer_use_capabilities,
+    "computer_use_capabilities": computer_use_capabilities,\n    "desktop_agent_ecosystem": desktop_agent_ecosystem,
 }
