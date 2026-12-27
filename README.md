@@ -150,6 +150,11 @@ Open.Jarvis, PersonalJarvis and other local/uncensored assistant projects is in
 Ask Jarvis about the `uncensored_ai_ecosystem` tool to hear what each project
 contributes and which capabilities are actually integrated.
 
+Jarvis can also inspect installed local models with `list_local_models` and switch
+to an already-installed Ollama model or an existing GGUF file with
+`select_local_model`. Model selection is saved for the next launch; these tools
+never download weights automatically.
+
 ## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
 
 Two more of your projects live in Jarvis now:
