@@ -42,7 +42,7 @@ class ComputerUseIntegrationTests(unittest.TestCase):
         expected = {
             "inspect_screen", "start_desktop_task", "desktop_task_status",
             "stop_desktop_task", "start_dictation", "stop_dictation",
-            "dictation_status", "computer_use_capabilities",
+            "dictation_status", "computer_use_capabilities", "desktop_agent_ecosystem",
         }
         self.assertTrue(expected.issubset(set(tools.TOOLS)))
 
