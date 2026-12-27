@@ -136,6 +136,20 @@ OpenSkydive, Opensky and related projects), license notes, integration choices
 and remaining gaps are documented in
 [docs/OPEN-SOURCE-DESKTOP-AGENTS.md](docs/OPEN-SOURCE-DESKTOP-AGENTS.md).
 
+## Uncensored creative mode and open-source Jarvis projects
+
+Jarvis's brain supports direct, frank lawful creative work, including mature
+fictional themes, dark humor, unconventional art direction, full software/game
+development and authorized security education. It does not add needless
+moralizing to ordinary requests. Execution permissions remain separate: external
+side effects and consequential actions still require the appropriate approval.
+
+The curated review of OpenHoof, Ship-Systems/Jarvis, Jarvis Workshop, OpenJarvis,
+Open.Jarvis, PersonalJarvis and other local/uncensored assistant projects is in
+[docs/UNCENSORED-JARVIS-ECOSYSTEM.md](docs/UNCENSORED-JARVIS-ECOSYSTEM.md).
+Ask Jarvis about the `uncensored_ai_ecosystem` tool to hear what each project
+contributes and which capabilities are actually integrated.
+
 ## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
 
 Two more of your projects live in Jarvis now:
