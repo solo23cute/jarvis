@@ -11,6 +11,14 @@ class DictationTests(unittest.TestCase):
         self.assertEqual(dictation.format_spoken_text("new paragraph"), "\n\n")
         self.assertEqual(dictation.format_spoken_text("question mark"), "?")
 
+    def test_local_refinement_preserves_meaning(self):
+        with patch("brain._chat_ollama", return_value='{"text": "Please save this file."}'):
+            self.assertEqual(dictation.refine_transcript("please save this file"), "Please save this file.")
+
+    def test_refinement_falls_back_to_original_when_local_model_is_offline(self):
+        with patch("brain._chat_ollama", side_effect=RuntimeError("offline")):
+            self.assertEqual(dictation.refine_transcript("my original words"), "my original words")
+
     def test_plain_text(self):
         self.assertEqual(dictation.format_spoken_text("Hello there"), "Hello there ")
 
