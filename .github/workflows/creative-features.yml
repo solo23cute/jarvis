@@ -6,10 +6,10 @@ on:
       - "agent.py"
       - "creative_commands.py"
       - "computer_use.py"
-      - "uncensored_ecosystem.py model_profiles.py"
       - "model_profiles.py"
       - "docs/UNCENSORED-JARVIS-ECOSYSTEM.md"
       - "tests/test_uncensored_ecosystem.py"
+      - "tests/test_model_profiles.py"
       - "tests/test_model_profiles.py"
       - "dictation.py"
       - "jarvis_vision.py"
@@ -42,6 +42,7 @@ on:
       - "dictation.py"
       - "computer_use.py"
       - "uncensored_ecosystem.py"
+      - "model_profiles.py"
       - "tests/test_uncensored_ecosystem.py"
       - "creative_builder.py"
       - "creative_studio.py"
@@ -69,7 +70,7 @@ jobs:
       - name: Install runtime dependencies needed by the shared tool registry
         run: python -m pip install pillow pygame pynput pyautogui pygetwindow pyperclip SpeechRecognition discord.py
       - name: Compile changed Python modules
-        run: python -m compileall -q agent.py tools.py brain.py computer_use.py dictation.py uncensored_ecosystem.py jarvis_vision.py desktop_agent.py creative_commands.py creative_builder.py creative_studio.py animation_studio.py world_calendar.py companion.py
+        run: python -m compileall -q agent.py tools.py brain.py computer_use.py dictation.py uncensored_ecosystem.py model_profiles.py jarvis_vision.py desktop_agent.py creative_commands.py creative_builder.py creative_studio.py animation_studio.py world_calendar.py companion.py
       - name: Run focused creative feature tests
         run: |
           python -m unittest discover -s tests -p "test_creative_commands.py" -v
@@ -77,3 +78,5 @@ jobs:
           python -m unittest discover -s tests -p "test_creative_builder.py" -v
           python -m unittest discover -s tests -p "test_animation_studio.py" -v
           python -m unittest discover -s tests -p "test_jarvis_ecosystem.py" -v
+          python -m unittest discover -s tests -p "test_uncensored_ecosystem.py" -v
+          python -m unittest discover -s tests -p "test_model_profiles.py" -v
