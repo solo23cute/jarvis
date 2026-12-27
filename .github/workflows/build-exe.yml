@@ -11,6 +11,9 @@ on:
       - main
     paths:
       - ".github/workflows/build-exe.yml"
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -41,7 +44,22 @@ jobs:
           --hidden-import discord_bot --collect-all discord --hidden-import aiohttp
           --hidden-import tkinter launcher.py
 
+      - name: Check release signing configuration
+        id: signing
+        shell: pwsh
+        env:
+          JARVIS_SIGNING_PFX_BASE64: ${{ secrets.JARVIS_SIGNING_PFX_BASE64 }}
+          JARVIS_SIGNING_PFX_PASSWORD: ${{ secrets.JARVIS_SIGNING_PFX_PASSWORD }}
+        run: |
+          $available = -not [string]::IsNullOrWhiteSpace($env:JARVIS_SIGNING_PFX_BASE64) -and
+                       -not [string]::IsNullOrWhiteSpace($env:JARVIS_SIGNING_PFX_PASSWORD)
+          "available=$($available.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if (-not $available) {
+            Write-Warning "Release signing secrets are not configured. The unsigned build will be retained as a CI artifact; publishing is safely skipped."
+          }
+
       - name: Sign Jarvis.exe with the protected release certificate
+        if: steps.signing.outputs.available == 'true'
         shell: pwsh
         env:
           JARVIS_SIGNING_PFX_BASE64: ${{ secrets.JARVIS_SIGNING_PFX_BASE64 }}
@@ -72,7 +90,20 @@ jobs:
       - name: Make the Mac app bundle zip
         run: python make_mac_app.py
 
+      - name: Upload unsigned or signed build for CI inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Windows-build
+          path: |
+            dist/Jarvis.exe
+            dist/Jarvis-Mac.zip
+            Jarvis-Mobile-QR.png
+            Jarvis-Mobile-QR.svg
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload Jarvis.exe, Jarvis.apk and the QR code to the release
+        if: steps.signing.outputs.available == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
