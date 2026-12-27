@@ -57,6 +57,14 @@ SCREEN_HELPER_WORDS = commands.phrases("screen_helper")
 
 def handle(user_text, history, io):
     """One request from you. Jarvis may chain several tool calls before answering."""
+    normalized = " ".join(str(user_text or "").lower().strip().split())
+    if normalized in {"start dictation", "begin dictation", "turn on dictation", "voice type"}:
+        try:
+            import dictation
+            dictation.run_session(io.say)
+        except Exception as exc:
+            io.say(f"Dictation could not start: {exc}")
+        return
     try:
         import quick_commands
         reply = quick_commands.handle(user_text)
