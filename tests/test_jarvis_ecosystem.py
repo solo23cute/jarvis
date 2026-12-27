@@ -10,6 +10,13 @@ class HolidayTests(unittest.TestCase):
   self.assertIn("New Year",value); self.assertIn("US-TX",value)
  def test_empty_holidays(self):
   self.assertEqual(world_calendar.describe_holidays([]),"No matching holidays were returned.")
+ def test_v4_holiday_types_are_formatted(self):
+  value=world_calendar.describe_holidays([{"date":"2026-12-25","name":"Christmas Day","countryCode":"US","holidayTypes":"Public"}])
+  self.assertIn("Christmas Day",value); self.assertIn("Public",value)
+ def test_worldwide_uses_supported_v3_aggregation(self):
+  with patch.object(world_calendar,"_get",return_value=[]) as get:
+   world_calendar.worldwide_upcoming()
+  get.assert_called_once_with("/NextPublicHolidaysWorldwide",base_url=world_calendar.WORLDWIDE_V3_BASE_URL)
 
 class CreativeStudioTests(unittest.TestCase):
  def test_discovery(self):
