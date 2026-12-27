@@ -114,6 +114,28 @@ Full details — including what was deferred and what was deliberately not porte
 (Clicker's uncensored mode and its password vault) and why — are in
 [docs/MERGED-FROM-CLICKER.md](docs/MERGED-FROM-CLICKER.md).
 
+## Screen-aware computer use and WhisperFlow-style dictation
+
+Jarvis combines its existing HeyClicky/Clicker-style screen helper, guided
+walkthroughs, pointer drawings and desktop agent with a unified command layer:
+
+- Ask Jarvis to inspect the current screen and point to a control.
+- Ask for a guided walkthrough, a dry-run plan, or a real multi-step desktop task.
+- Start system-wide dictation into the focused app, with spoken punctuation,
+  paragraphs, undo/delete phrase and optional local-model text cleanup.
+- Stop or check the status of desktop tasks and dictation by voice or chat.
+
+The dictation path uses local Vosk, faster-whisper and Windows Speech where
+configured. Cloud recognition is disabled unless you explicitly set
+`JARVIS_DICTATION_ALLOW_CLOUD=1`. Screen inspection uses the configured local
+Ollama vision model. Risky desktop actions still require approval and Esc stops
+the desktop agent.
+
+The open-source project survey (HeyClicky/Clicky, OpenWhispr, OpenWhisper,
+OpenSkydive, Opensky and related projects), license notes, integration choices
+and remaining gaps are documented in
+[docs/OPEN-SOURCE-DESKTOP-AGENTS.md](docs/OPEN-SOURCE-DESKTOP-AGENTS.md).
+
 ## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
 
 Two more of your projects live in Jarvis now:
