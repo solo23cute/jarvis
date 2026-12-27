@@ -36,6 +36,17 @@ An uncensored/abliterated model checkpoint is not the same thing as an assistant
 
 The user's documented Windows baseline (i7-9750H, 16 GB RAM, GTX 1660 Ti Max-Q 6 GB VRAM) makes small quantized local models a practical starting point; large 20B+ models may be slow or exceed available memory. Remote inference, if configured, must be clearly identified as remote.
 
+## Local model profile management added
+
+Jarvis now has `list_local_models` and `select_local_model` tools:
+- Inventory reads installed Ollama model tags from the local Ollama service and reports the configured GGUF file.
+- Ollama switching accepts only an exact model already installed locally.
+- GGUF switching accepts only an existing `.gguf` file path.
+- The selected identifier is saved in Jarvis's assistant data folder and restored on next startup.
+- This does not download model weights, execute repository scripts, or enable cloud inference. If the chosen local model becomes unavailable, Jarvis's existing backend fallback behavior still applies.
+
+On the documented 6 GB VRAM / 16 GB RAM PC, start with small quantized 3B–7B models and benchmark before attempting larger models. The tool reports actual installed models when it runs on the user's computer; this development session cannot inspect that PC's local Ollama installation.
+
 ## Future integration targets
 
 1. Add a separately named **Creative / Unfiltered** model profile with its own conversation history and clear model identity. Do not silently switch the default Jarvis brain.
