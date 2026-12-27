@@ -1201,6 +1201,7 @@ import timers  # noqa: E402
 # Unified screen/desktop operation and WhisperFlow-style dictation.
 import computer_use  # noqa: E402
 import uncensored_ecosystem  # noqa: E402
+import model_profiles  # noqa: E402
 
 # HeyClicky-style extras (see docs/HEYCLICKY-EXTRAS.md).
 import buddy_draw  # noqa: E402
@@ -1223,7 +1224,7 @@ import skin_recolor  # noqa: E402
 
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
-                streamer_coach, bluetooth_audio, desktop_agent, computer_use, uncensored_ecosystem,
+                streamer_coach, bluetooth_audio, desktop_agent, computer_use, uncensored_ecosystem, model_profiles,
                 buddy_draw, routines, walkthrough,
                 concept_art, designer_upgrade, idea_to_game, model_forge,
                 polyforge, skin_recolor, godot_pack, engine_pipeline):
