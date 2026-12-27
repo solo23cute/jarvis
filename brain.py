@@ -59,9 +59,6 @@ You MUST answer with exactly one JSON object and nothing else, in one of two for
 1) To just talk:      {"say": "your spoken reply"}
 2) To use a tool:     {"say": "short line before acting", "tool": "<tool name>", "args": {...}}
 
-Available tools:
-""" + tool_help() + """
-
 Rules:
 - Use tools for anything that changes files, runs commands, or pushes to GitHub.
 - Never invent file contents you have not written or read.
@@ -96,7 +93,7 @@ def _chat_ollama(messages):
 def system_prompt():
     """The full system prompt: persona, current date and time, and saved memories about the user."""
     from datetime import datetime
-    parts = [PERSONA, f"\nCurrent date and time on the user's computer: {datetime.now().strftime('%A %d %B %Y, %H:%M')}."]
+    parts = [PERSONA, "\n\nAvailable tools:\n" + tool_help(), f"\nCurrent date and time on the user's computer: {datetime.now().strftime('%A %d %B %Y, %H:%M')}."]
     try:
         from assistant import memory_summary
         memories = memory_summary()
