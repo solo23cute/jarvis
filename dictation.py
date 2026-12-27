@@ -107,6 +107,25 @@ def transcribe_audio(audio):
         return ""
 
 
+def refine_transcript(text):
+    """Optionally clean a transcript with Jarvis's local Ollama model only."""
+    original = str(text or "").strip()
+    if not original or os.environ.get("JARVIS_DICTATION_REFINE", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return original
+    try:
+        from brain import _chat_ollama
+        raw = _chat_ollama([
+            {"role": "system", "content": "Clean up dictated text for punctuation, capitalization and obvious speech disfluencies. Preserve the exact meaning, names, numbers, and language. Do not answer the content or add facts. Return JSON only: {\\"text\\": \\"cleaned text\\"}."},
+            {"role": "user", "content": original},
+        ])
+        result = json.loads(raw)
+        cleaned = str(result.get("text", "")).strip()
+        return cleaned or original
+    except Exception:
+        # Dictation must remain usable when Ollama is offline; never use a cloud fallback here.
+        return original
+
+
 def run_session(say=print, focus_delay=3, stop_event=None):
     """Listen until the spoken stop phrase or the supplied stop event is set."""
     try:
@@ -141,7 +160,8 @@ def run_session(say=print, focus_delay=3, stop_event=None):
                 import pyautogui
                 pyautogui.press("backspace")
                 continue
-            output = format_spoken_text(normalized if normalized in COMMANDS else phrase)
+            spoken = normalized if normalized in COMMANDS or normalized in PUNCTUATION else refine_transcript(phrase)
+            output = format_spoken_text(spoken)
             if output:
                 insert_at_cursor(output)
                 inserted += 1
