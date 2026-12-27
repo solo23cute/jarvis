@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import agent  # registers the creative commands in the shared PC/phone tool registry
+import brain
 import creative_commands
 import creative_builder
 import tools
@@ -19,6 +20,9 @@ class CreativeCommandIntegrationTests(unittest.TestCase):
             "get_worldwide_upcoming_holidays", "tell_jarvis_joke", "cheer_user_up",
         }
         self.assertTrue(expected.issubset(set(tools.TOOLS)))
+        prompt = brain.system_prompt()
+        self.assertIn("create_character_animation", prompt)
+        self.assertIn("get_worldwide_upcoming_holidays", prompt)
 
     def test_native_creation_writes_project_and_valid_python_script(self):
         with tempfile.TemporaryDirectory() as tmp:
