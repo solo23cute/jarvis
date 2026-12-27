@@ -34,6 +34,7 @@ import phone
 import tablet_link
 import tools
 import desktop_agent
+import openai_voice
 from agent import run_turn
 from config import BASE_DIR, DESKTOP_DRY_RUN, TOKEN_FILE, WEB_PORT, WORKSPACE
 
@@ -241,7 +242,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, code, data):
+    def _json(self, code, data, no_store=False):
+        if no_store:
+            payload = json.dumps(data).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         self._send(code, json.dumps(data).encode("utf-8"), "application/json")
 
     def _authorised(self, query=None):
@@ -340,10 +351,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget"):
+        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget",
+                    "/api/tablet/voice-session", "/api/tablet/wingman/start", "/api/tablet/wingman/stop"):
             # Tablet link: same WiFi only + pairing code / session token.
             length = int(self.headers.get("Content-Length", 0))
-            if length > 8000:
+            if length > (200000 if path == "/api/tablet/voice-session" else 8000):
                 return self._json(413, {"error": "message too long"})
             try:
                 data = json.loads(self.rfile.read(length) or b"{}")
@@ -356,6 +368,25 @@ class Handler(BaseHTTPRequestHandler):
                 result = tablet_link.pair(ip, data.get("code", ""), data.get("device", "Tablet"))
                 return self._json(200 if result.get("ok") else 401, result)
             token = self.headers.get("X-Jarvis-Session", "") or str(data.get("session", ""))
+            if path in ("/api/tablet/voice-session", "/api/tablet/wingman/start", "/api/tablet/wingman/stop"):
+                # These elevated capabilities are available only to a currently
+                # paired device on the same private LAN.
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this tablet with Jarvis first."})
+                if path == "/api/tablet/voice-session":
+                    try:
+                        result = openai_voice.create_webrtc_session(data.get("sdp", ""))
+                        return self._json(200, result, no_store=True)
+                    except openai_voice.RealtimeVoiceError as exc:
+                        return self._json(503, {"error": str(exc)}, no_store=True)
+                import wingman_service
+                if path == "/api/tablet/wingman/start":
+                    if data.get("confirmed") is not True:
+                        return self._json(403, {"ok": False, "needsConfirmation": True,
+                                                "error": "Approve this exact task in Jarvis first."})
+                    result = wingman_service.start(data.get("task", ""), confirmed=True)
+                    return self._json(202 if result.get("ok") else 409, result)
+                return self._json(200, wingman_service.stop())
             if path == "/api/tablet/disconnect":
                 return self._json(200, tablet_link.disconnect(ip, token))
             if path == "/api/tablet/forget":

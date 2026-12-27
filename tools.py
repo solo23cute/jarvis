@@ -1239,9 +1239,8 @@ import reengineer  # noqa: E402
 for _module in (recraft, reengineer):
     TOOLS.update(_module.TOOLS)
 
-# Second brain: Lilbear, from Lil-Bear AI Studio (see docs/SECOND-BRAIN.md).
-# Ask her a question, switch the active brain, or ask both brains. Jarvis's
-# own brain stays the default; Lilbear is chosen, never forced.
+# Brain profiles: Jarvis is the default; Lilbear and Ultron are selectable.
+# Each profile keeps its own system prompt and role while sharing Jarvis tools.
 import lilbear_brain  # noqa: E402
 
 TOOLS.update(lilbear_brain.TOOLS)

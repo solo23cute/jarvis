@@ -108,11 +108,11 @@ test('github connect mobile: connect once, repos/files/branch/commit/PR/actions,
     'no hardcoded GitHub token');
 });
 
-test('two brains inside the app: lilbear brain + in-app switch', () => {
+test('three brains inside the app: Lilbear and Ultron profiles + in-app switch', () => {
   for (const s of ['brainBtn', 'brainSel', 'brainLine', 'brainStatus',
     'toggleBrain', 'setBrain', 'applyBrain', 'activeBrain', 'brainName',
-    'whichBrainText', 'askLilbear', 'askJarvis', 'askBoth', 'bothIntro',
-    'lilbearReply', 'lilbearBlueprint', 'jarvisReply', 'LILBEAR_PERSONA',
+    'whichBrainText', 'askLilbear', 'askUltron', 'askJarvis', 'askBoth', 'bothIntro',
+    'lilbearReply', 'lilbearBlueprint', 'jarvisReply', 'ultronReply', 'ULTRON_PERSONA', 'ULTRON_HELP', 'LILBEAR_PERSONA',
     'JARVIS_PERSONA', 'brainSystemPrompt', 'thatladybears made me',
     'brain number two', 'Lil-Bear AI Studio'])
     assert.ok(html.includes(s), s);
@@ -122,7 +122,9 @@ test('two brains inside the app: lilbear brain + in-app switch', () => {
   assert.match(html, /function setBrain\(name,announce\)\{store\.brain=brainOrDefault\(name\);save\(\);applyBrain\(\);/);
   // quick buttons from PR #24 now land on real in-app handling
   assert.match(html, /\^ask lilbear/);
-  assert.match(html, /\^both brains/);
+  assert.match(html, /\^ask ultron/);
+  assert.match(html, /\^\(\?:both\|all\) brains/);
+  assert.match(html, /value="ultron"/);
   assert.match(html, /t==='switch brain'/);
   // the active brain is always labelled: header button + subsystem line
   assert.match(html, /id="brainBtn"[^>]*>🧠 Jarvis<\/button>/);
@@ -136,10 +138,11 @@ test('BYO model answers as the active brain; key still session-only', () => {
   assert.match(html, /answers as whichever brain is active/);
 });
 
-test('jarvis brain behaviour unchanged by the second brain', () => {
+test('jarvis brain behaviour unchanged by three brain profiles', () => {
   assert.ok(html.includes("return done('I heard you. I can do that best with a command like: open YouTube"),
     'original Jarvis fallback line still present');
   assert.match(html, /if\(activeBrain\(\)==='lilbear'\)return done\(LILBEAR_FALLBACK\);/);
+  assert.match(html, /if\(activeBrain\(\)==='ultron'\)/);
   assert.match(html, /log\(brainName\(\),text\)/, 'speaker label follows the active brain');
 });
 
@@ -157,4 +160,27 @@ test('game engine front door: describe, picture, checklist, get the game', () =>
   const provider = read('app/src/main/java/com/thatladybear/jarvis/ApkProvider.java');
   assert.match(provider, /JarvisGames/);
   assert.match(provider, /application\/vnd.android.package-archive/);
+});
+
+
+test('OpenAI Live Wingman: server-side WebRTC, phone/desktop tools, explicit approvals', () => {
+  const realtime = read('../openai_voice.py');
+  const server = read('../server.py');
+  for (const token of ['OpenAI Live Wingman', '/api/tablet/voice-session',
+    'waitForIceGathering', 'session.close', 'request_phone_screen_read',
+    'request_phone_point', 'request_phone_task', 'request_wingman_task',
+    'Approve this phone task?', 'Approve this computer task?', 'Mute Live', 'toggleOpenAILiveMute',
+    'Share this phone screen with OpenAI Live?', 'stopWingmanTask'])
+    assert.ok(html.includes(token), token);
+  assert.match(realtime, /def create_webrtc_session/);
+  assert.match(realtime, /https:\/\/api\.openai\.com\/v1\/realtime\/calls/);
+  assert.match(realtime, /"tools": \[desktop_tool, screen_tool, point_tool, phone_tool\]/);
+  assert.match(server, /tablet_link\._session\(ip, token\)/);
+  assert.match(server, /wingman_service\.start\(data\.get\("task", ""\), confirmed=True\)/);
+  assert.match(main, /onPermissionRequest/);
+  assert.match(main, /RESOURCE_AUDIO_CAPTURE/);
+  assert.match(main, /file:\/\/\/android_asset\/index\.html/);
+  assert.match(service, /node\.isPassword\(\)/);
+  assert.match(service, /place order/);
+  assert.match(service, /approvedRisky/);
 });

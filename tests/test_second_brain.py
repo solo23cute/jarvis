@@ -18,6 +18,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -61,6 +62,8 @@ def _no_online(messages):
     raise BrainOffline("no online brain in tests")
 
 
+_ORIGINAL_TEST_MODULES = {name: sys.modules.get(name) for name in ("brain", "tools", "assistant")}
+
 fake_brain = types.ModuleType("brain")
 fake_brain.BrainOffline = BrainOffline
 fake_brain.parse_reply = _fake_parse_reply
@@ -91,6 +94,13 @@ sys.modules["assistant"] = fake_assistant
 
 import config  # noqa: E402  (real module; stdlib-only)
 import lilbear_brain as lb  # noqa: E402
+
+# Keep test doubles local to Lilbear; do not pollute other unittest modules.
+for _module_name, _original_module in _ORIGINAL_TEST_MODULES.items():
+    if _original_module is None:
+        sys.modules.pop(_module_name, None)
+    else:
+        sys.modules[_module_name] = _original_module
 
 
 def msgs(text):
@@ -126,13 +136,16 @@ class ActiveBrainTests(unittest.TestCase):
     def test_switch_tool_named_toggle_unknown(self):
         out = lb.switch_brain("lilbear")
         self.assertEqual(lb.active_brain(), "lilbear")
-        self.assertIn("Lilbear is the active brain", out)
+        self.assertIn("Lilbear is active", out)
         self.assertIn("Lilbear brain is", out)  # live status is always reported
-        out = lb.switch_brain("")  # toggle
-        self.assertEqual(lb.active_brain(), "jarvis")
-        self.assertIn("Jarvis is the active brain", out)
+        out = lb.switch_brain("")  # cycle from Lilbear to Ultron
+        self.assertEqual(lb.active_brain(), "ultron")
+        self.assertIn("Ultron is active", out)
         out = lb.switch_brain("bogus")
-        self.assertIn("I know two brains", out)
+        self.assertIn("I know three brains", out)
+        self.assertEqual(lb.active_brain(), "ultron")
+        out = lb.switch_brain("jarvis")
+        self.assertIn("Jarvis is active", out)
         self.assertEqual(lb.active_brain(), "jarvis")
 
 
@@ -143,6 +156,7 @@ class StatusTests(unittest.TestCase):
         self._probe = lb._ollama_reachable
         self._model_path = config.LLAMA_MODEL_PATH
         self._backend = config.LLM_BACKEND
+        lb.set_active_brain("jarvis")
         config.LLM_BACKEND = "auto"
         config.LLAMA_MODEL_PATH = Path(_TMP) / "no-model-here.gguf"
 
@@ -267,10 +281,11 @@ class ChatRoutingTests(unittest.TestCase):
         try:
             config.LLAMA_MODEL_PATH = Path(_TMP) / "no-model-here.gguf"
             fake_brain._chat_ollama = lambda messages: "ollama text"
-            self.assertEqual(lb._try_live(msgs("hi")), "ollama text")
-            fake_brain._chat_ollama = _no_ollama
-            fake_brain._chat_online = lambda messages: "online text"
-            self.assertEqual(lb._try_live(msgs("hi")), "online text")
+            with patch.dict(sys.modules, {"brain": fake_brain}):
+                self.assertEqual(lb._try_live(msgs("hi")), "ollama text")
+                fake_brain._chat_ollama = _no_ollama
+                fake_brain._chat_online = lambda messages: "online text"
+                self.assertEqual(lb._try_live(msgs("hi")), "online text")
         finally:
             fake_brain._chat_ollama, fake_brain._chat_online, config.LLAMA_MODEL_PATH = saved
 
@@ -303,7 +318,8 @@ class ToolTests(unittest.TestCase):
             json.dumps({"say": "All done."}),
         ])
         lb.chat = lambda messages: next(replies)
-        out = lb.ask_lilbear("use the fake tool")
+        with unittest.mock.patch.dict(sys.modules, {"tools": fake_tools}):
+            out = lb.ask_lilbear("use the fake tool")
         self.assertIn("All done.", out)
         self.assertEqual(fake_tools.calls, [("fake_tool", {"name": "x"})])
 
@@ -312,22 +328,23 @@ class ToolTests(unittest.TestCase):
 
     def test_ask_both_brains(self):
         lb.chat = lambda messages: json.dumps({"say": "Bear answer."})
-        out = lb.ask_both_brains("what is a bear?")
+        with unittest.mock.patch.dict(sys.modules, {"brain": fake_brain}):
+            out = lb.ask_both_brains("what is a bear?")
         self.assertIn("Jarvis says: Jarvis fake answer.", out)
         self.assertIn("Lilbear says: Bear answer.", out)
 
     def test_ask_both_brains_empty_introduces(self):
         out = lb.ask_both_brains("")
-        self.assertIn("Two brains, at your service.", out)
+        self.assertIn("Three brains, at your service.", out)
         self.assertIn("Lilbear brain is", out)
 
     def test_which_brain_default(self):
         out = lb.which_brain()
-        self.assertIn("Jarvis is the active brain", out)
+        self.assertIn("Jarvis is active", out)
         self.assertIn("Lilbear brain is", out)
 
     def test_tools_registered(self):
-        self.assertEqual(set(lb.TOOLS), {"ask_lilbear", "switch_brain", "ask_both_brains",
+        self.assertEqual(set(lb.TOOLS), {"ask_lilbear", "ask_ultron", "switch_brain", "ask_both_brains",
                                          "which_brain", "brain_status"})
         for fn in lb.TOOLS.values():
             self.assertTrue(callable(fn))
@@ -350,7 +367,8 @@ class PersonaTests(unittest.TestCase):
         self.assertIn("very same connection Jarvis uses", lb.PERSONA)
 
     def test_system_prompt_shape(self):
-        prompt = lb.system_prompt()
+        with unittest.mock.patch.dict(sys.modules, {"tools": fake_tools, "assistant": fake_assistant}):
+            prompt = lb.system_prompt()
         self.assertIn("You are Lilbear", prompt)
         self.assertIn("- fake_tool", prompt)  # tool list wired in, like brain.system_prompt
         self.assertIn("Current date and time", prompt)

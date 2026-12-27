@@ -195,3 +195,21 @@ Not included in the app: Lilbear's full PC Re-engineer analyzer (file lists,
 starter code) — that stays in the Python `reengineer.py` / `lilbear_brain.py`
 on the computer. The app has her simplified blueprint, labelled as such.
 
+
+
+## OpenAI Live Wingman (optional)
+Jarvis Mobile includes an optional speech-to-speech Live Wingman mode that connects to the Jarvis desktop app on the same private Wi-Fi network.
+
+1. Start Jarvis on the PC and pair the phone once from **Computer** using the on-screen pairing code.
+2. Configure the OpenAI project key only in the PC's private environment. Never put it in this repository, the APK, or the phone.
+3. Grant Jarvis microphone permission.
+4. Tap **OpenAI Live Wingman**. The paired PC creates the Realtime WebRTC session server-side and returns only the SDP answer; no OpenAI bearer credential is sent to the phone.
+5. If the model proposes a computer task, review the exact task and tap **Approve this task**. The desktop Wingman agent then starts and retains its separate step-by-step voice approvals for risky actions.
+
+The phone's paired-session token is required to negotiate a Live session or start/stop Wingman. The standard OpenAI API key never leaves the PC. OpenAI Realtime API usage may incur charges. Local Jarvis voice remains available when Live mode is not configured.
+
+Live voice requires an Android WebView version with WebRTC support and a working microphone permission. Physical-device validation is still required; CI can compile the APK and check JavaScript syntax but cannot prove microphone routing or acoustic quality.
+
+
+OpenAI Live Wingman can propose a one-time Android screen read or a short phone task. Jarvis shows a consent/approval prompt before sharing screen text or tapping the exact ordered button labels. Phone tasks use the existing Accessibility agent with risky-action approval disabled; payment, login, send, delete, purchase, and transfer steps are not authorized. The Stop control stops both phone and desktop agents.
+Password accessibility nodes are excluded from phone screen reads, and common email, national-ID-like number, OTP/passcode, and bearer-token patterns are redacted before screen text is sent to the Live session.

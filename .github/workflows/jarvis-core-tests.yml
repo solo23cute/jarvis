@@ -1,0 +1,57 @@
+name: Jarvis core regression tests
+
+on:
+  pull_request:
+    paths:
+      - "craft_anything.py"
+      - "reengineer.py"
+      - "recraft.py"
+      - "openai_voice.py"
+      - "desktop_agent.py"
+      - "wingman_service.py"
+      - "server.py"
+      - "tools.py"
+      - "tests/**"
+      - "mobile/app/src/main/assets/index.html"
+      - "mobile/app/src/main/java/**"
+      - ".github/workflows/jarvis-core-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "craft_anything.py"
+      - "reengineer.py"
+      - "recraft.py"
+      - "openai_voice.py"
+      - "desktop_agent.py"
+      - "wingman_service.py"
+      - "server.py"
+      - "tools.py"
+      - "tests/**"
+      - ".github/workflows/jarvis-core-tests.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python -m compileall -q .
+      - name: Run offline-safe core regression tests
+        run: >
+          python -m unittest
+          tests.test_craft_anything
+          tests.test_openai_voice
+          tests.test_wingman_mode
+          tests.test_wingman_service
+          tests.test_reengineer_recraft
+          tests.test_voice_approval

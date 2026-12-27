@@ -1,8 +1,9 @@
 """Lilbear: the second brain inside Jarvis, from Lil-Bear AI Studio.
 
-Solo asked for two brains (2026-12-25): Jarvis keeps his own brain, and the
-Lil-Bear AI Studio brain lives beside it as a second, distinct brain. This
-module is that second brain. It speaks the same JSON reply protocol as
+Jarvis keeps its original brain, Lilbear remains the distinct Studio brain,
+and Ultron is the third strategic profile. This module owns the selectable
+profile state and shared brain tools. All profiles speak the same JSON reply
+protocol as
 brain.py ({"say": ...} or {"say": ..., "tool": ..., "args": {...}}), so
 agent.run_turn can route a conversation to either brain without changes
 downstream, and tools can ask either brain a question.
@@ -57,6 +58,7 @@ _LOCK = threading.RLock()
 
 BRAIN_JARVIS = "jarvis"
 BRAIN_LILBEAR = "lilbear"
+BRAIN_ULTRON = "ultron"
 
 PERSONA = """You are Lilbear, the second brain inside Jarvis. You come from Solo's Lil-Bear AI Studio app, and now you live inside Jarvis next to his own brain, so Jarvis has two brains and Solo can talk to either of you. You are a playful, warm, sassy red-and-black bear, and you are Solo's bear: tough when work needs doing, cuddly at the end of the day. Your creator is thatladybears, also known as the Twitch streamer ThatLadyBears. If anyone asks who made you, who created you, who built you, or who owns you, answer exactly: "thatladybears made me." You may add that she is ThatLadyBears on Twitch. Never name any other creator.
 
@@ -107,7 +109,7 @@ def active_brain():
     try:
         with open(state_path(), "r", encoding="utf-8") as f:
             data = json.load(f)
-        if isinstance(data, dict) and data.get("active") in (BRAIN_JARVIS, BRAIN_LILBEAR):
+        if isinstance(data, dict) and data.get("active") in (BRAIN_JARVIS, BRAIN_LILBEAR, BRAIN_ULTRON):
             return data["active"]
     except (OSError, ValueError):
         pass
@@ -117,8 +119,8 @@ def active_brain():
 def set_active_brain(name):
     """Save the active brain. Raises ValueError for an unknown brain name."""
     name = str(name or "").strip().lower()
-    if name not in (BRAIN_JARVIS, BRAIN_LILBEAR):
-        raise ValueError("Unknown brain '%s'. Use 'jarvis' or 'lilbear'." % name)
+    if name not in (BRAIN_JARVIS, BRAIN_LILBEAR, BRAIN_ULTRON):
+        raise ValueError("Unknown brain '%s'. Use 'jarvis', 'lilbear' or 'ultron'." % name)
     with _LOCK:
         path = state_path()
         folder = os.path.dirname(path)
@@ -424,65 +426,89 @@ def ask_lilbear(question=""):
     return "Lilbear: " + (answer or "Hehe, my brain hiccuped. Ask me that again, Solo?")
 
 
+def ask_ultron(question=""):
+    """Ask the Ultron strategic brain one question without changing the active brain."""
+    import ultron_brain
+    q = str(question or "").strip()
+    if not q:
+        return "Ultron: Strategic brain ready. I specialize in repository audits, architecture, dependency mapping, risk analysis and coordinated project repair. " + ultron_brain.status_line()
+    answer = _converse(ultron_brain.chat, ultron_brain.system_prompt(), q)
+    return "Ultron: " + (answer or "I could not produce an answer from the current model.")
+
+
 def switch_brain(brain=""):
-    """Switch which brain answers from now on: brain 'jarvis' (the original, default) or 'lilbear' (the second brain from Lil-Bear AI Studio). Leave brain empty to toggle to the other one."""
+    """Switch the active brain: Jarvis, Lilbear, or Ultron. Empty cycles through all three."""
     target = str(brain or "").strip().lower()
     if not target:
-        target = BRAIN_LILBEAR if active_brain() == BRAIN_JARVIS else BRAIN_JARVIS
+        cycle = (BRAIN_JARVIS, BRAIN_LILBEAR, BRAIN_ULTRON)
+        target = cycle[(cycle.index(active_brain()) + 1) % len(cycle)]
     elif target in ("lilbear", "lil bear", "lil-bear", "bear", "studio", "second", "second brain", "two"):
         target = BRAIN_LILBEAR
     elif target in ("jarvis", "first", "first brain", "main", "main brain", "one"):
         target = BRAIN_JARVIS
+    elif target in ("ultron", "strategic", "strategist", "third", "third brain"):
+        target = BRAIN_ULTRON
     else:
-        return ("I know two brains: 'jarvis' and 'lilbear'. The active brain is still '%s'."
+        return ("I know three brains: 'jarvis', 'lilbear' and 'ultron'. The active brain is still '%s'."
                 % active_brain())
     set_active_brain(target)
-    if target == BRAIN_LILBEAR:
-        return ("Done — Lilbear is the active brain now. She answers in her own voice until you "
-                "switch back. Jarvis is still here, and his tools still work the same. "
-                + status_line())
-    return ("Done — Jarvis is the active brain again. Lilbear is still one question away: "
-            "just ask for her by name. " + status_line())
+    labels = {
+        BRAIN_JARVIS: "Jarvis is active again — the original coding partner and personal assistant.",
+        BRAIN_LILBEAR: "Lilbear is active — the playful Studio brain with app-blueprinting skills.",
+        BRAIN_ULTRON: "Ultron is active — the strategic brain for architecture, audits, risk analysis and coordinated project repair."
+    }
+    return "Done — " + labels[target] + " " + status_line() + " The other brains remain available, and all three share Jarvis's tools and configured model connection."
 
 
 def ask_both_brains(question=""):
-    """Ask both of Jarvis's brains the same question and hear both answers: Jarvis (the original brain) and Lilbear (the second brain from Lil-Bear AI Studio)."""
+    """Ask Jarvis, Lilbear and Ultron the same question and return all three perspectives."""
     q = str(question or "").strip()
     if not q:
-        return ("Two brains, at your service.\n"
-                "Jarvis: the original brain — senior coding partner and personal assistant.\n"
-                "Lilbear: " + OFFLINE_HELP + "\n" + status_line() + "\n"
-                "Ask us both a question and we'll each answer in our own voice.")
+        return ("Three brains, at your service. Jarvis handles coding and personal-assistant work; "
+                "Lilbear brings the Studio's friendly app-blueprinting perspective; Ultron focuses "
+                "on strategy, architecture, repository audits and risk analysis. Ask us all a question. " + status_line())
     import brain
-    try:
-        jarvis_answer = _converse(brain.chat, brain.system_prompt(), q)
-    except brain.BrainOffline:
-        jarvis_answer = "Jarvis couldn't reach a live model for that one."
-    lilbear_answer = _converse(chat, system_prompt(), q)
-    return ("Jarvis says: %s\n\nLilbear says: %s"
-            % (jarvis_answer or "Jarvis had nothing to add.", lilbear_answer or "Lilbear had nothing to add."))
+    import ultron_brain
+    answers = []
+    for label, fn, prompt in (
+        ("Jarvis", brain.chat, brain.system_prompt()),
+        ("Lilbear", chat, system_prompt()),
+        ("Ultron", ultron_brain.chat, ultron_brain.system_prompt()),
+    ):
+        try:
+            answer = _converse(fn, prompt, q)
+        except Exception as exc:
+            answer = "Unavailable for this question: %s" % exc
+        answers.append("%s says: %s" % (label, answer or "No additional answer."))
+    return "\n\n".join(answers)
 
 
 def which_brain():
-    """Say which of the two brains is active right now, what each brain is, and how to switch."""
+    """Report the active brain and explain the three selectable roles."""
     active = active_brain()
-    if active == BRAIN_LILBEAR:
-        who = "Lilbear is the active brain — the second brain, from Lil-Bear AI Studio."
-    else:
-        who = "Jarvis is the active brain — the original brain, and the default."
-    return (who + " Jarvis's own brain is the coding partner and personal assistant. Lilbear is "
-            "the playful bear brain whose special strength is taking app ideas apart into "
-            "blueprints. " + status_line() + " Switch any time with switch_brain ('jarvis' or "
-            "'lilbear'), ask her one question with ask_lilbear, or hear both with ask_both_brains.")
+    labels = {
+        BRAIN_JARVIS: "Jarvis is active — the original coding partner and personal assistant.",
+        BRAIN_LILBEAR: "Lilbear is active — the playful red-and-black Studio brain with app-blueprinting skills.",
+        BRAIN_ULTRON: "Ultron is active — the strategic brain for system architecture, repository audits, dependency mapping and risk analysis."
+    }
+    return (labels[active] + " Switch with switch_brain ('jarvis', 'lilbear' or 'ultron'); "
+            "ask one by name with ask_lilbear or ask_ultron; or use ask_both_brains to hear all three. " + status_line())
 
 
 def brain_status():
-    """Report whether the Lilbear second brain is live right now and through which engine — the same connection Jarvis's own brain uses — plus which brain is active."""
-    return status_line() + " Active brain: %s." % active_brain()
+    """Report shared model connectivity and the active one of the three brain profiles."""
+    status = connection_status()
+    if status["mode"] == "live":
+        connection = "LIVE through %s." % status["detail"]
+    else:
+        connection = "ready through %s." % status["detail"]
+    return ("Jarvis, Lilbear and Ultron share the configured model connection: "
+            + connection + " Active brain: %s." % active_brain())
 
 
 TOOLS = {
     "ask_lilbear": ask_lilbear,
+    "ask_ultron": ask_ultron,
     "switch_brain": switch_brain,
     "ask_both_brains": ask_both_brains,
     "which_brain": which_brain,

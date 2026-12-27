@@ -27,6 +27,8 @@ import android.view.KeyEvent;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
+import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -59,6 +61,25 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    String origin = request.getOrigin() == null ? "" : request.getOrigin().getScheme();
+                    String[] requested = request.getResources();
+                    boolean audioOnly = requested != null && requested.length == 1
+                            && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(requested[0]);
+                    boolean appAssetOrigin = "file".equalsIgnoreCase(origin)
+                            && "file:///android_asset/index.html".equals(web.getUrl());
+                    if (audioOnly && appAssetOrigin
+                            && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                               == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        request.deny();
+                    }
+                });
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "JarvisNative");
 
         tts = new TextToSpeech(this, status -> {
@@ -443,7 +464,7 @@ public class MainActivity extends Activity {
                     java.net.URL url = new java.net.URL("http://" + ip.trim() + ":8765" + path);
                     java.net.HttpURLConnection c =
                         (java.net.HttpURLConnection) url.openConnection();
-                    c.setConnectTimeout(5000); c.setReadTimeout(15000);
+                    c.setConnectTimeout(5000); c.setReadTimeout(path.equals("/api/tablet/voice-session") ? 40000 : 15000);
                     if (session != null && !session.isEmpty())
                         c.setRequestProperty("X-Jarvis-Session", session);
                     if (bodyJson != null && !bodyJson.isEmpty()) {

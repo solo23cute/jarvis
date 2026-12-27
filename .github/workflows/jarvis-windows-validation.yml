@@ -1,0 +1,64 @@
+name: Jarvis Windows desktop build validation
+# Keep the complete suite in this job so cross-brain test isolation is checked on Windows.
+
+on:
+  pull_request:
+    paths:
+      - "*.py"
+      - "requirements.txt"
+      - "web/**"
+      - "knowledge/**"
+      - "android/**"
+      - "mobile/**"
+      - "tests/**"
+      - ".github/workflows/jarvis-windows-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "*.py"
+      - "requirements.txt"
+      - "web/**"
+      - "knowledge/**"
+      - "android/**"
+      - ".github/workflows/jarvis-windows-validation.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: python -m pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.txt pyinstaller segno
+      - name: Compile Python modules
+        run: python -m compileall -q .
+      - name: Run complete Jarvis unit-test suite
+        run: python -m unittest discover -s tests -v
+      - name: Build unsigned Jarvis.exe for validation only
+        run: >
+          python -m PyInstaller --noconfirm --onefile --windowed --name Jarvis --icon jarvis.ico
+          --add-data "web;web" --add-data "knowledge;knowledge" --add-data "android;android"
+          --collect-all llama_cpp --collect-all vosk --collect-all speech_recognition
+          --collect-all pyttsx3 --collect-all pyautogui --collect-all comtypes
+          --collect-all pynput --hidden-import pyaudio
+          --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
+          --hidden-import PIL --hidden-import desktop_agent --hidden-import jarvis_vision
+          --hidden-import free_brain --hidden-import offline_brain --hidden-import gui
+          --hidden-import discord_bot --collect-all discord --hidden-import aiohttp
+          --hidden-import tkinter launcher.py
+      - name: Upload unsigned validation artifact (not for distribution)
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-windows-unsigned-validation
+          path: dist/Jarvis.exe
+          if-no-files-found: error
+          retention-days: 7

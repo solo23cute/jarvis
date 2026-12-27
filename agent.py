@@ -1,12 +1,12 @@
 """One conversation turn. Shared by the PC console (main.py) and the phone server (server.py).
 
-Two brains: turns go to Jarvis's own brain (brain.py) by default, or to the
-Lilbear second brain (lilbear_brain.py) when Solo has switched to her with
-the switch_brain tool. Both brains speak the same JSON reply protocol, so
-nothing downstream changes.
+Three brain profiles: Jarvis is the default, with Lilbear and Ultron selectable
+through the shared brain router. All profiles speak the same JSON reply protocol
+and use the existing tool loop.
 """
 import brain
 import lilbear_brain
+import ultron_brain
 import tools as tool_registry
 from brain import BrainOffline, parse_reply
 from tools import run_tool
@@ -27,10 +27,11 @@ def run_turn(user_text, history, emit):
     history.append({"role": "user", "content": user_text})
     for _ in range(MAX_STEPS):
         try:
-            if lilbear_brain.active_brain() == lilbear_brain.BRAIN_LILBEAR:
-                # Lilbear's chat never raises BrainOffline: she answers with
-                # her offline fallback words instead.
+            active = lilbear_brain.active_brain()
+            if active == lilbear_brain.BRAIN_LILBEAR:
                 raw = lilbear_brain.chat([{"role": "system", "content": lilbear_brain.system_prompt()}] + history[-30:])
+            elif active == lilbear_brain.BRAIN_ULTRON:
+                raw = ultron_brain.chat([{"role": "system", "content": ultron_brain.system_prompt()}] + history[-30:])
             else:
                 raw = brain.chat([{"role": "system", "content": brain.system_prompt()}] + history[-30:])
         except BrainOffline:

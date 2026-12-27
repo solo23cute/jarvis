@@ -245,12 +245,21 @@ class McpTests(unittest.TestCase):
         self.assertEqual(out, "echo: hello")
 
     def test_jarvis_mcp_server_lists_tools(self):
-        resp = mcp_server._handle({"method": "initialize", "id": 1, "params": {}})
-        self.assertEqual(resp["result"]["serverInfo"]["name"], "Jarvis")
-        resp = mcp_server._handle({"method": "tools/list", "id": 2, "params": {}})
-        names = {t["name"] for t in resp["result"]["tools"]}
-        self.assertIn("timer", names)
-        self.assertIn("knowledge_base", names)
+        # test_second_brain installs a lightweight fake tools module; remove it
+        # temporarily so this integration test exercises Jarvis's real registry.
+        fake_tools = sys.modules.pop("tools", None)
+        try:
+            import importlib
+            real_tools = importlib.import_module("tools")
+            resp = mcp_server._handle({"method": "initialize", "id": 1, "params": {}})
+            self.assertEqual(resp["result"]["serverInfo"]["name"], "Jarvis")
+            resp = mcp_server._handle({"method": "tools/list", "id": 2, "params": {}})
+            names = {t["name"] for t in resp["result"]["tools"]}
+            self.assertIn("timer", names)
+            self.assertIn("knowledge_base", names)
+        finally:
+            if fake_tools is not None:
+                sys.modules["tools"] = fake_tools
 
 
 class NamedAgentTests(unittest.TestCase):

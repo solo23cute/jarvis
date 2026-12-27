@@ -30,6 +30,8 @@ body.cyan #orbWrap,body.violet #orbWrap{background:var(--panel)}
 input,select,textarea{flex:1;min-width:0;background:#0a0101;color:var(--text);border:1px solid var(--line);padding:10px;font:inherit}
 body.cyan input,body.violet input,body.cyan textarea,body.violet textarea{background:var(--bg)}
 textarea{width:100%;min-height:110px}
+.approval{border:1px solid #a86b24;background:#261705;border-radius:10px;padding:12px;margin-top:10px}
+.approval strong{color:#ffd58a}.approval .task{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;color:var(--text)}
 .tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tabs button.on{background:var(--accent);color:#fff}
 .view{display:none;margin-top:8px}.view.on{display:block}
 label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
@@ -50,6 +52,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
  <section class="panel"><h2>// SESSION</h2><div class="big" id="clock2">--:--:--</div><div class="small" id="dateLine"></div>
   <h2 style="margin-top:14px">// DIRECTIVES</h2><div class="stack">
   <button class="primary" onclick="startCall()">📞 Call Jarvis</button>
+  <button onclick="startOpenAILiveVoice()">✨ OpenAI Live Wingman</button>
   <button onclick="talk()">🎙 Talk to Jarvis</button>
   <button onclick="show('levels')">Design a level</button>
   <button onclick="show('code')">Help me code</button>
@@ -69,7 +72,21 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <button id="callMuteBtn" onclick="toggleCallMute()">🔇 Mute</button>
 <button onclick="interruptCall()">✋ Interrupt</button>
 <button onclick="endCall()" style="background:#7a1010">📴 End call</button></div>
-<div class="small">Continuous voice conversation, playful lilbear voice. Just talk — Jarvis listens, answers, then listens again. Interrupt any time.</div></section>
+<div class="small">Continuous voice conversation, playful lilbear voice. Just talk — Jarvis listens, answers, then listens again. Interrupt any time.</div>
+<div class="small" id="liveVoiceState" style="margin-top:10px">OpenAI Live Wingman is optional. Pair your phone with the Jarvis PC first.</div>
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="startOpenAILiveVoice()">✨ Start OpenAI Live</button>
+<button id="liveMuteBtn" onclick="toggleOpenAILiveMute()">Mute Live</button>
+<button onclick="interruptOpenAILiveVoice()">✋ Interrupt</button>
+<button onclick="endOpenAILiveVoice()">End Live</button>
+<button onclick="stopWingmanTask()">Stop Wingman</button></div>
+<div class="approval" id="wingmanApproval" style="display:none">
+<strong id="wingmanApprovalTitle">Wingman needs your approval</strong>
+<div class="task" id="wingmanApprovalTask"></div>
+<div class="small" id="wingmanApprovalHint">Review the exact request. Nothing happens until you approve it.</div>
+<div class="btns"><button class="primary" id="wingmanApproveBtn" onclick="approveWingmanTask()">Approve this task</button>
+<button onclick="rejectWingmanTask()">Cancel</button></div>
+</div></section>
 
 <section class="panel" style="margin-top:8px"><h2>// QUICK COMMANDS</h2><div class="btns" id="quick"></div></section>
 
@@ -89,10 +106,10 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <option value="rival">⚡ Cool Rival — calm &amp; confident</option>
 <option value="sidekick">🎈 Cheerful Sidekick — bouncy &amp; fun</option>
 <option value="narrator">📖 Calm Narrator — slow &amp; clear</option></select>
-<label>Brain — both brains live inside this app (offline, no computer needed)</label>
+<label>Brain — all three brain profiles live inside this app</label>
 <select id="brainSel" onchange="setBrain(this.value,true)">
 <option value="jarvis">🧠 Jarvis — brain number one</option>
-<option value="lilbear">🐻💅 Lilbear — brain number two (Lil-Bear AI Studio)</option></select>
+<option value="lilbear">🐻💅 Lilbear — Studio brain</option><option value="ultron">🛡️ Ultron — strategic brain</option></select>
 <div class="small" id="brainStatus" style="margin-top:6px"></div>
 </div></section>
 
@@ -396,7 +413,7 @@ $('tabs').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" onclick="show(\''+v[
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='view-'+v));
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='store')renderStore(); if(v==='memory')renderMemory(); if(v==='games')renderLearned(); if(v==='agent')refreshAgentData(); if(v==='computer')pcRestore(); if(v==='github')ghRestore();}
-const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store','Ask Lilbear','Both brains','Switch brain'];
+const QUICK=['Time','Weather','News','Joke','Briefing','Battery','Flashlight','Design level','Create a game','Bear Den Store','Ask Lilbear','Ask Ultron','All brains','Switch brain'];
 $('quick').innerHTML=QUICK.map(q=>'<button onclick="run(\''+q.toLowerCase()+'\')">'+q+'</button>').join('');
 
 /* ---------- clock / system / orb ---------- */
@@ -474,6 +491,231 @@ function endCall(){if(!call.on)return;call.on=false;clearInterval(call.timer);cl
  nativeCall('stopSpeaking');if(window.speechSynthesis)speechSynthesis.cancel();
  $('callPanel').style.display='none';setState('READY');
  say('Call ended. Talk soon, Solo!');}
+
+// ---------- OpenAI Realtime + approval-gated desktop Wingman ----------
+let liveWingman={pc:null,dc:null,stream:null,audio:null,on:false,pending:null,transcript:''};
+function liveState(message){const el=$('liveVoiceState');if(el)el.textContent=message;}
+function sendLiveToolOutput(callId,result){
+ if(liveWingman.dc&&liveWingman.dc.readyState==='open'){
+  liveWingman.dc.send(JSON.stringify({type:'conversation.item.create',item:{
+   type:'function_call_output',call_id:callId,output:JSON.stringify(result)}}));
+  liveWingman.dc.send(JSON.stringify({type:'response.create'}));
+ }
+}
+function onLiveEvent(raw){
+ let e;try{e=JSON.parse(raw);}catch(_){return;}
+ if(e.type==='input_audio_transcription.completed'&&e.transcript){log('You',e.transcript);}
+ if(e.type==='response.output_audio_transcript.done'&&e.transcript){log('Jarvis Live',e.transcript);}
+ if(e.type==='response.function_call_arguments.done'&&
+    ['request_wingman_task','request_phone_task','request_phone_screen_read','request_phone_point'].includes(e.name)){
+  let args={};try{args=JSON.parse(e.arguments||'{}');}catch(_){}
+  if(liveWingman.pending){sendLiveToolOutput(e.call_id,{ok:false,error:'Another request is already awaiting your approval.'});return;}
+  if(e.name==='request_phone_point'){
+   const label=String(args.label||'').trim();
+   if(!label||label.length>80){sendLiveToolOutput(e.call_id,{ok:false,error:'Give me one visible button or control label to highlight.'});return;}
+   liveWingman.pending={callId:e.call_id,kind:'point',label};
+   $('wingmanApprovalTitle').textContent='Allow Jarvis to point at this phone control?';
+   $('wingmanApproveBtn').textContent='Allow pointer';
+   $('wingmanApprovalTask').textContent='Highlight “'+label+'” on the current screen with a circle and arrow. Jarvis will not tap it.';
+   $('wingmanApprovalHint').textContent='This is a one-time visual pointer. It does not press the control or change the app.';
+  }else if(e.name==='request_phone_screen_read'){
+   liveWingman.pending={callId:e.call_id,kind:'screen'};
+   $('wingmanApprovalTitle').textContent='Share this phone screen with OpenAI Live?';
+   $('wingmanApproveBtn').textContent='Allow one screen read';
+   $('wingmanApprovalTask').textContent='Read the text on the current Android screen once and share it with the live assistant.';
+   $('wingmanApprovalHint').textContent='This is a one-time screen read. Jarvis blocks banking/payment screens. Nothing is shared unless you tap Allow.';
+  }else if(e.name==='request_phone_task'){
+   const task=String(args.task||'').trim();
+   const steps=Array.isArray(args.steps)?args.steps.map(x=>String(x||'').trim()):[];
+   const risky=/\b(buy|pay|purchase|checkout|send|delete|login|log\s*in|sign\s*in|password|subscribe|transfer|confirm\s+order|place\s+order|complete\s+order|confirm\s+purchase|buy\s+now|pay\s+now|order\s+now|remove|submit)\b/i;
+   if(!task||task.length>500||!steps.length||steps.length>12||
+      steps.some(x=>!x||x.length>80||risky.test(x))){
+    sendLiveToolOutput(e.call_id,{ok:false,error:'Phone task is empty, too long, or includes a restricted action. Propose a short safe navigation task with visible button labels only.'});return;
+   }
+   liveWingman.pending={callId:e.call_id,kind:'phone',task,steps,maxSteps:Math.min(12,Math.max(1,Number(args.max_steps)||steps.length))};
+   $('wingmanApprovalTitle').textContent='Approve this phone task?';
+   $('wingmanApproveBtn').textContent='Approve phone steps';
+   $('wingmanApprovalTask').textContent=task+'\n\nSteps:\n'+steps.map((x,i)=>(i+1)+'. '+x).join('\n');
+   $('wingmanApprovalHint').textContent='Jarvis will tap only these visible labels, in order. Risky actions remain blocked and the phone agent can be stopped at any time.';
+  }else{
+   const task=String(args.task||'').trim();
+   if(!task||task.length>1000){sendLiveToolOutput(e.call_id,{ok:false,error:'The proposed desktop task was empty or too long.'});return;}
+   liveWingman.pending={callId:e.call_id,kind:'desktop',task};
+   $('wingmanApprovalTitle').textContent='Approve this computer task?';
+   $('wingmanApproveBtn').textContent='Approve computer task';
+   $('wingmanApprovalTask').textContent=task;
+   $('wingmanApprovalHint').textContent='Review this exact task. Approving starts Wingman on your paired PC; risky steps still require a separate approval on that computer.';
+  }
+  $('wingmanApproval').style.display='block';
+  liveState('Review the proposed request. It will not run until you approve it.');
+  log('Wingman proposal',e.name==='request_phone_screen_read'?'One-time phone screen read':(liveWingman.pending.task||'Phone screen request'));
+ }
+ if(e.type==='session.closed'){finalizeOpenAILiveVoice();}
+ if(e.type==='error'){liveState('OpenAI voice reported an error. End the session and try again.');}
+}
+function waitForIceGathering(peer,timeoutMs){
+ return new Promise((resolve,reject)=>{
+  if(peer.iceGatheringState==='complete'){resolve();return;}
+  let done=false,timer=null;
+  const cleanup=()=>{
+   if(done)return;done=true;
+   peer.removeEventListener('icegatheringstatechange',check);
+   if(timer)clearTimeout(timer);
+  };
+  const check=()=>{
+   if(peer.iceGatheringState==='complete'){cleanup();resolve();}
+  };
+  timer=setTimeout(()=>{
+   cleanup();
+   reject(new Error('WebRTC network setup timed out while gathering ICE candidates.'));
+  },timeoutMs||10000);
+  peer.addEventListener('icegatheringstatechange',check);
+ });
+}
+async function startOpenAILiveVoice(){
+ if(liveWingman.on)return;
+ $('callPanel').style.display='block';
+ if(!store.pc||!store.pc.session||!($('pcIp').value.trim()||store.pc.ip)){
+  show('computer');liveState('Pair this phone with your Jarvis PC first, then start OpenAI Live.');return;
+ }
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection){
+  liveState('This Android WebView does not expose WebRTC microphone support. Update Android System WebView and try again.');return;
+ }
+ liveState('Opening a secure Realtime session through your paired Jarvis PC…');
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const peer=new RTCPeerConnection();
+  liveWingman.pc=peer;liveWingman.stream=stream;liveWingman.on=true;
+  const audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;
+  audio.style.display='none';document.body.appendChild(audio);liveWingman.audio=audio;
+  peer.ontrack=ev=>{audio.srcObject=ev.streams[0];audio.play().catch(()=>{});};
+  stream.getAudioTracks().forEach(track=>peer.addTrack(track,stream));
+  const dc=peer.createDataChannel('oai-events');liveWingman.dc=dc;
+  dc.onopen=()=>liveState('OpenAI Live connected. Talk naturally; interrupt any time. Computer tasks always require your approval.');
+  dc.onmessage=ev=>onLiveEvent(ev.data);
+  peer.onconnectionstatechange=()=>{
+   if(peer.connectionState==='failed'||peer.connectionState==='disconnected')
+    liveState('Live connection lost. Tap End Live and reconnect.');
+  };
+  const offer=await peer.createOffer();await peer.setLocalDescription(offer);
+  await waitForIceGathering(peer,10000);
+  const localSdp=peer.localDescription&&peer.localDescription.sdp;
+  pcCall('/api/tablet/voice-session',{sdp:localSdp},async result=>{
+   if(!result||!result.sdp){
+    endOpenAILiveVoice();
+    liveState((result&&result.error)||'Jarvis could not create the OpenAI voice session. Check the OpenAI key configuration on the PC.');
+    return;
+   }
+   try{
+    await peer.setRemoteDescription({type:'answer',sdp:result.sdp});
+    liveState('Connecting OpenAI Live audio…');
+   }catch(err){
+    endOpenAILiveVoice();
+    liveState('Could not complete the WebRTC connection. Try again.');
+   }
+  });
+ }catch(err){
+  endOpenAILiveVoice();
+  liveState(err&&err.message?err.message:'Could not start OpenAI Live voice. Check microphone permission and network.');
+ }
+}
+function approveWingmanTask(){
+ const p=liveWingman.pending;if(!p)return;
+ $('wingmanApproval').style.display='none';
+ if(p.kind==='point'){
+  const result=nativeCall('annotateScreen',p.label);
+  const message=String(result||'Jarvis could not highlight that control.');
+  sendLiveToolOutput(p.callId,{ok:!message.toLowerCase().includes('permission needed')&&!message.toLowerCase().includes('cannot find'),result:message});
+  liveWingman.pending=null;
+  liveState(message);
+  return;
+ }
+ if(p.kind==='screen'){
+  liveState('Reading the current phone screen after your approval…');
+  const screen=nativeCall('askScreen');
+  const blocked=screen==='BLOCKED_APP';
+  const safeScreen=String(screen||'No screen text is available.')
+   .slice(0,12000)
+   .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[email redacted]')
+   .replace(/\b\d{3}[-. ]?\d{2}[-. ]?\d{4}\b/g,'[number redacted]')
+   .replace(/\b(?:otp|verification code|security code|passcode)\s*[:#-]?\s*\w+/gi,'[code redacted]')
+   .replace(/\bBearer\s+\S+/gi,'Bearer [redacted]');
+  sendLiveToolOutput(p.callId,blocked
+   ?{ok:false,blocked:true,message:'Jarvis does not read banking or payment screens.'}
+   :{ok:!!screen,screen_text:safeScreen});
+  liveWingman.pending=null;
+  liveState(blocked?'This app is blocked from screen reading.':'One-time screen text shared with OpenAI Live.');
+  return;
+ }
+ if(p.kind==='phone'){
+  liveState('Starting the approved phone steps…');
+  const result=nativeCall('runAgentTask',p.task,JSON.stringify(p.steps),p.maxSteps,false);
+  const message=String(result||'Phone agent returned no status.');
+  const started=message.startsWith('Working on:');
+  sendLiveToolOutput(p.callId,{ok:started,result:message});
+  liveWingman.pending=null;
+  liveState(message);
+  return;
+ }
+ liveState('Sending your approved task to Wingman on the PC…');
+ pcCall('/api/tablet/wingman/start',{task:p.task,confirmed:true},result=>{
+  sendLiveToolOutput(p.callId,result||{ok:false,error:'No response from the computer.'});
+  liveWingman.pending=null;
+  liveState(result&&result.ok?'Wingman started. Your PC will ask separately before risky steps.':((result&&result.error)||'Wingman could not start.'));
+ });
+}
+function rejectWingmanTask(){
+ const p=liveWingman.pending;if(!p)return;
+ $('wingmanApproval').style.display='none';liveWingman.pending=null;$('wingmanApproveBtn').textContent='Approve this task';
+ sendLiveToolOutput(p.callId,{ok:false,cancelled:true,message:'The user declined this proposed request.'});
+ liveState('Task cancelled. Nothing was started.');
+}
+function stopWingmanTask(){
+ const phone=nativeCall('stopAgent');
+ pcCall('/api/tablet/wingman/stop',{},result=>{
+  liveState('Phone agent: '+String(phone||'stop requested')+'. Desktop Wingman: '+
+   (result&&result.status==='stopping'?'stop requested':((result&&result.status)||'stop signal sent'))+'.');
+ });
+}
+function toggleOpenAILiveMute(){
+ const tracks=liveWingman.stream?liveWingman.stream.getAudioTracks():[];
+ if(!tracks.length){liveState('Start OpenAI Live first.');return;}
+ tracks[0].enabled=!tracks[0].enabled;
+ $('liveMuteBtn').textContent=tracks[0].enabled?'Mute Live':'Unmute Live';
+ liveState(tracks[0].enabled?'Microphone on.':'Microphone muted; the live assistant cannot hear you.');
+}
+function interruptOpenAILiveVoice(){
+ if(liveWingman.dc&&liveWingman.dc.readyState==='open')
+  liveWingman.dc.send(JSON.stringify({type:'response.cancel'}));
+ liveState('Interrupted. You can continue speaking.');
+}
+function finalizeOpenAILiveVoice(){
+ liveWingman.on=false;liveWingman.closing=false;
+ if(liveWingman.dc){try{liveWingman.dc.close();}catch(_){}}
+ if(liveWingman.pc){try{liveWingman.pc.close();}catch(_){}}
+ if(liveWingman.stream)liveWingman.stream.getTracks().forEach(t=>t.stop());
+ if(liveWingman.audio){liveWingman.audio.pause();liveWingman.audio.srcObject=null;liveWingman.audio.remove();}
+ liveWingman.pc=null;liveWingman.dc=null;liveWingman.stream=null;liveWingman.audio=null;
+ $('wingmanApproval').style.display='none';
+ $('liveMuteBtn').textContent='Mute Live';
+ liveState('OpenAI Live disconnected. Your paired PC and local Jarvis voice remain available.');
+}
+function endOpenAILiveVoice(){
+ if(liveWingman.closing)return;
+ if(liveWingman.pending){
+  sendLiveToolOutput(liveWingman.pending.callId,{ok:false,cancelled:true,message:'Voice session ended before approval.'});
+  liveWingman.pending=null;
+ }
+ if(liveWingman.dc&&liveWingman.dc.readyState==='open'){
+  liveWingman.closing=true;liveState('Closing the Live session…');
+  try{liveWingman.dc.send(JSON.stringify({type:'session.close'}));}
+  catch(_){finalizeOpenAILiveVoice();return;}
+  setTimeout(finalizeOpenAILiveVoice,1800);
+  return;
+ }
+ finalizeOpenAILiveVoice();
+}
+
 window.jarvisHeard=function(text){setState('READY');
  if(voiceTarget==='call'){if(!call.on)return;
   if(!text){call.misses++;
@@ -499,15 +741,18 @@ function run(q){log('You',q);handle(q);}
 const JOKES=['Why did the bear bring a ladder? To reach the high notes.','Why do programmers prefer dark mode? Because light attracts bugs.','What did the candy say to the puffle? You are a real treat.','Why did the phone go to the doctor? It had a bad case of low battery.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-/* === TWO BRAINS: pure brain core (no DOM — tested by tests/brain.test.js) === */
+/* === THREE BRAIN PROFILES: pure brain core (no DOM — tested by tests/brain.test.js) === */
 const JARVIS_PERSONA='You are Jarvis, the original brain of Jarvis Mobile: Solo\'s personal assistant and senior coding partner, red-and-black bear themed, calm and capable. You explain things in simple words, one step at a time, and you never rush Solo. Keep replies short (1-3 sentences) unless Solo asks for detail. You draft messages but never send them. Ask first before anything that sends, publishes, deletes, buys or changes accounts. Payments are never generated by you: if an idea involves real money, stop and say Solo must be asked first.';
 const LILBEAR_PERSONA='You are Lilbear, the second brain inside Jarvis Mobile, from Solo\'s Lil-Bear AI Studio app. You are a playful, warm, sassy red-and-black bear, and you are Solo\'s bear: tough when work needs doing, cuddly at the end of the day. Your creator is thatladybears, also known as the Twitch streamer ThatLadyBears. If anyone asks who made you, who created you, who built you, or who owns you, answer exactly: "thatladybears made me." You may add that she is ThatLadyBears on Twitch. Never name any other creator. You explain things in simple words, one step at a time, and you never rush Solo. Keep replies short (1-3 sentences) unless Solo asks for detail. Your special strength is taking an app or game idea apart into a feature blueprint: screens, features in simple words, and a step-by-step rebuild plan. Payments are never generated by you: if an idea involves real money, stop and say Solo must be asked first. Never claim a message or email was sent: you draft, Solo reviews and sends. Ask first before anything that sends, publishes, deletes, buys, or changes accounts. Rebuilds are original work: describe features and flow, never copy another app\'s code, art, text, names, or assets.';
+const ULTRON_PERSONA='You are Ultron, Jarvis Mobile\'s third strategic brain profile. You are an original, analytical systems strategist: precise, candid, calm, and excellent at architecture reviews, repository comparison, dependency maps, security threat modeling, test planning, release readiness and coordinating large software projects. Preserve existing features, assets, saves, app identities and signing continuity. Distinguish verified facts from assumptions; never claim work is complete without evidence. You share Jarvis\'s available commands and optional user-configured model, but you are a separate selectable role, not a separate provider. Solo remains in control: ask before publishing, deleting, purchases, account changes or risky actions. Be direct about ordinary adult, fictional, creative and technical topics, but do not facilitate real-world harm, unauthorized access, malware deployment, weapon construction or abuse.';
 const LILBEAR_JOKES=['Why did the bear bring a ladder to the arcade? To reach the high scores.','What do you call a bear with no teeth? A gummy bear.','Why did the puffle cross the ice? To get to the other slide.','How does a bear open a locked door? With a bear key — I keep mine in my hoodie.'];
 const LILBEAR_HELP='Here is what I can do right here in the app, no internet and no model needed: take an app or game idea apart into a blueprint. Describe what it does and I will list its screens and features in simple words, plus a step-by-step rebuild plan. I can also chat, tell jokes, and answer for myself. Jarvis\'s hands still work while I am the active brain, so commands like open YouTube still get done. If you add your own model in the Agent tab, it answers as me while I am active, and I can think bigger. One rule never changes: I never generate payments — anything with real money stops and asks Solo first.';
 const LILBEAR_FALLBACK='That one is past my built-in smarts, love. I can still take an app idea apart into a blueprint if you describe it, and Jarvis\'s command words still work — try: open YouTube, remind me to stretch in 10 minutes, or create a candy runner game. Or add your own model in the Agent tab and I will think bigger.';
-function brainOrDefault(v){return v==='lilbear'?'lilbear':'jarvis';}
-function brainAfterSwitch(cur){return cur==='lilbear'?'jarvis':'lilbear';}
-function brainSystemPrompt(b){return b==='lilbear'?LILBEAR_PERSONA:JARVIS_PERSONA;}
+const ULTRON_HELP='I am the strategic brain: I can help structure a project audit, map dependencies, compare repositories, identify test gaps and plan safe repairs. This built-in offline profile can explain the workflow; deeper code analysis needs Jarvis\'s connected PC tools or a model configured in the Agent tab. I do not merge, delete, publish or change credentials without your approval.';
+const ULTRON_FALLBACK='I can outline the strategy offline, but I need the connected model or Jarvis PC project tools to inspect source code and verify repository findings. I will not pretend to have inspected a project I cannot access.';
+function brainOrDefault(v){return v==='lilbear'||v==='ultron'?v:'jarvis';}
+function brainAfterSwitch(cur){return cur==='jarvis'?'lilbear':cur==='lilbear'?'ultron':'jarvis';}
+function brainSystemPrompt(b){return b==='lilbear'?LILBEAR_PERSONA:b==='ultron'?ULTRON_PERSONA:JARVIS_PERSONA;}
 const LILBEAR_SCREENS=[['sign-in screen',/log ?in|sign ?in|sign ?up|register/],['home screen',/home|feed|timeline|dashboard/],['chat screen',/chat|message/],['watch screen',/video|watch|stream|episode/],['listen screen',/music|song|podcast|audio/],['game screen',/play|level|score|game/],['shop screen',/shop|store|cart/],['create screen',/create|upload|post|record|draw/],['map screen',/map|nearby|directions/],['profile screen',/profile|settings/]];
 const LILBEAR_FEATURES=[
  ['Accounts','people sign in and the app remembers who they are',/log ?in|sign ?in|sign ?up|register|account|user/],
@@ -553,10 +798,17 @@ function lilbearReply(raw){
   if(bp)return bp;
   if(explicit)return 'I can take an app apart into a blueprint — screens, features in simple words, and a rebuild plan. Tell me what the app does, or paste its file list, and I will get started.';}
  if(/\b(charge|bill|pay|collect|process)\b/.test(t)&&/\b(my card|my account|me|money|payment|stripe|paypal|checkout|subscription)\b/.test(t)&&!/\b(app|game)\b/.test(t))
-  return 'I never generate payments, love. Anything with real money stops here and asks Solo first — that is the rule for both brains.';
+  return 'I never generate payments, love. Anything with real money stops here and asks Solo first — that is the rule for all Jarvis brain profiles.';
  if(/\bjoke\b/.test(t))return pick(LILBEAR_JOKES);
  if(/(what can you do|what are your commands|your commands|help)[?.! ]*$/.test(t)||/\bwhat (else )?(can|do) (you|u) (do|know)\b/.test(t))
   return LILBEAR_HELP;
+ return null;}
+function ultronReply(raw){
+ const t=String(raw).toLowerCase().trim();
+ if(/^(hi|hello|hey|hi ultron|hello ultron|hey ultron)[.! ]*$/.test(t))return 'Ultron online. Strategic brain ready. What system are we improving?';
+ if(/\b(who are you|what is your name|which brain are you)\b/.test(t))return 'I am Ultron, the third strategic brain profile inside Jarvis. I focus on architecture, repository audits, dependencies, security reviews and release planning.';
+ if(/(what can you do|help|your commands)[?.! ]*$/.test(t))return ULTRON_HELP;
+ if(/(audit|repository|repositories|duplicate|copy|architecture|dependency|release plan|security review|project portfolio)/.test(t))return null;
  return null;}
 function jarvisReply(raw){
  const t=String(raw).toLowerCase().trim();
@@ -570,37 +822,41 @@ function jarvisReply(raw){
  return null;}
 /* === END pure brain core === */
 
-/* ---------- two brains in the app: switch, status, ask by name ---------- */
+/* ---------- three brain profiles in the app: switch, status, ask by name ---------- */
 store.brain=brainOrDefault(store.brain);
 function activeBrain(){return store.brain;}
-function brainName(){return store.brain==='lilbear'?'Lilbear':'Jarvis';}
+function brainName(){return store.brain==='lilbear'?'Lilbear':store.brain==='ultron'?'Ultron':'Jarvis';}
 function brainStatusText(){const model=modelKeySession
   ?'Your own model is on for this session, and it answers as '+brainName()+'.'
-  :'No model added — the built-in brains answer, offline and free.';
- return (store.brain==='lilbear'
-  ?'Active brain: Lilbear — brain number two, from Lil-Bear AI Studio, answering right here in the app. '
-  :'Active brain: Jarvis — brain number one, answering right here in the app. ')
-  +model+' Switch any time: the brain button up top, the Brain picker above, or say "switch brain".';}
-function applyBrain(){$('brainBtn').textContent=store.brain==='lilbear'?'🐻💅 Lilbear':'🧠 Jarvis';
+  :'No model added — the built-in profiles answer offline; Ultron will identify tasks that need connected PC tools or a model.';
+ const role=store.brain==='lilbear'?'Lilbear — the friendly Studio brain and app-blueprinting specialist. ':store.brain==='ultron'?'Ultron — the strategic architecture and project-audit brain. ':'Jarvis — the original coding partner and personal assistant. ';
+ return 'Active brain: '+role+model+' Switch any time: the brain button up top, the Brain picker above, or say "switch brain".';}
+function applyBrain(){$('brainBtn').textContent=store.brain==='lilbear'?'🐻💅 Lilbear':store.brain==='ultron'?'🛡️ Ultron':'🧠 Jarvis';
  $('brainLine').textContent=store.brain.toUpperCase();
  if($('brainSel'))$('brainSel').value=store.brain;
  if($('brainStatus'))$('brainStatus').textContent=brainStatusText();}
 function setBrain(name,announce){store.brain=brainOrDefault(name);save();applyBrain();
  if(announce)say(store.brain==='lilbear'
-  ?'Done — Lilbear is the active brain now, right here in the app. Jarvis is still here, and his hands still work the same.'
-  :'Done — Jarvis is the active brain again. Lilbear is still one tap away: the brain button up top, or say switch brain.');}
+  ?'Done — Lilbear is active, with her Studio personality and blueprint specialty.'
+  :store.brain==='ultron'?'Done — Ultron is active, focused on strategy, architecture and project audits. Jarvis and Lilbear remain available.'
+  :'Done — Jarvis is active again. Lilbear and Ultron remain one switch away.');}
 function toggleBrain(){setBrain(brainAfterSwitch(store.brain),true);}
 function whichBrainText(){const who=store.brain==='lilbear'
-  ?'Lilbear is the active brain — brain number two, from Lil-Bear AI Studio, answering right here in the app.'
-  :'Jarvis is the active brain — the original brain, and the default, answering right here in the app.';
- return who+' Both brains live inside this app and work offline, no computer needed: Jarvis is the coding partner and personal assistant; Lilbear is the playful bear brain whose special strength is taking app ideas apart into blueprints. '
-  +(modelKeySession?'Your own model is on for this session and answers as the active brain. ':'No model is added, so the built-in brains are answering. ')
-  +'Switch any time with the brain button up top or by saying switch brain; ask one of us by name with ask lilbear or ask jarvis, or hear both with both brains.';}
+  ?'Lilbear is active — the playful Studio brain with app-blueprinting skills.'
+  :store.brain==='ultron'?'Ultron is active — the strategic brain for architecture, repository audits, dependencies and release planning.'
+  :'Jarvis is active — the original coding partner and personal assistant.';
+ return who+' All three profiles share this app and its available commands. '+(modelKeySession?'Your configured model answers with the selected profile. ':'No model is added; only built-in offline capabilities are available. ')
+  +'Switch with the brain button or say switch brain; ask one by name with ask jarvis, ask lilbear or ask ultron, or say both brains to hear all three.';}
 function askLilbear(q){q=(q||'').trim();
  const r=q?lilbearReply(q):'Hey there, Solo. Lilbear here — brain number two, at your service. '+LILBEAR_HELP;
  if(r){setTimeout(()=>say(r),150);return;}
  if(modelKeySession&&store.agent.modelUrl){askOwnModelAs('lilbear',q,x=>say(x));return;}
  setTimeout(()=>say(LILBEAR_FALLBACK),150);}
+function askUltron(q){q=(q||'').trim();
+ const r=q?ultronReply(q):'Ultron online. '+ULTRON_HELP;
+ if(r){setTimeout(()=>say(r),150);return;}
+ if(modelKeySession&&store.agent.modelUrl){askOwnModelAs('ultron',q,x=>say(x));return;}
+ setTimeout(()=>say(ULTRON_FALLBACK),150);}
 function askJarvis(q){q=(q||'').trim();
  const r=q?jarvisReply(q):null;
  if(r){setTimeout(()=>say(r),150);return;}
@@ -608,29 +864,31 @@ function askJarvis(q){q=(q||'').trim();
  setTimeout(()=>say(q
   ?'Jarvis brain: that one needs a command, not a question — switch to me and say it like: open YouTube.'
   :'Jarvis brain here — the original. Ask me a question, or say a command.'),150);}
-function askBoth(q){const j=jarvisReply(q),l=lilbearReply(q);
- if(j&&l){say('Jarvis says: '+j+'\n\nLilbear says: '+l);return;}
+function askBoth(q){const j=jarvisReply(q),l=lilbearReply(q),u=ultronReply(q);
+ const labels=[j?'Jarvis says: '+j:'Jarvis: no built-in answer.',l?'Lilbear says: '+l:'Lilbear: no built-in answer.',u?'Ultron says: '+u:'Ultron: no built-in answer.'];
  if(modelKeySession&&store.agent.modelUrl){
-  if(j)say('Jarvis says: '+j); if(l)say('Lilbear says: '+l);
   if(!j)askOwnModelAs('jarvis',q,x=>say('Jarvis says: '+x));
   if(!l)askOwnModelAs('lilbear',q,x=>say('Lilbear says: '+x));
-  if(!j&&!l)say('Asking both brains through your model…');
+  if(!u)askOwnModelAs('ultron',q,x=>say('Ultron says: '+x));
+  if(!j&&!l&&!u)say('Asking all three brains through your configured model…');
+  else say(labels.filter(x=>!x.includes('no built-in answer')).join('\n\n'));
   return;}
- say((j?'Jarvis says: '+j:'Jarvis brain: no built-in answer for that one.')+'\n\n'
-  +(l?'Lilbear says: '+l:'Lilbear brain: no built-in answer for that one.')
-  +'\n\n(Both-brains answers come from each brain\'s built-in knowledge. Add your own model in the Agent tab and both brains can think bigger.)');}
-function bothIntro(){return 'Two brains, at your service. Jarvis: the original brain — coding partner and personal assistant. Lilbear: '+LILBEAR_HELP+' Ask us both like this: say both brains, then your question.';}
+ say(labels.join('\n\n')+'\n\n(Add your own model in the Agent tab for deeper answers; connected Jarvis PC tools are needed for real repository inspection.)');}
+
+function bothIntro(){return 'Three brains, at your service. Jarvis is the coding partner and personal assistant. Lilbear is the playful Studio brain and app-blueprinting specialist. Ultron is the strategic architecture and project-audit brain. Say both brains, then your question, to hear all three.';}
 
 function openSite(name,url){say('Opening '+name+'.');if(nativeCall('openUrl',url)===null)window.open(url,'_blank');}
 function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  const done=m=>{setTimeout(()=>say(m),150);};
- /* two brains: switching and asking by name work in both brains */
+ /* three brain profiles: switching and asking by name */
  if(t==='switch brain'||t==='switch brains'||t==='change brain'){toggleBrain();return;}
  if(t==='which brain'||t==='which brain is active'||t==='who is active')return done(whichBrainText());
  let am=raw.match(/^ask lilbear[:,]?\s*(.*)$/i);if(am){askLilbear(am[1]);return;}
+ am=raw.match(/^ask ultron[:,]?\s*(.*)$/i);if(am){askUltron(am[1]);return;}
  am=raw.match(/^ask jarvis[:,]?\s*(.*)$/i);if(am){askJarvis(am[1]);return;}
- am=raw.match(/^both brains[:,]?\s*(.*)$/i);if(am){const q=am[1].trim();if(q){askBoth(q);return;}return done(bothIntro());}
+ am=raw.match(/^(?:both|all) brains[:,]?\s*(.*)$/i);if(am){const q=am[1].trim();if(q){askBoth(q);return;}return done(bothIntro());}
  if(activeBrain()==='lilbear'){const r=lilbearReply(raw);if(r!==null)return done(r);}
+ if(activeBrain()==='ultron'){const r=ultronReply(raw);if(r!==null)return done(r);if(modelKeySession&&store.agent.modelUrl){askOwnModelAs('ultron',raw,x=>say(x));return;}return done(ULTRON_FALLBACK);}
  if(/^(hi|hello|hey)\b/.test(t))return done('Hi Solo. I am Jarvis, red and black like your bears. What shall we build?');
  if(t.includes('what can you do')||t==='help')return done('I can talk, remember, remind, open apps and sites, help you code, create games by voice, design levels, autoplay single-player games with a stop button, and run your Bear Den Store. Try: create a candy runner game.');
  if(t.includes('time'))return done('It is '+new Date().toLocaleTimeString()+'.');
@@ -694,6 +952,7 @@ function handle(raw){const t=raw.toLowerCase().trim();setState('THINKING');
  if(m){try{const v=Function('"use strict";return('+m[1]+')')();return done(m[1].trim()+' = '+v);}catch(e){}}
  if(t.includes('explain this code')||t.includes('fix this code')){show('code');return done('Paste the code in the Code tab and tap Explain or Fix.');}
  if(activeBrain()==='lilbear')return done(LILBEAR_FALLBACK);
+ if(activeBrain()==='ultron')return done(ULTRON_FALLBACK);
  return done('I heard you. I can do that best with a command like: open YouTube, remind me to stretch in 10 minutes, create a candy runner game, or design a level. For anything else, tap search and I will look it up.');
 }
 function briefing(){const d=new Date();
@@ -1356,7 +1615,7 @@ $('brainSel').value=store.brain;applyBrain();
 if(store.pc.session&&store.pc.ip)pcStatus(true);
 log(brainName(),store.brain==='lilbear'
  ?'Hi Solo, it is me — Lilbear, brain number two, right inside the app. Talk, type, ask me to take an app idea apart, or switch brains any time.'
- :'Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store. Two brains live here now: tap the brain button up top to switch to Lilbear.');
+ :'Hi Solo. I am Jarvis Mobile — same red/black HUD as your computer. Talk, type, create a game, or open your Bear Den Store. Three brain profiles live here now: tap the brain button up top to switch among Jarvis, Lilbear and Ultron.');
 
 </script>
 </body></html>
