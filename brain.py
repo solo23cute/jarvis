@@ -4,7 +4,7 @@ import re
 import urllib.error
 import urllib.request
 
-from config import LLAMA_CTX, LLAMA_MODEL_PATH, LLM_BACKEND, OLLAMA_MODEL, OLLAMA_URL
+from config import ASSISTANT_DIR, LLAMA_CTX, LLAMA_MODEL_PATH, LLM_BACKEND, OLLAMA_MODEL, OLLAMA_URL
 from tools import tool_help
 
 PERSONA = """You are Jarvis: a witty, warm, and highly skilled senior software engineer, game designer,
@@ -154,6 +154,45 @@ def _chat_llamacpp(messages):
 def _reset_llama():
     global _llama
     _llama = None
+
+
+def set_model_profile(backend, ollama_model=None, llama_model_path=None):
+    """Switch the active model for this Jarvis process; callers validate local assets first."""
+    global LLM_BACKEND, OLLAMA_MODEL, LLAMA_MODEL_PATH
+    backend = str(backend).strip().lower()
+    if backend == "ollama":
+        if not ollama_model:
+            raise ValueError("An installed Ollama model name is required.")
+        OLLAMA_MODEL = str(ollama_model)
+    elif backend == "llamacpp":
+        if llama_model_path is None:
+            raise ValueError("An existing GGUF path is required.")
+        LLAMA_MODEL_PATH = llama_model_path
+        _reset_llama()
+    else:
+        raise ValueError("Supported backends are ollama and llamacpp.")
+    LLM_BACKEND = backend
+
+
+def _restore_saved_model_profile():
+    """Restore the user's last selected model identifier on startup."""
+    global LLM_BACKEND, OLLAMA_MODEL, LLAMA_MODEL_PATH
+    try:
+        saved = json.loads((ASSISTANT_DIR / "model_profile.json").read_text(encoding="utf-8"))
+        if saved.get("backend") == "ollama" and saved.get("model"):
+            LLM_BACKEND = "ollama"
+            OLLAMA_MODEL = str(saved["model"])
+        elif saved.get("backend") == "llamacpp" and saved.get("model_path"):
+            from pathlib import Path
+            path = Path(saved["model_path"]).expanduser()
+            if path.is_file() and path.suffix.lower() == ".gguf":
+                LLM_BACKEND = "llamacpp"
+                LLAMA_MODEL_PATH = path
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+_restore_saved_model_profile()
 
 
 def _chat_online(messages):
