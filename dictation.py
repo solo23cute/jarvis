@@ -40,7 +40,7 @@ def format_spoken_text(text):
     for spoken, symbol in sorted(PUNCTUATION.items(), key=lambda item: -len(item[0])):
         value = re.sub(r"(?i)\\b" + re.escape(spoken) + r"\\b", symbol, value)
     value = re.sub(r"\\s+([,.?!:;])", r"\\1", value)
-    if value and value[-1] not in ".?!,:;)]}":
+    if value and not value.endswith(("\\n", "\\t", " ")):
         value += " "
     return value
 
