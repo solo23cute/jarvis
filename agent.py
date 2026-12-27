@@ -7,8 +7,14 @@ nothing downstream changes.
 """
 import brain
 import lilbear_brain
+import tools as tool_registry
 from brain import BrainOffline, parse_reply
 from tools import run_tool
+
+# Register the new capabilities in the same live registry used by both PC and
+# phone conversations. Keep the existing UI, voice and brain profiles intact.
+import creative_commands
+tool_registry.TOOLS.update(creative_commands.TOOLS)
 
 MAX_STEPS = 5  # how many tool calls one request may chain together
 

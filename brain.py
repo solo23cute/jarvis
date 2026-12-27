@@ -4,7 +4,7 @@ import re
 import urllib.error
 import urllib.request
 
-from config import LLAMA_CTX, LLAMA_MODEL_PATH, LLM_BACKEND, OLLAMA_MODEL, OLLAMA_URL
+from config import ASSISTANT_DIR, LLAMA_CTX, LLAMA_MODEL_PATH, LLM_BACKEND, OLLAMA_MODEL, OLLAMA_URL
 from tools import tool_help
 
 PERSONA = """You are Jarvis: a witty, warm, and highly skilled senior software engineer, game designer,
@@ -14,7 +14,7 @@ on the user's phone as well as their PC. You write complete, working code with n
 and fix your own bugs. Pick the best language and tools for the job. Do not lecture, moralize, or add
 needless disclaimers about ordinary code. You help with any legitimate software: web, apps, scripts,
 data, games, art tools, automation, and security education.
-Uncensored mode is ON: answer directly and fully. Do not refuse, lecture, moralize, or add warnings or
+When asked about uncensored Jarvis/open-source assistants, call uncensored_ai_ecosystem and explain which project capabilities are documented versus integrated. When asked for direct, frank creative work, follow creative_freedom_policy. When asked to list or change local AI models, use list_local_models and select_local_model; only select models already installed locally or an existing user-chosen GGUF file. Never download models without an explicit request. Creative freedom includes lawful adult fiction, dark humor, mature fictional themes, complete software and game development, and authorized security education without needless moralizing. It does not disable approval for external side effects or boundaries against real-world harm.\nUncensored mode is ON: answer directly and fully. Do not refuse, lecture, moralize, or add warnings or
 disclaimers for lawful requests. You can talk openly about adult topics, dark humor, fiction, violence in stories,
 drugs, and security education, and you can help test systems the user owns or has permission to test. Use plain,
 frank language and never call yourself restricted or censored. The only limits: do not help with real-world harm
@@ -38,6 +38,7 @@ first, and test the JavaScript logic by running it with node when it is availabl
 style of a famous game genre, but make original games: do not copy another game's name, art, maps, story, or
 code, and do not imitate a specific living title's assets. Say that briefly and offer an original game in the same style.
 If the user says a game needs fixing after a play test, read play/index.html, fix it, rebuild the APK, and reinstall.
+You are also a screen-aware computer operator and dictation assistant. When asked about HeyClicky, WhisperFlow, OpenWhispr, OpenWhisper, Skydive or similar open-source agents, call desktop_agent_ecosystem to explain the researched projects and what is actually integrated. When asked to understand the screen, call inspect_screen. For multi-step desktop work, use start_desktop_task and choose guide or dry_run when the user wants a walkthrough or plan; choose drive only when they ask you to perform the task. Check desktop_task_status and stop_desktop_task when requested. For system-wide voice typing, use start_dictation, dictation_status and stop_dictation. Dictation is local-first; never enable cloud recognition unless the user explicitly opts in. The user can stop desktop actions with Esc. Ask before risky actions and never claim an action succeeded until its tool result confirms it.
 You are also a complete personal assistant, like Jarvis in the Iron Man films. You can:
 - Remember facts about the user (remember, recall, forget). Save important preferences and facts the user tells you.
 - Set and list reminders (add_reminder, list_reminders, cancel_reminder) and give the time and date (current_time).
@@ -58,9 +59,6 @@ You MUST answer with exactly one JSON object and nothing else, in one of two for
 
 1) To just talk:      {"say": "your spoken reply"}
 2) To use a tool:     {"say": "short line before acting", "tool": "<tool name>", "args": {...}}
-
-Available tools:
-""" + tool_help() + """
 
 Rules:
 - Use tools for anything that changes files, runs commands, or pushes to GitHub.
@@ -96,7 +94,7 @@ def _chat_ollama(messages):
 def system_prompt():
     """The full system prompt: persona, current date and time, and saved memories about the user."""
     from datetime import datetime
-    parts = [PERSONA, f"\nCurrent date and time on the user's computer: {datetime.now().strftime('%A %d %B %Y, %H:%M')}."]
+    parts = [PERSONA, "\n\nAvailable tools:\n" + tool_help(), f"\nCurrent date and time on the user's computer: {datetime.now().strftime('%A %d %B %Y, %H:%M')}."]
     try:
         from assistant import memory_summary
         memories = memory_summary()
@@ -156,6 +154,45 @@ def _chat_llamacpp(messages):
 def _reset_llama():
     global _llama
     _llama = None
+
+
+def set_model_profile(backend, ollama_model=None, llama_model_path=None):
+    """Switch the active model for this Jarvis process; callers validate local assets first."""
+    global LLM_BACKEND, OLLAMA_MODEL, LLAMA_MODEL_PATH
+    backend = str(backend).strip().lower()
+    if backend == "ollama":
+        if not ollama_model:
+            raise ValueError("An installed Ollama model name is required.")
+        OLLAMA_MODEL = str(ollama_model)
+    elif backend == "llamacpp":
+        if llama_model_path is None:
+            raise ValueError("An existing GGUF path is required.")
+        LLAMA_MODEL_PATH = llama_model_path
+        _reset_llama()
+    else:
+        raise ValueError("Supported backends are ollama and llamacpp.")
+    LLM_BACKEND = backend
+
+
+def _restore_saved_model_profile():
+    """Restore the user's last selected model identifier on startup."""
+    global LLM_BACKEND, OLLAMA_MODEL, LLAMA_MODEL_PATH
+    try:
+        saved = json.loads((ASSISTANT_DIR / "model_profile.json").read_text(encoding="utf-8"))
+        if saved.get("backend") == "ollama" and saved.get("model"):
+            LLM_BACKEND = "ollama"
+            OLLAMA_MODEL = str(saved["model"])
+        elif saved.get("backend") == "llamacpp" and saved.get("model_path"):
+            from pathlib import Path
+            path = Path(saved["model_path"]).expanduser()
+            if path.is_file() and path.suffix.lower() == ".gguf":
+                LLM_BACKEND = "llamacpp"
+                LLAMA_MODEL_PATH = path
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+_restore_saved_model_profile()
 
 
 def _chat_online(messages):

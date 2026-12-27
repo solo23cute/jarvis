@@ -114,6 +114,47 @@ Full details — including what was deferred and what was deliberately not porte
 (Clicker's uncensored mode and its password vault) and why — are in
 [docs/MERGED-FROM-CLICKER.md](docs/MERGED-FROM-CLICKER.md).
 
+## Screen-aware computer use and WhisperFlow-style dictation
+
+Jarvis combines its existing HeyClicky/Clicker-style screen helper, guided
+walkthroughs, pointer drawings and desktop agent with a unified command layer:
+
+- Ask Jarvis to inspect the current screen and point to a control.
+- Ask for a guided walkthrough, a dry-run plan, or a real multi-step desktop task.
+- Start system-wide dictation into the focused app, with spoken punctuation,
+  paragraphs, undo/delete phrase and optional local-model text cleanup.
+- Stop or check the status of desktop tasks and dictation by voice or chat.
+
+The dictation path uses local Vosk, faster-whisper and Windows Speech where
+configured. Cloud recognition is disabled unless you explicitly set
+`JARVIS_DICTATION_ALLOW_CLOUD=1`. Screen inspection uses the configured local
+Ollama vision model. Risky desktop actions still require approval and Esc stops
+the desktop agent.
+
+The open-source project survey (HeyClicky/Clicky, OpenWhispr, OpenWhisper,
+OpenSkydive, Opensky and related projects), license notes, integration choices
+and remaining gaps are documented in
+[docs/OPEN-SOURCE-DESKTOP-AGENTS.md](docs/OPEN-SOURCE-DESKTOP-AGENTS.md).
+
+## Uncensored creative mode and open-source Jarvis projects
+
+Jarvis's brain supports direct, frank lawful creative work, including mature
+fictional themes, dark humor, unconventional art direction, full software/game
+development and authorized security education. It does not add needless
+moralizing to ordinary requests. Execution permissions remain separate: external
+side effects and consequential actions still require the appropriate approval.
+
+The curated review of OpenHoof, Ship-Systems/Jarvis, Jarvis Workshop, OpenJarvis,
+Open.Jarvis, PersonalJarvis and other local/uncensored assistant projects is in
+[docs/UNCENSORED-JARVIS-ECOSYSTEM.md](docs/UNCENSORED-JARVIS-ECOSYSTEM.md).
+Ask Jarvis about the `uncensored_ai_ecosystem` tool to hear what each project
+contributes and which capabilities are actually integrated.
+
+Jarvis can also inspect installed local models with `list_local_models` and switch
+to an already-installed Ollama model or an existing GGUF file with
+`select_local_model`. Model selection is saved for the next launch; these tools
+never download weights automatically.
+
 ## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
 
 Two more of your projects live in Jarvis now:
