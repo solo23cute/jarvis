@@ -12,6 +12,8 @@ on:
       - "tests/test_uncensored_ecosystem.py"
       - "tests/test_model_profiles.py"
       - "dictation.py"
+      - "main.py"
+      - "tests/test_dictation.py"
       - "jarvis_vision.py"
       - "desktop_agent.py"
       - "tools.py"
@@ -80,3 +82,4 @@ jobs:
           python -m unittest discover -s tests -p "test_jarvis_ecosystem.py" -v
           python -m unittest discover -s tests -p "test_uncensored_ecosystem.py" -v
           python -m unittest discover -s tests -p "test_model_profiles.py" -v
+          python -m unittest discover -s tests -p "test_dictation.py" -v
