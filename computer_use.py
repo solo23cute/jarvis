@@ -145,7 +145,7 @@ def computer_use_capabilities():
         "Screen understanding: inspect the current screen with Jarvis's local vision model and point to controls. "
         "Desktop operation: plan-only, guide-only or drive mode; click, type, key presses and scrolling; stop with Esc. "
         "Risky actions require separate approval. Dictation: background push-to-talk style session, spoken punctuation, "
-        "new lines, undo/delete phrase and clipboard insertion. Offline recognition is preferred; cloud fallback is opt-in. "
+        "new lines, undo/delete phrase and clipboard insertion. offline recognition is preferred; cloud fallback is opt-in. "
         "The current screen helper captures the primary display; multi-monitor and native accessibility-tree support are not yet integrated."
     )
 
