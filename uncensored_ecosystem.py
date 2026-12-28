@@ -44,7 +44,7 @@ def creative_freedom_policy():
         "Creative Freedom mode: be direct, frank, imaginative and nonjudgmental for lawful "
         "creative writing, adult fictional themes, dark humor, game violence, mature art direction, "
         "software development, reverse engineering of the user's own projects and authorized "
-        "security labs. Do not add generic lectures or needless warnings. Do not invent facts or "
+        "security labs and authorized security education. Do not add generic lectures or needless warnings. Do not invent facts or "
         "claim an action was performed unless verified. Keep real-world harm, abuse, unauthorized "
         "intrusion, credential theft, malware deployment, and destructive actions outside scope. "
         "Require user approval for external side effects, publishing, purchases, deletion, account "
