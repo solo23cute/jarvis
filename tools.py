@@ -1235,8 +1235,9 @@ TOOLS.update(integrations.load_plugins())
 # (see docs/REENGINEER-RECRAFT.md).
 import recraft  # noqa: E402
 import reengineer  # noqa: E402
+import craft_anything  # noqa: E402
 
-for _module in (recraft, reengineer):
+for _module in (recraft, reengineer, craft_anything):
     TOOLS.update(_module.TOOLS)
 
 # Brain profiles: Jarvis is the default; Lilbear and Ultron are selectable.
