@@ -90,7 +90,33 @@ test('tablet to computer + lilbear playful voice', () => {
   assert.match(main, /pcRequest/);
   assert.match(main, /readAsset/);
   assert.match(main, /isPrivateLanIp/);
-  assert.match(gradle, /versionName '1.4.0'/);
+  assert.match(gradle, /versionName '1.5.0'/);
+});
+
+test('always listen: Hey Jarvis wake word service, boot resume, toggle, v1.5.0', () => {
+  const wake = read('app/src/main/java/com/thatladybear/jarvis/WakeWordService.java');
+  const boot = read('app/src/main/java/com/thatladybear/jarvis/BootReceiver.java');
+  assert.match(gradle, /versionCode 8/);
+  assert.match(gradle, /versionName '1\.5\.0'/);
+  // foreground service + boot receiver + permissions in the manifest
+  for (const s of ['WakeWordService', 'foregroundServiceType="microphone"',
+    'BootReceiver', 'BOOT_COMPLETED', 'FOREGROUND_SERVICE',
+    'FOREGROUND_SERVICE_MICROPHONE', 'RECEIVE_BOOT_COMPLETED', 'RECORD_AUDIO'])
+    assert.ok(manifest.includes(s), s);
+  // continuous SpeechRecognizer restart loop + wake phrase + hand-off
+  for (const s of ['SpeechRecognizer', 'startListening', 'onError', 'onResults',
+    'onPartialResults', 'hey jarvis', 'wake_word', 'startForeground',
+    'FOREGROUND_SERVICE_TYPE_MICROPHONE', 'isEnabled', 'HANDOFF_PAUSE_MS'])
+    assert.ok(wake.includes(s), s);
+  // boot resume respects the toggle
+  assert.match(boot, /startIfEnabled/);
+  assert.match(wake, /startIfEnabled/);
+  // native bridge + truthful UI toggle + honest battery note
+  for (const s of ['setWakeWord', 'wakeWordStatus', 'jarvisWakeWord'])
+    assert.ok(main.includes(s) || html.includes(s), s);
+  for (const s of ['toggleWakeWord', 'jarvisWakeStatus', 'jarvisWakeWord',
+    'Always listen', 'uses extra battery', 'wakeState', 'wakeStatus'])
+    assert.ok(html.includes(s), s);
 });
 
 test('github connect mobile: connect once, repos/files/branch/commit/PR/actions, ask merge/delete', () => {

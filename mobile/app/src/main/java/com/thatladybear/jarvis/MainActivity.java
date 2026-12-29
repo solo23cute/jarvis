@@ -65,6 +65,14 @@ public class MainActivity extends Activity {
             if (status == TextToSpeech.SUCCESS) tts.setLanguage(Locale.getDefault());
         });
         askPermissions();
+        // Always-listen (v1.5.0): resume the wake-word service if Solo's
+        // toggle is on, and handle a wake-word hand-off that opened us.
+        WakeWordService.startIfEnabled(this);
+        if (getIntent() != null && getIntent().getStringExtra("wake_word") != null) {
+            // Give the bundled page a moment to load before calling into it.
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    () -> js("window.jarvisWakeWord&&jarvisWakeWord()"), 1200);
+        }
         String gameFile = getIntent() == null ? null : getIntent().getStringExtra("game_file");
         if (gameFile != null && new java.io.File(gameFile).exists()) {
             web.loadUrl("file://" + gameFile);
@@ -94,6 +102,8 @@ public class MainActivity extends Activity {
         String agentEvent = intent.getStringExtra("agent_event");
         if (agentEvent != null) js("window.jarvisAgentEvent&&jarvisAgentEvent(" + q(agentEvent) + ")");
         if (intent.getStringExtra("voice") != null) js("window.jarvisCapsuleTalk&&jarvisCapsuleTalk()");
+        if (intent.getStringExtra("wake_word") != null)
+            js("window.jarvisWakeWord&&jarvisWakeWord()");
         String event = intent.getStringExtra("autoplay_event");
         if (event != null) js("window.jarvisAutoplayEvent&&jarvisAutoplayEvent(" + q(event) + ")");
     }
@@ -121,6 +131,28 @@ public class MainActivity extends Activity {
             if (tts == null) return;
             tts.setPitch(Math.max(0.5f, Math.min(pitch, 2.0f)));
             tts.setSpeechRate(Math.max(0.5f, Math.min(rate, 1.6f)));
+        }
+
+        /* ----- always-on "Hey Jarvis" wake word (v1.5.0) ----- */
+        /** Truthful status for the UI toggle: on / starting / off / needs-permission. */
+        @JavascriptInterface public String wakeWordStatus() {
+            return WakeWordService.status(MainActivity.this);
+        }
+        /** Turn always-listen on/off. The stored toggle is the truth;
+            the service only runs while it is on and mic permission holds. */
+        @JavascriptInterface public String setWakeWord(boolean on) {
+            WakeWordService.setEnabled(MainActivity.this, on);
+            if (!on) {
+                WakeWordService.stop(MainActivity.this);
+                return "off";
+            }
+            if (!WakeWordService.hasMicPermission(MainActivity.this)) {
+                runOnUiThread(() -> requestPermissions(
+                        new String[]{Manifest.permission.RECORD_AUDIO}, 45));
+                return "needs-permission";
+            }
+            WakeWordService.start(MainActivity.this);
+            return "on";
         }
 
         @JavascriptInterface public void listen() {
@@ -597,6 +629,16 @@ public class MainActivity extends Activity {
         }
     }
     private void toast(String msg) { runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()); }
+
+    @Override public void onRequestPermissionsResult(int request, String[] perms, int[] grants) {
+        super.onRequestPermissionsResult(request, perms, grants);
+        // If Solo just granted the mic for always-listen, start it now and
+        // refresh the toggle so the UI shows the true state.
+        if (WakeWordService.isEnabled(this) && WakeWordService.hasMicPermission(this)) {
+            WakeWordService.start(this);
+            js("window.jarvisWakeStatus&&jarvisWakeStatus()");
+        }
+    }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
