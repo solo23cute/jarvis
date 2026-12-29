@@ -336,19 +336,14 @@ for you from your phone. Lock and screenshot ask you to confirm first.</div>
 </div></section>
 
 <section class="view" id="view-github"><div class="panel"><h2>// 🐙 GITHUB — YOUR REPOS</h2>
-<div class="small">Connect <b>once</b>, Jarvis remembers you on this device. Your token is
-encrypted on this phone only — never in the app, never shown.
+<div class="small">Connect <b>once</b>, Jarvis remembers you on this device. One tap:
+GitHub shows a short code, you type it and approve. No token, no pasting.
+Your sign-in is encrypted on this phone/tablet only — never shown.
 Jarvis asks before merge or delete, always.</div>
 <div class="small" id="ghStatus" style="margin-top:6px">Not connected yet.</div>
-<label>1. Paste your GitHub token (masked)</label>
-<input id="ghToken" type="password" placeholder="github_pat_… or ghp_…" autocomplete="off">
 <div class="btns" style="margin-top:8px">
-<button class="primary" onclick="ghConnect()">🐙 Connect GitHub</button>
-<button onclick="nativeCall('openUrl','https://github.com/settings/tokens?type=beta')">Get a token</button>
-<button onclick="ghDeviceStart()">Device sign-in</button>
+<button class="primary" onclick="ghDeviceStart()">🐙 Connect GitHub</button>
 <button onclick="ghForget()" style="background:#7a1010">Forget GitHub</button></div>
-<label>Or device sign-in: OAuth App client id (one time)</label>
-<input id="ghClientId" placeholder="client id" autocomplete="off">
 <div class="btns" style="margin-top:8px">
 <button class="primary" onclick="ghLoadRepos()">📂 My repos</button>
 <button onclick="ghActions()">⚙ Actions status</button>
@@ -1339,6 +1334,10 @@ function engineGetApk(){
 
 /* ---------- GitHub connect: both mobile + PC, connect once, remembered ---------- */
 const GH_API='https://api.github.com';
+/* Public OAuth App client id, bundled with the app — it is NOT a secret.
+   Empty until the free GitHub app is registered once (docs/GITHUB-CONNECT.md). */
+const GH_CLIENT_ID='';
+const GH_NOT_SET_UP='GitHub sign-in is not set up yet. Jarvis needs its free GitHub app registered one time first. No token needed, and you never paste anything.';
 let ghState={repo:'',branch:'main',path:'',sha:'',login:''};
 function ghOut(t){$('ghOut').textContent=t;}
 function ghToken(){return nativeCall('ghLoadToken')||store.ghTokenFallback||'';}
@@ -1353,45 +1352,38 @@ async function ghApi(method,path,body){
 function ghSave(tok,login){
  if(nativeCall('ghSaveToken',tok,login)===null){store.ghTokenFallback=tok;store.ghLogin=login;save();}
  ghState.login=login;
- $('ghStatus').textContent='Connected as '+login+' — remembered, connect once only.';
- $('ghToken').value='';}
+ $('ghStatus').textContent='Connected as '+login+' — remembered, connect once only.';}
 function ghRestore(){
  const login=nativeCall('ghLogin')||store.ghLogin||'';
  if(login&&ghToken()){ghState.login=login;
   $('ghStatus').textContent='Connected as '+login+' — remembered, no need to connect again.';}}
-async function ghConnect(){
- const tok=$('ghToken').value.trim();
- if(!tok){ghOut('Paste your GitHub token first, Solo. Tap Get a token if you need one.');return;}
- try{ghOut('Checking with GitHub…');
-  const r=await fetch(GH_API+'/user',{headers:{'Authorization':'Bearer '+tok,
-   'Accept':'application/vnd.github+json'}});
-  const me=await r.json().catch(()=>({}));
-  if(!r.ok||!me.login)throw new Error('GitHub refused that token. Make a fresh one and try again.');
-  ghSave(tok,me.login);ghOut('Connected as '+me.login+'. Jarvis remembers you. Tap My repos.');
-  say('GitHub connected, Solo. I remember you now.');ghLoadRepos();
- }catch(e){ghOut(e.message);}}
 async function ghDeviceStart(){
- const cid=$('ghClientId').value.trim();
- if(!cid){ghOut('Paste your OAuth App client id first, or use a token above.');return;}
+ if(!GH_CLIENT_ID){ghOut(GH_NOT_SET_UP);return;}
  try{
   const r=await fetch('https://github.com/login/device/code',{method:'POST',
    headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
-   body:new URLSearchParams({client_id:cid,scope:'repo workflow'})});
+   body:new URLSearchParams({client_id:GH_CLIENT_ID,scope:'repo workflow'})});
   const d=await r.json();
-  if(!d.device_code)throw new Error('GitHub did not start device sign-in: '+(d.error_description||d.error||''));
+  if(!d.device_code)throw new Error('GitHub did not start sign-in: '+(d.error_description||d.error||''));
   ghOut('Type this code on GitHub: '+d.user_code+' — waiting for you to approve…');
   nativeCall('openUrl',d.verification_uri||'https://github.com/login/device');
   const iv=(d.interval||5)*1000;
   for(let i=0;i<120;i++){await new Promise(res=>setTimeout(res,iv));
    const tr=await fetch('https://github.com/login/oauth/access_token',{method:'POST',
     headers:{'Accept':'application/json','Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({client_id:cid,device_code:d.device_code,
+    body:new URLSearchParams({client_id:GH_CLIENT_ID,device_code:d.device_code,
      grant_type:'urn:ietf:params:oauth:grant-type:device_code'})});
    const t=await tr.json();
-   if(t.access_token){$('ghToken').value=t.access_token;await ghConnect();return;}
+   if(t.access_token){
+    const me=await fetch(GH_API+'/user',{headers:{'Authorization':'Bearer '+t.access_token,
+     'Accept':'application/vnd.github+json'}}).then(x=>x.json()).catch(()=>({}));
+    if(!me.login)throw new Error('GitHub signed you in, but Jarvis could not read your name. Try again.');
+    ghSave(t.access_token,me.login);
+    ghOut('Connected as '+me.login+'. Jarvis remembers you. Tap My repos.');
+    say('GitHub connected, Solo. I remember you now.');ghLoadRepos();return;}
    if(t.error&&t.error!=='authorization_pending'&&t.error!=='slow_down')
-    throw new Error('Device sign-in stopped: '+(t.error_description||t.error));}
-  ghOut('Device sign-in timed out. Try again.');
+    throw new Error('Sign-in stopped: '+(t.error_description||t.error));}
+  ghOut('Sign-in timed out. Try again.');
  }catch(e){ghOut(e.message);}}
 function ghForget(){
  if(!confirm('Forget GitHub on this device? You would connect again next time.'))return;

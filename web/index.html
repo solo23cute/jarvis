@@ -229,12 +229,8 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
       <button class="qb" id="ghSignIn">Sign in with GitHub</button>
       <button class="qb" id="ghSignOut">Sign out</button>
     </div>
-    <div class="field"><label for="sGhClientId">Sign-in app Client ID (one-time setup)</label><input id="sGhClientId" placeholder="Client ID of a free GitHub OAuth App with Device Flow on" autocomplete="off"></div>
-    <div class="rrow"><button class="qb" id="ghMakeApp">Open GitHub App page</button></div>
-    <p id="ghSteps" style="font-size:12px;color:var(--mute)"><b>Steps to make the sign-in app (one time):</b><br>1. Tap <b>Open GitHub App page</b> and sign in to GitHub.<br>2. Type any name. For Homepage URL and Authorization callback URL, type <b>https://github.com/solo23cute/jarvis</b>.<br>3. Tick <b>Enable Device Flow</b>, then tap <b>Register application</b>.<br>4. Copy the <b>Client ID</b> (not the client secret) and paste it in the box above.<br>5. Tap <b>Save</b>, then tap <b>Sign in with GitHub</b> and enter the short code at github.com/login/device.</p>
-    <p style="font-size:12px;color:var(--mute)">The Client ID is public, not a secret. After this one-time setup, anyone can tap Sign in with GitHub and enter the short code on the GitHub page.</p>
+    <p style="font-size:12px;color:var(--mute)">One tap: <b>Sign in with GitHub</b> shows a short code, you type it at github.com/login/device and approve. No token, no pasting — Jarvis's free GitHub app id is built into the app (it is public, not a secret).</p>
     <div class="field"><label for="sGhUser">GitHub username</label><input id="sGhUser" placeholder="Your GitHub username (for public repos)" autocomplete="off"></div>
-    <div class="field"><label for="sGhToken">Personal token (optional, old way)</label><input id="sGhToken" type="password" placeholder="Only if you do not want to use Sign in with GitHub" autocomplete="off"></div>
     <h4>PC link (optional)</h4>
     <div class="field"><label for="sPc">PC address</label><input id="sPc" placeholder="http://192.168.1.20:8765/?token=..."></div>
     <div><button class="act" id="saveSettings">Save</button> <button class="act" id="savePc">Connect to PC</button> <button class="act" id="pcFind">Find PC on Wi-Fi</button> <button class="act" id="resetMemory">Reset memory</button></div>
@@ -257,7 +253,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     </div>
     <div id="ghRepoList"></div>
     <div id="ghFilesList"></div>
-    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. Public repos need no PC and no key. Pushing, new repos and publish need GitHub sign-in (tap Sign in with GitHub) or a personal token, saved on this phone in Settings.</p>
+    <p style="font-size:12px;color:var(--mute)">Tap a repo to see its files. Tap a file to open it in Code studio. Edit it, then tap Push to GitHub in Code. Public repos need no PC and no key. Pushing, new repos and publish need GitHub sign-in (tap Sign in with GitHub), saved on this phone only.</p>
   </div>
   <div class="panel" id="p-discord">
     <div id="dcStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Jarvis can live in your Discord as a bot. It can answer questions, organize your server, tell you about your server and help you grow it.</div>
@@ -1375,29 +1371,12 @@ function ghOpenDevicePage() {
   try { if (P && P.openUrl) { P.openUrl(url); return; } } catch (e) {}
   try { window.open(url, "_blank"); } catch (e) {}
 }
-function ghOpenAppPage() {
-  const url = "https://github.com/settings/applications/new";
-  try { if (P && P.openUrl) { P.openUrl(url); return; } } catch (e) {}
-  try {
-    const w = window.open(url, "_blank");
-    if (w) return;
-  } catch (e) {}
-  add("jarvis", "Open this page in your browser to make the sign-in app: github.com/settings/applications/new", "calm");
-}
 function ghCopyCode() { const c = $("ghCode") ? $("ghCode").textContent : ""; if (!c) return; try { if (P && P.setClipboard) P.setClipboard(c); else if (navigator.clipboard) navigator.clipboard.writeText(c); } catch (e) {} }
-function ghSaveClientId() {
-  const el = $("sGhClientId");
-  if (!el) return;
-  const val = el.value.trim();
-  if (val) lsSet("jarvisGhClientId", val);
-  else lsDel("jarvisGhClientId");
-}
 async function ghSignIn() {
   if (!window.JarvisGithub) { add("jarvis", "GitHub is not ready in this app.", "gentle"); return; }
-  ghSaveClientId();
   ghStopPoll();
   let start;
-  try { start = await window.JarvisGithub.signInStart(lsGet("jarvisGhClientId") || "", "repo"); }
+  try { start = await window.JarvisGithub.signInStart("", "repo"); }
   catch (e) { add("jarvis", (e && e.message) ? e.message : String(e), "gentle"); if (openPanel !== "settings") togglePanel("settings"); return; }
   $("ghCode").textContent = start.userCode;
   $("ghDeviceMsg").textContent = "Waiting for you to enter the code on GitHub...";
@@ -1410,7 +1389,7 @@ async function ghSignIn() {
     if (!lsGet("jarvisGhPollOn")) return;
     if (Date.now() > deadline) { ghStopPoll(); $("ghDeviceMsg").textContent = "The code expired. Tap Sign in with GitHub again."; return; }
     let res;
-    try { res = await window.JarvisGithub.signInPoll(lsGet("jarvisGhClientId") || "", start.deviceCode); }
+    try { res = await window.JarvisGithub.signInPoll("", start.deviceCode); }
     catch (e) { $("ghDeviceMsg").textContent = "Still trying... " + (e && e.message ? e.message : ""); ghPollTimer = setTimeout(poll, wait); return; }
     if (res && res.access_token) {
       ghStopPoll();
@@ -1439,11 +1418,6 @@ function ghSignOut() {
 if ($("ghSignIn")) $("ghSignIn").onclick = () => ghSignIn();
 if ($("ghPanelSignIn")) $("ghPanelSignIn").onclick = () => ghSignIn();
 if ($("ghSignOut")) $("ghSignOut").onclick = () => ghSignOut();
-if ($("ghMakeApp")) $("ghMakeApp").onclick = () => ghOpenAppPage();
-if ($("sGhClientId")) {
-  $("sGhClientId").addEventListener("blur", () => ghSaveClientId());
-  $("sGhClientId").addEventListener("change", () => ghSaveClientId());
-}
 if ($("ghDeviceOpen")) $("ghDeviceOpen").onclick = () => ghOpenDevicePage();
 if ($("ghDeviceCopy")) $("ghDeviceCopy").onclick = () => ghCopyCode();
 if ($("ghDeviceCancel")) $("ghDeviceCancel").onclick = () => { ghStopPoll(); ghDeviceShow(false); add("jarvis", "GitHub sign-in cancelled.", "calm"); };
@@ -2081,8 +2055,6 @@ function fillSettings() {
   $("sHandsFree").value = handsFree ? "1" : "0";
   $("sPc").value = lsGet("jarvisPcUrl") || "";
   if ($("sGhUser")) $("sGhUser").value = lsGet("jarvisGhUser") || "";
-  if ($("sGhToken")) $("sGhToken").value = lsGet("jarvisGhToken") || "";
-  if ($("sGhClientId")) $("sGhClientId").value = lsGet("jarvisGhClientId") || "";
   ghSetSignedUi();
 }
 $("saveSettings").onclick = () => {
@@ -2093,8 +2065,6 @@ $("saveSettings").onclick = () => {
   if ($("sVoiceStyle")) lsSet("jarvisVoiceStyle", $("sVoiceStyle").value);
   if ($("sDirect")) pr.uncensored = $("sDirect").value === "1";
   if ($("sGhUser")) lsSet("jarvisGhUser", $("sGhUser").value.trim());
-  if ($("sGhToken")) lsSet("jarvisGhToken", $("sGhToken").value.trim());
-  if ($("sGhClientId")) lsSet("jarvisGhClientId", $("sGhClientId").value.trim());
   ghSetSignedUi();
   if (pr.userName) core.learn("call me " + pr.userName);
   core.save(); applyTheme();
