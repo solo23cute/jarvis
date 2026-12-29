@@ -73,6 +73,14 @@ def run():
         sys.stdout = open(os.devnull, "w", encoding="utf-8")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    # Full-app window mode: Jarvis.exe --full-app-window <url>
+    # The GUI's "Full app" button spawns this so the full Jarvis web app runs
+    # inside a Jarvis application window (app_window.py) on this process's
+    # main thread, instead of opening in the web browser.
+    if len(sys.argv) > 2 and sys.argv[1] == "--full-app-window":
+        import app_window
+        app_window.show_url(sys.argv[2])
+        return
     # Screen helper mode: Jarvis.exe --vision [--text|--once QUESTION|--pointer x y label seconds]
     if len(sys.argv) > 1 and sys.argv[1] in ("--vision", "--screen", "--pointer"):
         import jarvis_vision
@@ -97,21 +105,19 @@ def run():
         gui.run()
     except Exception:
         # No desktop window support (for example a Mac without tkinter or a server without a display).
-        # Try the Jarvis web app in the default browser first; only then use the terminal assistant.
-        opened = False
+        # Try the full Jarvis app in its own application window first; only
+        # then use the terminal assistant.
         try:
             import time
-            import webbrowser
             from config import TOKEN_FILE, WEB_PORT
             tok = TOKEN_FILE.read_text(encoding="utf-8").strip() if TOKEN_FILE.exists() else ""
             time.sleep(1.5)
             url = f"http://127.0.0.1:{WEB_PORT}/" + (f"?token={tok}" if tok else "")
-            opened = bool(webbrowser.open(url))
+            import app_window
+            app_window.show_url(url)
+            return  # The app window was shown and closed; we are done.
         except Exception:
-            opened = False
-        if opened:
-            while True:
-                threading.Event().wait(3600)
+            pass
         ensure_model()
         sys.argv = ["main.py"]
         jarvis_voice.main()

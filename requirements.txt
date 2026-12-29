@@ -25,3 +25,5 @@ pygetwindow
 pyperclip
 # Discord bot (free): powers Jarvis inside your Discord server
 discord.py
+# Full app window (free): shows the Jarvis web app inside the Jarvis application window instead of a browser
+pywebview

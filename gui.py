@@ -1969,10 +1969,11 @@ class JarvisWindow:
             except Exception:
                 url = "http://127.0.0.1:8765/"
         try:
-            webbrowser.open(url)
+            import app_window
+            app_window.spawn_full_app(url)
         except Exception:
             pass
-        self.status_var.set("Opened the full Jarvis app in your browser")
+        self.status_var.set("Opened the full Jarvis app in the Jarvis window")
 
     def copy_link(self):
         if not self.link_url:
