@@ -376,6 +376,28 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, ValueError, TypeError):
                 return self._json(400, {"error": "bad request"})
             return self._json(200, {"ok": True})
+        if path == "/api/phone/notifications":
+            # The phone app's notification listener posts each notification
+            # here; notifications_aloud queues it under Solo's rules and
+            # speaks it when allowed. Same token check as the phone bridge.
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 64000:
+                return self._json(413, {"error": "notification too big"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            import notifications_aloud
+            batch = data.get("notifications")
+            if isinstance(batch, list):
+                results = [notifications_aloud.ingest_phone_notification(item)
+                           for item in batch if isinstance(item, dict)]
+                return self._json(200, {"ok": True, "results": results})
+            return self._json(200, notifications_aloud.ingest_phone_notification(data))
         remote_actions = ("/api/remote/click", "/api/remote/move", "/api/remote/scroll", "/api/remote/type", "/api/remote/key", "/api/remote/drag")
         github_post = ("/api/github/write", "/api/github/create")
         if path in github_post:
