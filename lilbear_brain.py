@@ -420,6 +420,17 @@ def ask_lilbear(question=""):
     if not q:
         return ("Lilbear: Hey there, Solo. I'm right here — brain number two, at your service. "
                 + OFFLINE_HELP + " " + status_line())
+    # Deep Thought: a "think deep" ask, or Lilbear's own deep setting,
+    # routes through the plan -> draft -> check pass instead of one pass.
+    try:
+        import deep_thought
+        if deep_thought.wants_deep_thought(q) or deep_thought.deep_enabled_for(BRAIN_LILBEAR):
+            result = deep_thought.deep_think(deep_thought.strip_trigger(q),
+                                             chat, system_prompt())
+            return "Lilbear: " + (result["answer"]
+                                  or "Hehe, my brain hiccuped. Ask me that again, Solo?")
+    except Exception:
+        pass
     answer = _converse(chat, system_prompt(), q)
     return "Lilbear: " + (answer or "Hehe, my brain hiccuped. Ask me that again, Solo?")
 
@@ -454,11 +465,30 @@ def ask_both_brains(question=""):
                 "Lilbear: " + OFFLINE_HELP + "\n" + status_line() + "\n"
                 "Ask us both a question and we'll each answer in our own voice.")
     import brain
+    # Deep Thought: a "think deep" ask (or a brain's own deep setting) puts
+    # that brain through the plan -> draft -> check pass for this question.
+    clean_q = q
+    jarvis_answer = lilbear_answer = None
     try:
-        jarvis_answer = _converse(brain.chat, brain.system_prompt(), q)
-    except brain.BrainOffline:
-        jarvis_answer = "Jarvis couldn't reach a live model for that one."
-    lilbear_answer = _converse(chat, system_prompt(), q)
+        import deep_thought
+        trigger = deep_thought.wants_deep_thought(q)
+        if trigger:
+            clean_q = deep_thought.strip_trigger(q)
+        if trigger or deep_thought.deep_enabled_for(BRAIN_JARVIS):
+            jarvis_answer = deep_thought.deep_think(
+                clean_q, brain.chat, brain.system_prompt())["answer"]
+        if trigger or deep_thought.deep_enabled_for(BRAIN_LILBEAR):
+            lilbear_answer = deep_thought.deep_think(
+                clean_q, chat, system_prompt())["answer"]
+    except Exception:
+        jarvis_answer = lilbear_answer = None
+    if jarvis_answer is None:
+        try:
+            jarvis_answer = _converse(brain.chat, brain.system_prompt(), q)
+        except brain.BrainOffline:
+            jarvis_answer = "Jarvis couldn't reach a live model for that one."
+    if lilbear_answer is None:
+        lilbear_answer = _converse(chat, system_prompt(), q)
     return ("Jarvis says: %s\n\nLilbear says: %s"
             % (jarvis_answer or "Jarvis had nothing to add.", lilbear_answer or "Lilbear had nothing to add."))
 

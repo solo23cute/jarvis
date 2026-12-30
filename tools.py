@@ -1212,6 +1212,10 @@ import walkthrough  # noqa: E402
 # barking, recognised on-device and spoken aloud (see docs/SOUND-ALERTS.md).
 import sound_alerts  # noqa: E402
 
+# Deep Thought: plan -> draft -> self-check -> answer, on the brains' own
+# local engines (see docs/DEEP-THOUGHT.md).
+import deep_thought  # noqa: E402
+
 # Designer upgrade: picture-first levels, concept art, 3D model forge,
 # idea-to-game (see docs/DESIGNER-UPGRADE.md).
 import concept_art  # noqa: E402
@@ -1229,7 +1233,7 @@ import skin_recolor  # noqa: E402
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
                 streamer_coach, bluetooth_audio, desktop_agent, computer_use, uncensored_ecosystem, model_profiles,
-                buddy_draw, routines, walkthrough,
+                buddy_draw, routines, walkthrough, deep_thought,
                 concept_art, designer_upgrade, idea_to_game, model_forge,
                 polyforge, skin_recolor, godot_pack, engine_pipeline,
                 sound_alerts):
