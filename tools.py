@@ -1226,6 +1226,10 @@ import notifications_aloud  # noqa: E402
 # in this repo.
 import google_read  # noqa: E402
 
+# OBS voice control: drive OBS Studio by voice over its built-in
+# WebSocket server (see docs/OBS-VOICE.md).
+import obs_control  # noqa: E402
+
 # Designer upgrade: picture-first levels, concept art, 3D model forge,
 # idea-to-game (see docs/DESIGNER-UPGRADE.md).
 import concept_art  # noqa: E402
@@ -1243,7 +1247,7 @@ import skin_recolor  # noqa: E402
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
                 streamer_coach, bluetooth_audio, desktop_agent, computer_use, uncensored_ecosystem, model_profiles,
-                buddy_draw, routines, walkthrough, deep_thought, notifications_aloud, google_read,
+                buddy_draw, routines, walkthrough, deep_thought, notifications_aloud, google_read, obs_control,
                 concept_art, designer_upgrade, idea_to_game, model_forge,
                 polyforge, skin_recolor, godot_pack, engine_pipeline,
                 sound_alerts):
