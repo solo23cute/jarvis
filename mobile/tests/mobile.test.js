@@ -78,19 +78,27 @@ test('agent: games first, capsule, ask screen, goals, safety gates', () => {
   assert.ok(!/localStorage\.setItem\([^)]*modelKey/.test(html), 'model key must not be saved');
 });
 
-test('tablet to computer + lilbear playful voice', () => {
-  for (const s of ['TABLET TO COMPUTER', 'Connect to my computer', 'Pairing code',
+test('phone to computer: auto-discovery, one-tap Connect, PC Allow + lilbear playful voice', () => {
+  for (const s of ['PHONE TO COMPUTER', 'Connect to my computer', 'pcConnect', 'pcFind',
     'Same WiFi only, no cloud', 'pcPair', 'pcDisconnect', 'SEND TO PC',
     'Lilbear Playful', 'lilbear:[1.15,1.05]', 'playfulReply',
-    'Jarvis remembers this tablet', 'no code needed', 'pcForget',
+    'Jarvis remembers this phone', 'no code needed', 'pcForget',
     'Forget this computer', 'Disconnect (remember me)', '/api/tablet/forget',
+    '/api/phone-link/request', 'pcPollAllow', 'tap Allow on the computer',
+    'finds your computer by itself', 'Advanced — trouble connecting',
     'pcStatus(true)', 'readScreenAloud', 'doWhatScreenSays', 'pointAtScreen', 'clickOnScreen', 'dictateType', 'playDrama', 'dramaControl', 'claimRewards', 'Read my screen aloud', 'Call Jarvis', 'startCall', 'endCall', 'interruptCall',
     'toggleCallMute', 'human3d', 'Real human characters', 'humanKitHtml'])
     assert.ok(html.includes(s), s);
+  // The code/IP flow is buried in the Advanced <details>, never first shown.
+  assert.ok(html.indexOf('PHONE TO COMPUTER') < html.indexOf('Advanced — trouble connecting'));
+  assert.ok(html.indexOf('Advanced — trouble connecting') < html.indexOf('Pairing code'));
+  assert.ok(!/>TABLET TO COMPUTER</.test(html), 'the phone is never called a tablet in UI text');
   assert.match(main, /pcRequest/);
+  assert.match(main, /discoverPc/);
+  assert.match(main, /JARVIS_DISCOVER/);
   assert.match(main, /readAsset/);
   assert.match(main, /isPrivateLanIp/);
-  assert.match(gradle, /versionName '1.4.0'/);
+  assert.match(gradle, /versionName '1.5.0'/);
 });
 
 test('github connect mobile: connect once, repos/files/branch/commit/PR/actions, ask merge/delete', () => {

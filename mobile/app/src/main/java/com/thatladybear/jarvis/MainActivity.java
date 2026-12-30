@@ -426,10 +426,71 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return ""; }
         }
 
-        /* ----- tablet-to-computer link: same WiFi only, pairing code ----- */
+        /* ----- phone-to-computer link: auto-discovery + Allow pairing -----
+           The phone finds the PC by itself on the same WiFi (UDP probe on
+           8766 + PC announcements on 8767). No IP typing, no codes. Result
+           returns via window.jarvisPcResult(requestId, jsonText). */
+        @JavascriptInterface public void discoverPc(final String requestId) {
+            new Thread(() -> {
+                String found = null;
+                java.net.DatagramSocket probe = null, listen = null;
+                try {
+                    // Listen for the PC's own announcements (port 8767).
+                    listen = new java.net.DatagramSocket(null);
+                    listen.setReuseAddress(true);
+                    listen.bind(new java.net.InetSocketAddress(8767));
+                    listen.setSoTimeout(400);
+                    // Probe socket: ask on 8766, the PC answers this socket.
+                    probe = new java.net.DatagramSocket();
+                    probe.setBroadcast(true);
+                    probe.setSoTimeout(400);
+                    byte[] magic = "JARVIS_DISCOVER".getBytes("UTF-8");
+                    java.net.DatagramPacket ask = new java.net.DatagramPacket(
+                        magic, magic.length,
+                        java.net.InetAddress.getByName("255.255.255.255"), 8766);
+                    long deadline = System.currentTimeMillis() + 6000;
+                    long lastAsk = 0;
+                    byte[] buf = new byte[1024];
+                    while (found == null && System.currentTimeMillis() < deadline) {
+                        if (System.currentTimeMillis() - lastAsk > 1200) {
+                            lastAsk = System.currentTimeMillis();
+                            try { probe.send(ask); } catch (Exception ignored) { }
+                        }
+                        for (java.net.DatagramSocket sock
+                                : new java.net.DatagramSocket[]{probe, listen}) {
+                            try {
+                                java.net.DatagramPacket pkt =
+                                    new java.net.DatagramPacket(buf, buf.length);
+                                sock.receive(pkt);
+                                String text = new String(pkt.getData(), pkt.getOffset(),
+                                    pkt.getLength(), "UTF-8");
+                                org.json.JSONObject j = new org.json.JSONObject(text);
+                                if ("jarvis".equals(j.optString("app"))
+                                        && j.optBoolean("phoneLink")) {
+                                    String ip = pkt.getAddress().getHostAddress();
+                                    if (isPrivateLanIp(ip)) {
+                                        found = "{\"ok\":true,\"ip\":\"" + ip
+                                            + "\",\"name\":\""
+                                            + j.optString("name", "PC").replace("\"", "'")
+                                            + "\",\"port\":" + j.optInt("port", 8765) + "}";
+                                    }
+                                }
+                            } catch (java.net.SocketTimeoutException ignored) { }
+                              catch (Exception ignored) { }
+                        }
+                    }
+                } catch (Exception ignored) { }
+                try { if (probe != null) probe.close(); } catch (Exception ignored) { }
+                try { if (listen != null) listen.close(); } catch (Exception ignored) { }
+                final String result = found != null ? found
+                    : "{\"ok\":false,\"error\":\"No computer found.\"}";
+                js("window.jarvisPcResult&&jarvisPcResult(" + q(requestId) + "," + q(result) + ")");
+            }).start();
+        }
+
         /** POST/GET to Jarvis on the computer. Only private LAN addresses and
-            only /api/tablet/* paths are allowed; result returns via
-            window.jarvisPcResult(requestId, jsonText). No cloud. */
+            only /api/phone-link/* and /api/tablet/* paths are allowed; result
+            returns via window.jarvisPcResult(requestId, jsonText). No cloud. */
         @JavascriptInterface public void pcRequest(final String requestId, final String ip,
                                                    final String path, final String session,
                                                    final String bodyJson) {
@@ -437,8 +498,10 @@ public class MainActivity extends Activity {
                 String out;
                 try {
                     if (!isPrivateLanIp(ip)) throw new Exception(
-                        "That is not a home WiFi address. Use the IP shown on your computer, like 192.168.1.20");
-                    if (path == null || !path.startsWith("/api/tablet/"))
+                        "That is not a home WiFi address. Jarvis on your computer must be on the same WiFi.");
+                    String pathOnly = path == null ? "" : path.split("\\?")[0];
+                    if (!(pathOnly.startsWith("/api/tablet/")
+                            || pathOnly.startsWith("/api/phone-link/")))
                         throw new Exception("Bad computer-link path.");
                     java.net.URL url = new java.net.URL("http://" + ip.trim() + ":8765" + path);
                     java.net.HttpURLConnection c =
@@ -465,7 +528,7 @@ public class MainActivity extends Activity {
                         : "{\"ok\":false,\"error\":\"No answer from your computer.\"}";
                 } catch (Exception e) {
                     out = "{\"ok\":false,\"error\":\"Could not reach Jarvis on your computer. "
-                        + "Same WiFi? Jarvis open on the computer? IP right?\"}";
+                        + "Same WiFi? Jarvis open on the computer?\"}";
                 }
                 final String result = out;
                 js("window.jarvisPcResult&&jarvisPcResult(" + q(requestId) + "," + q(result) + ")");
@@ -473,7 +536,7 @@ public class MainActivity extends Activity {
         }
         /* ----- engine delivery: download a built game's APK from the paired
            computer and open Android's own install prompt. The download rides
-           the tablet session; Android's Install tap always stays Solo's. ----- */
+           the phone session; Android's Install tap always stays Solo's. ----- */
         @JavascriptInterface public void pcDownloadApk(final String requestId, final String ip,
                                                        final String project, final String session) {
             new Thread(() -> {
