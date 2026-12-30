@@ -103,6 +103,16 @@ def system_prompt():
     if memories:
         parts.append("\nThings you remember about the user (from your long-term memory):\n" + memories +
                      "\nUse these when they are relevant. Save new facts with the remember tool.")
+    try:
+        import learning_memory
+        learned = learning_memory.memory_summary()
+    except Exception:
+        learned = ""
+    if learned:
+        parts.append("\nThings you have learned about the user (from your learning memory — "
+                     "facts, projects, and lessons from their corrections):\n" + learned +
+                     "\nUse these when they are relevant, and always apply the lessons. "
+                     "Save new facts with learn_remember and corrections with learn_correction.")
     return "".join(parts)
 
 
