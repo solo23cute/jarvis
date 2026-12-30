@@ -30,30 +30,47 @@
     --grid:rgba(168,85,247,.08); --stage:rgba(13,3,24,.55);
   }
 
-  body { margin:0; min-height:100vh; color:var(--text); font-family:Consolas,"Segoe UI",monospace;
+  /* Design variables (ui_styles.py DESIGNS -> ui_styles.js): the SHAPE
+     axis — corners, edges, type, buttons, background — layered over the
+     colour themes above. These defaults ARE the Classic Hologram
+     design, so the page is unchanged until a design is applied. */
+  :root {
+    --radius:0px; --btn-radius:0px; --btn-clip:none;
+    --font-display:"Segoe UI",Arial,sans-serif;
+    --font-body:Consolas,"Segoe UI",monospace;
+    --panel-shadow:none; --btn-shadow:0 0 12px var(--glow);
+    --tracking:8px; --grid-size:42px;
+    --bgimg:linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      radial-gradient(circle at 50% 42%, var(--mid) 0, var(--deep) 46%, var(--bg) 78%);
+    --bgsize:42px 42px,42px 42px,100% 100%;
+  }
+
+  body { margin:0; min-height:100vh; color:var(--text); font-family:var(--font-body);
          background:var(--bg);
-         background-image:linear-gradient(var(--grid) 1px,transparent 1px),
-           linear-gradient(90deg,var(--grid) 1px,transparent 1px),
-           radial-gradient(circle at 50% 42%, var(--mid) 0, var(--deep) 46%, var(--bg) 78%);
-         background-size:42px 42px,42px 42px,100% 100%; }
+         background-image:var(--bgimg);
+         background-size:var(--bgsize); }
   header { display:flex; align-items:center; gap:14px; margin:12px; padding:10px 18px;
-           border:1px solid var(--line); background:var(--panel); }
-  h1 { font-family:"Segoe UI",Arial,sans-serif; font-size:34px; letter-spacing:8px; margin:0;
+           border:1px solid var(--line); background:var(--panel);
+           border-radius:var(--radius); box-shadow:var(--panel-shadow); }
+  h1 { font-family:var(--font-display); font-size:34px; letter-spacing:var(--tracking); margin:0;
        color:var(--bright); text-shadow:0 0 18px var(--accent); font-weight:600; }
   .dot { color:var(--ok); } .status { color:var(--mute); font-weight:bold; }
   #clock { margin-left:auto; font-size:24px; color:var(--accent2); font-weight:bold; }
   main.cockpit { display:grid; grid-template-columns:250px 1fr 250px; gap:12px; margin:0 12px; }
-  .panel { border:1px solid var(--line); background:var(--panel); padding:12px 14px; margin-bottom:12px; }
+  .panel { border:1px solid var(--line); background:var(--panel); padding:12px 14px; margin-bottom:12px;
+           border-radius:var(--radius); box-shadow:var(--panel-shadow); }
   .panel h2 { font-size:13px; letter-spacing:2px; color:var(--accent2); margin:0 0 8px;
               border-bottom:1px solid var(--line); padding-bottom:6px; }
   .panel p { font-size:14px; margin:6px 0; }
   .ok { color:var(--ok); } .mute { color:var(--mute); }
-  #stageWrap { border:1px solid var(--line); background:var(--stage); }
+  #stageWrap { border:1px solid var(--line); background:var(--stage);
+               border-radius:var(--radius); box-shadow:var(--panel-shadow); }
   #stage { position:relative; width:min(62vw,640px); aspect-ratio:1; margin:0 auto; }
   canvas { width:100%; height:100%; display:block; }
   #state { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
            justify-content:flex-end; padding-bottom:2%; pointer-events:none; text-align:center; }
-  #stateWord { font-family:"Segoe UI",Arial,sans-serif; font-size:40px; letter-spacing:10px;
+  #stateWord { font-family:var(--font-display); font-size:40px; letter-spacing:var(--tracking);
                color:var(--text); text-shadow:0 0 16px var(--accent); }
   #stateHint { font-size:16px; color:var(--mute); margin-top:4px; }
   .bigClock { font-size:34px; color:#fff; font-weight:bold; }
@@ -61,15 +78,18 @@
   .row { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px; }
   button { font-family:inherit; font-size:15px; font-weight:bold; padding:11px 18px; cursor:pointer;
            color:var(--text); background:var(--btn); border:1px solid var(--accent2);
-           box-shadow:0 0 12px var(--glow); }
+           border-radius:var(--btn-radius); clip-path:var(--btn-clip);
+           box-shadow:var(--btn-shadow); }
   button:hover, button:focus { background:var(--btn-hover); outline:2px solid var(--bright); }
   button.big { font-size:18px; padding:13px 26px; background:var(--btn); }
   .stack button { display:block; width:100%; margin:6px 0; text-align:left; }
-  #terminal { margin:12px; border:1px solid var(--line); background:var(--terminal); padding:12px 16px; }
+  #terminal { margin:12px; border:1px solid var(--line); background:var(--terminal); padding:12px 16px;
+              border-radius:var(--radius); box-shadow:var(--panel-shadow); }
   #terminal h2 { font-size:13px; letter-spacing:2px; color:var(--accent2); margin:0 0 8px; }
   #said { min-height:30px; font-size:19px; color:#fff; margin:6px 0 10px; }
   input { font-family:inherit; font-size:17px; padding:12px 14px; width:min(92vw,640px);
-          border:1px solid var(--accent2); background:var(--terminal); color:var(--text); }
+          border:1px solid var(--accent2); background:var(--terminal); color:var(--text);
+          border-radius:var(--btn-radius); }
   @media (max-width:900px){ main.cockpit{grid-template-columns:1fr;} #stage{width:min(92vw,560px);} }
 </style>
 </head>
@@ -78,6 +98,8 @@
   <h1>J.A.R.V.I.S</h1><span class="dot">●</span><span class="status" id="topStatus">READY</span>
   <span id="clock">--:--:--</span>
   <button type="button" id="themeBtn">Theme: 🐻 Bear Red/Black</button>
+  <button type="button" id="designBtn">Design: Classic Hologram</button>
+  <button type="button" id="holoBtn">Hologram: Classic Orb</button>
 </header>
 <main class="cockpit">
   <div>
@@ -136,6 +158,7 @@
   <p class="mute">Say <b>"goodbye"</b> to stop · <b>"screen helper"</b> for your screen ·
      <b>"on my computer"</b> to drive this computer (risky steps ask first) · <b>"yes"</b> to confirm.</p>
 </section>
+<script src="ui_styles.js"></script>
 <script>
 (function () {
   "use strict";
@@ -184,14 +207,39 @@
       thinking:  ["#eef2ff", "#6366f1", "#1e1b4b", "165,180,252"] } }
   };
   var THEME_ORDER = ["bear", "classic", "violet"];
+  // UI styles registry (ui_styles.py -> ui_styles.js): the one list of
+  // looks the GUI, this page and the voice tools all share. When the
+  // generated file is present, merge its styles in (the three built-ins
+  // above stay as the fallback when it is not) and open on the style
+  // the rest of Jarvis is currently using.
+  var CSS_VARS = {};
+  var REGISTRY = (typeof window !== "undefined" && window.JARVIS_UI_STYLES)
+    ? window.JARVIS_UI_STYLES : null;
+  if (REGISTRY && REGISTRY.styles) {
+    REGISTRY.order.forEach(function (id) {
+      var s = REGISTRY.styles[id];
+      if (!s) return;
+      CSS_VARS[id] = s.css || {};
+      if (!THEMES[id]) THEMES[id] = { label: s.label, colors: s.orb };
+      if (THEME_ORDER.indexOf(id) === -1) THEME_ORDER.push(id);
+    });
+  }
   var themeName = "bear";
   try {
     var saved = localStorage.getItem("jarvisTheme");
     if (saved && THEMES[saved]) themeName = saved;
   } catch (e) {}
+  if (REGISTRY && REGISTRY.state && THEMES[REGISTRY.state.style]) {
+    themeName = REGISTRY.state.style;
+  }
   function applyTheme(name) {
     themeName = THEMES[name] ? name : "bear";
     document.documentElement.setAttribute("data-theme", themeName);
+    var vars = CSS_VARS[themeName];
+    if (vars) {
+      var rootEl = document.documentElement;
+      for (var k in vars) rootEl.style.setProperty(k, vars[k]);
+    }
     document.getElementById("themeBtn").textContent = "Theme: " + THEMES[themeName].label;
     try { localStorage.setItem("jarvisTheme", themeName); } catch (e) {}
   }
@@ -199,6 +247,69 @@
     applyTheme(THEME_ORDER[(THEME_ORDER.indexOf(themeName) + 1) % THEME_ORDER.length]);
   });
   applyTheme(themeName);
+
+  // Designs (ui_styles.py DESIGNS -> ui_styles.js): the shape axis that
+  // combines with the colour theme above — corners, edges, type, button
+  // shape, background, orb rings, motion. Without the registry file the
+  // page simply keeps the Classic Hologram defaults baked into the CSS.
+  var DESIGNS = (REGISTRY && REGISTRY.designs) ? REGISTRY.designs : {};
+  var DESIGN_ORDER = (REGISTRY && REGISTRY.designOrder)
+    ? REGISTRY.designOrder
+    : ["hologram", "angular", "soft", "workbench", "galaxy"];
+  var designName = "hologram";
+  try {
+    var savedDesign = localStorage.getItem("jarvisDesign");
+    if (savedDesign && DESIGNS[savedDesign]) designName = savedDesign;
+  } catch (e) {}
+  if (REGISTRY && REGISTRY.state && DESIGNS[REGISTRY.state.design]) {
+    designName = REGISTRY.state.design;
+  }
+  function designNow() { return DESIGNS[designName] || {}; }
+  function applyDesign(name) {
+    designName = DESIGNS[name] ? name : "hologram";
+    var vars = designNow().css || {};
+    var rootEl = document.documentElement;
+    for (var k in vars) rootEl.style.setProperty(k, vars[k]);
+    var btn = document.getElementById("designBtn");
+    if (btn) btn.textContent = "Design: " + (designNow().label || "Classic Hologram");
+    try { localStorage.setItem("jarvisDesign", designName); } catch (e) {}
+  }
+  if (REGISTRY) {
+    document.getElementById("designBtn").addEventListener("click", function () {
+      applyDesign(DESIGN_ORDER[(DESIGN_ORDER.indexOf(designName) + 1) % DESIGN_ORDER.length]);
+    });
+    applyDesign(designName);
+  }
+
+  // Holograms (ui_styles.py HOLOGRAMS -> ui_styles.js): what the orb
+  // itself is built from — core type, ring system, particles, waveform
+  // form, spin, idle pulse. Without the registry file the page keeps
+  // the Classic Orb it shipped with.
+  var HOLOGRAMS = (REGISTRY && REGISTRY.holograms) ? REGISTRY.holograms : {};
+  var HOLOGRAM_ORDER = (REGISTRY && REGISTRY.hologramOrder)
+    ? REGISTRY.hologramOrder
+    : ["classic", "gyroscope", "particle", "galaxy", "waveform", "glyph", "globe"];
+  var hologramName = "classic";
+  try {
+    var savedHolo = localStorage.getItem("jarvisHologram");
+    if (savedHolo && HOLOGRAMS[savedHolo]) hologramName = savedHolo;
+  } catch (e) {}
+  if (REGISTRY && REGISTRY.state && HOLOGRAMS[REGISTRY.state.hologram]) {
+    hologramName = REGISTRY.state.hologram;
+  }
+  function holoNow() { return HOLOGRAMS[hologramName] || {}; }
+  function applyHologram(name) {
+    hologramName = HOLOGRAMS[name] ? name : "classic";
+    var btn = document.getElementById("holoBtn");
+    if (btn) btn.textContent = "Hologram: " + (holoNow().label || "Classic Orb");
+    try { localStorage.setItem("jarvisHologram", hologramName); } catch (e) {}
+  }
+  if (REGISTRY) {
+    document.getElementById("holoBtn").addEventListener("click", function () {
+      applyHologram(HOLOGRAM_ORDER[(HOLOGRAM_ORDER.indexOf(hologramName) + 1) % HOLOGRAM_ORDER.length]);
+    });
+    applyHologram(hologramName);
+  }
 
   function arcSeg(cx, cy, r, width, start, len, rgb, alpha) {
     ctx.beginPath();
@@ -212,27 +323,12 @@
     ctx.shadowBlur = 0;
   }
 
-  function draw() {
-    t += 0.016;
-    var target = mode === "listening" ? 0.85
-               : mode === "speaking"  ? 1.0
-               : mode === "thinking"  ? 0.6 : 0.3;
-    level += (target - level) * 0.06;
-    var COLORS = THEMES[themeName].colors;
-    var col = COLORS[mode] || COLORS.ready;
-    var w = canvas.width, cx = w / 2, cy = w / 2 - 30;
-    ctx.clearRect(0, 0, w, w);
-    var pulse = 0.5 + 0.5 * Math.sin(t * 5);
-    var R = 205 * (1 + 0.03 * level * pulse);
+  // ---- hologram construction kit -------------------------------------
+  // Every hologram is built from these pieces, mixed by the active
+  // hologram's parameters (core / rings / particles / waveform / spin /
+  // pulse in ui_styles.HOLOGRAMS). Original drawing code throughout.
 
-    // soft glow
-    var glow = ctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.15);
-    glow.addColorStop(0, "rgba(" + col[3] + ",0.42)");
-    glow.addColorStop(0.55, "rgba(" + col[3] + ",0.16)");
-    glow.addColorStop(1, "rgba(" + col[3] + ",0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(cx, cy, R * 2.15, 0, Math.PI * 2); ctx.fill();
-
+  function drawOrbBody(cx, cy, R, col, swirls, ts) {
     // smooth glass orb: radial gradient, light from upper-left
     var orb = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.32, R * 0.05,
                                        cx, cy, R);
@@ -242,35 +338,37 @@
     orb.addColorStop(1, col[2]);
     ctx.fillStyle = orb;
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-
-    // swirling energy arcs inside
-    ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-    for (var k = 0; k < 7; k++) {
-      var rr = R * (0.34 + 0.09 * k);
-      var st = t * (0.7 + 0.18 * k) * (k % 2 ? 1 : -1) + k * 1.0;
-      arcSeg(cx, cy, rr, 5, st, 1.9 + 0.3 * k, "225,250,255", 0.34);
+    if (swirls) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+      for (var k = 0; k < 7; k++) {
+        var rr = R * (0.34 + 0.09 * k);
+        var st = ts * (0.7 + 0.18 * k) * (k % 2 ? 1 : -1) + k * 1.0;
+        arcSeg(cx, cy, rr, 5, st, 1.9 + 0.3 * k, "225,250,255", 0.34);
+      }
+      ctx.restore();
     }
-    ctx.restore();
-
-    // bright core + highlight + rim
-    var coreR = R * (0.20 + 0.05 * level * pulse);
-    ctx.fillStyle = "#f8feff";
-    ctx.shadowColor = col[1]; ctx.shadowBlur = 34;
-    ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.fillStyle = "rgba(255,255,255,0.28)";
     ctx.beginPath();
     ctx.ellipse(cx - R * 0.40, cy - R * 0.48, R * 0.13, R * 0.07, -0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.lineWidth = 3; ctx.strokeStyle = "rgba(" + col[3] + ",0.9)"; ctx.stroke();
+  }
 
-    // circular voice waveform
+  function drawCoreDot(cx, cy, R, col, level, pulse) {
+    var coreR = R * (0.20 + 0.05 * level * pulse);
+    ctx.fillStyle = "#f8feff";
+    ctx.shadowColor = col[1]; ctx.shadowBlur = 34;
+    ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function drawWaveBars(cx, cy, R, col, level, ts) {
     for (var i = 0; i < 72; i++) {
       var a = Math.PI * 2 * i / 72;
-      var v = 0.55 * Math.sin(3 * a + t * 8) + 0.30 * Math.sin(7 * a - t * 13)
-            + 0.20 * Math.sin(13 * a + t * 21) + 0.15 * Math.sin(23 * a - t * 30);
+      var v = 0.55 * Math.sin(3 * a + ts * 8) + 0.30 * Math.sin(7 * a - ts * 13)
+            + 0.20 * Math.sin(13 * a + ts * 21) + 0.15 * Math.sin(23 * a - ts * 30);
       var h = 0.12 + level * Math.pow(Math.max(0, 0.5 + 0.5 * v), 1.5);
       var r1 = R * 1.06, r2 = r1 + h * R * 0.24;
       ctx.beginPath();
@@ -280,37 +378,272 @@
       ctx.strokeStyle = "rgba(" + col[3] + "," + (0.35 + 0.6 * h) + ")";
       ctx.stroke();
     }
+  }
 
-    // segmented rings turning opposite ways
+  function drawWaveRing(cx, cy, baseR, col, level, ts) {
+    // The voice as one closed rippling ring (Amara's mic rings, the
+    // voice-ring idea) instead of separate bars.
+    ctx.beginPath();
+    for (var i = 0; i <= 90; i++) {
+      var a = Math.PI * 2 * i / 90;
+      var v = 0.55 * Math.sin(3 * a + ts * 8) + 0.30 * Math.sin(7 * a - ts * 13)
+            + 0.20 * Math.sin(13 * a + ts * 21);
+      var rr = baseR * (1 + 0.13 * level * v);
+      var px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(" + col[3] + ",0.9)";
+    ctx.shadowColor = "rgba(" + col[3] + ",0.9)"; ctx.shadowBlur = 16;
+    ctx.stroke(); ctx.shadowBlur = 0;
+  }
+
+  function drawParticleHalo(cx, cy, R, col, ts) {
+    for (var p = 0; p < 46; p++) {
+      var pa = ts * (0.5 + (p % 5) * 0.13) * (p % 2 ? 1 : -1) + p * 2.39996;
+      var prad = R * (1.16 + 0.6 * ((p * 37 % 23) / 23));
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(pa) * prad, cy + Math.sin(pa) * prad,
+              2 + (p % 3), 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + col[3] + "," + (0.35 + ((p * 29) % 50) / 100) + ")";
+      ctx.fill();
+    }
+  }
+
+  function drawDesignRings(cx, cy, R, col, ts) {
+    // The active DESIGN's ring style (Phase 1): Classic Orb wears these.
+    var ringStyle = designNow().ring || "segmented";
+    if (ringStyle === "single") {
+      arcSeg(cx, cy, R * 1.38, 5, 0, Math.PI * 2, col[3], 0.9);
+    } else if (ringStyle === "double") {
+      arcSeg(cx, cy, R * 1.36, 4, 0, Math.PI * 2, col[3], 0.9);
+      arcSeg(cx, cy, R * 1.58, 3, 0, Math.PI * 2, col[3], 0.6);
+    } else if (ringStyle === "particles") {
+      arcSeg(cx, cy, R * 1.50, 3, 0, Math.PI * 2, col[3], 0.55);
+      drawParticleHalo(cx, cy, R, col, ts);
+    } else {
+      drawReactorBlocks(cx, cy, R, col, ts);
+      var rings = [
+        [1.36, 11, ts * 0.55, [[0, 1.5], [1.82, 0.9], [3.07, 2.06], [5.52, 0.52]]],
+        [1.50, 6, -ts * 0.36, [[0.17, 0.66], [1.15, 1.68], [3.25, 0.77], [4.40, 1.43]]],
+        [1.64, 4, ts * 0.20, [[0, 2.62], [3.14, 1.05], [4.57, 1.29]]]
+      ];
+      rings.forEach(function (ring) {
+        ring[3].forEach(function (seg) {
+          arcSeg(cx, cy, R * ring[0], ring[1], seg[0] + ring[2], seg[1], col[3], 0.92);
+        });
+      });
+      // tick dial
+      for (var j = 0; j < 72; j++) {
+        var ta = Math.PI * 2 * j / 72 + ts * 0.09;
+        var longTick = j % 6 === 0;
+        var tr = R * 1.58, tr1 = tr - R * (longTick ? 0.055 : 0.028);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
+        ctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(" + col[3] + "," + (longTick ? 0.8 : 0.45) + ")";
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawReactorBlocks(cx, cy, R, col, ts) {
     for (var b = 0; b < 24; b++) {
-      arcSeg(cx, cy, R * 1.20, R * 0.085, b * Math.PI / 12 + t * 0.14, 0.166,
+      arcSeg(cx, cy, R * 1.20, R * 0.085, b * Math.PI / 12 + ts * 0.14, 0.166,
              col[3], b % 2 === 0 ? 0.95 : 0.45);
     }
-    var rings = [
-      [1.36, 11, t * 0.55, [[0, 1.5], [1.82, 0.9], [3.07, 2.06], [5.52, 0.52]]],
-      [1.50, 6, -t * 0.36, [[0.17, 0.66], [1.15, 1.68], [3.25, 0.77], [4.40, 1.43]]],
-      [1.64, 4, t * 0.20, [[0, 2.62], [3.14, 1.05], [4.57, 1.29]]]
-    ];
-    rings.forEach(function (ring) {
-      ring[3].forEach(function (seg) {
-        arcSeg(cx, cy, R * ring[0], ring[1], seg[0] + ring[2], seg[1], col[3], 0.92);
-      });
-    });
+  }
 
-    // tick dial
-    for (var j = 0; j < 72; j++) {
-      var ta = Math.PI * 2 * j / 72 + t * 0.09;
-      var longTick = j % 6 === 0;
-      var tr = R * 1.58, tr1 = tr - R * (longTick ? 0.055 : 0.028);
+  function drawGyroRings(cx, cy, R, col, ts) {
+    // Three rings tilted on different axes, precessing (the three.js
+    // holo-cores' satellite geometry, drawn in 2D ellipses).
+    var tilts = [0.30, 0.52, 0.74];
+    for (var k = 0; k < 3; k++) {
+      var rot = ts * (0.45 + 0.21 * k) * (k % 2 ? -1 : 1) + k * 1.05;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
-      ctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgba(" + col[3] + "," + (longTick ? 0.8 : 0.45) + ")";
+      ctx.ellipse(cx, cy, R * 1.30, R * 1.30 * tilts[k], rot, 0, Math.PI * 2);
+      ctx.lineWidth = 6 - k;
+      ctx.strokeStyle = "rgba(" + col[3] + "," + (0.85 - 0.18 * k) + ")";
+      ctx.shadowColor = "rgba(" + col[3] + ",0.9)"; ctx.shadowBlur = 14;
+      ctx.stroke(); ctx.shadowBlur = 0;
+    }
+  }
+
+  var GLYPHS = ["◆", "✦", "▲", "●", "■", "✚"];
+  function drawGlyphRing(cx, cy, R, col, ts) {
+    // JayDev-27's Signal idea: glyphs ride a ring, and while Jarvis is
+    // thinking they scramble — the ring's characters churn faster.
+    var count = 28, rr = R * 1.52;
+    var scramble = Math.floor(t * (mode === "thinking" ? 9 : 1.5));
+    ctx.font = "26px Consolas, monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var i = 0; i < count; i++) {
+      var a = ts * 0.25 + i * Math.PI * 2 / count;
+      ctx.fillStyle = "rgba(" + col[3] + "," + (i % 2 ? 0.55 : 0.9) + ")";
+      ctx.fillText(GLYPHS[(i + scramble) % GLYPHS.length],
+                   cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+  }
+
+  function drawParticleSphere(cx, cy, R, col, level, ts, pulse) {
+    // The ball is points on a Fibonacci lattice (Zenith's Arc skin),
+    // turning slowly; front points burn brighter than the far side.
+    var N = 240, ga = Math.PI * (3 - Math.sqrt(5));
+    for (var i = 0; i < N; i++) {
+      var y = 1 - (i / (N - 1)) * 2;
+      var rad = Math.sqrt(Math.max(0, 1 - y * y));
+      var th = ga * i + ts * 0.9;
+      var x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+      var ripple = 1 + 0.05 * level * Math.sin(th * 3 + t * 6);
+      var front = (z + 1) / 2;
+      ctx.beginPath();
+      ctx.arc(cx + x * R * ripple, cy + y * R * ripple,
+              2 + 3.4 * front, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + col[3] + "," + (0.16 + 0.64 * front) + ")";
+      ctx.fill();
+    }
+    ctx.fillStyle = "#f8feff";
+    ctx.shadowColor = col[1]; ctx.shadowBlur = 30;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.07 * (1 + 0.3 * level * pulse), 0, Math.PI * 2);
+    ctx.fill(); ctx.shadowBlur = 0;
+  }
+
+  function drawGalaxyCore(cx, cy, R, col, ts) {
+    // A spiral of stars for a core (Dix01's Neural Galaxy as a core).
+    var disc = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R);
+    disc.addColorStop(0, "rgba(" + col[3] + ",0.30)");
+    disc.addColorStop(1, "rgba(" + col[3] + ",0)");
+    ctx.fillStyle = disc;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    for (var arm = 0; arm < 3; arm++) {
+      for (var j = 0; j < 80; j++) {
+        var fr = j / 80;
+        var ang = arm * 2.094 + fr * 4.4 + ts * 0.7 * (1.15 - fr * 0.55);
+        var rad = R * (0.07 + 0.96 * fr);
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.92,
+                1 + 3.2 * (1 - fr), 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(" + col[3] + "," + (0.75 - 0.45 * fr) + ")";
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = "#f8feff";
+    ctx.shadowColor = col[1]; ctx.shadowBlur = 36;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.13, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function drawFieldDust(cx, cy, R, col, ts) {
+    for (var p = 0; p < 44; p++) {
+      var pa = ts * 0.05 * (p % 2 ? 1 : -1) + p * 2.39996;
+      var prad = R * (1.45 + 0.6 * ((p * 53 % 29) / 29));
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(pa) * prad, cy + Math.sin(pa) * prad * 0.9,
+              1.6 + (p % 3), 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + col[3] + "," + (0.25 + ((p * 31) % 40) / 100) + ")";
+      ctx.fill();
+    }
+  }
+
+  function drawGlobe(cx, cy, R, col, ts) {
+    // A wireframe globe (Sk8ter2404's holographic Earth): latitude
+    // ellipses, longitude ellipses wheeling around the spin axis, rim.
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(" + col[3] + ",0.85)"; ctx.stroke();
+    [-60, -30, 0, 30, 60].forEach(function (lat) {
+      var phi = lat * Math.PI / 180;
+      var ry = Math.cos(phi) * R;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - Math.sin(phi) * R, ry, ry * 0.30, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(" + col[3] + ",0.5)"; ctx.stroke();
+    });
+    for (var k = 0; k < 6; k++) {
+      var lam = ts * 0.5 + k * Math.PI / 6;
+      var rx = Math.abs(Math.cos(lam)) * R;
+      if (rx < R * 0.04) continue;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, R, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(" + col[3] + "," + (0.22 + 0.5 * Math.abs(Math.cos(lam))) + ")";
       ctx.stroke();
+    }
+    for (var n = 0; n < 3; n++) {
+      var na = ts * (0.6 + n * 0.17) + n * 2.1;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(na) * R * 1.3, cy + Math.sin(na) * R * 1.3,
+              5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + col[3] + ",0.9)"; ctx.fill();
+    }
+  }
+
+  function draw() {
+    t += 0.016 * (designNow().motion_speed || 1);
+    var holo = holoNow();
+    var spin = holo.spin || 1;
+    var ts = t * spin;
+    var pulseAmt = (typeof holo.pulse === "number") ? holo.pulse : 0.5;
+    var target = mode === "listening" ? 0.85
+               : mode === "speaking"  ? 1.0
+               : mode === "thinking"  ? 0.6 : 0.3;
+    level += (target - level) * 0.06;
+    var COLORS = THEMES[themeName].colors;
+    var col = COLORS[mode] || COLORS.ready;
+    var w = canvas.width, cx = w / 2, cy = w / 2 - 30;
+    ctx.clearRect(0, 0, w, w);
+    var pulse = 0.5 + 0.5 * Math.sin(t * 5);
+    var R = 205 * (1 + (0.005 + 0.05 * pulseAmt) * level * pulse);
+
+    // soft glow
+    var glow = ctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.15);
+    glow.addColorStop(0, "rgba(" + col[3] + ",0.42)");
+    glow.addColorStop(0.55, "rgba(" + col[3] + ",0.16)");
+    glow.addColorStop(1, "rgba(" + col[3] + ",0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 2.15, 0, Math.PI * 2); ctx.fill();
+
+    // the core, per hologram
+    var core = holo.core || "solid";
+    if (core === "particles") {
+      drawParticleSphere(cx, cy, R, col, level, ts, pulse);
+    } else if (core === "galaxy") {
+      drawGalaxyCore(cx, cy, R, col, ts);
+      drawFieldDust(cx, cy, R, col, ts);
+    } else if (core === "wireframe") {
+      drawGlobe(cx, cy, R, col, ts);
+    } else if (core === "nucleus") {
+      drawOrbBody(cx, cy, R * 0.45, col, false, ts);
+      drawCoreDot(cx, cy, R * 0.45, col, level, pulse);
+    } else {
+      drawOrbBody(cx, cy, R, col, true, ts);
+      drawCoreDot(cx, cy, R, col, level, pulse);
+    }
+
+    // the voice, per hologram
+    var wave = holo.waveform || "bars";
+    if (wave === "bars") {
+      drawWaveBars(cx, cy, R, col, level, ts);
+    } else if (wave === "ring") {
+      drawWaveRing(cx, cy, R * (core === "nucleus" ? 0.80 : 1.16), col, level, ts);
+    }
+
+    // the rings, per hologram
+    var rings = holo.rings || "design";
+    if (rings === "design") {
+      drawDesignRings(cx, cy, R, col, ts);
+    } else if (rings === "gyroscope") {
+      drawGyroRings(cx, cy, R, col, ts);
+    } else if (rings === "glyph") {
+      drawReactorBlocks(cx, cy, R, col, ts);
+      drawGlyphRing(cx, cy, R, col, ts);
+      drawParticleHalo(cx, cy, R, col, ts);
+    } else if (rings === "single") {
+      arcSeg(cx, cy, R * 1.42, 3, 0, Math.PI * 2, col[3], 0.55);
     }
     requestAnimationFrame(draw);
   }
+
   draw();
 
   document.querySelectorAll("[data-state]").forEach(function (b) {
@@ -390,7 +723,8 @@
   });
 
   // Let Jarvis code / tests drive the hologram: window.jarvisHologram.setMode("listening")
-  window.jarvisHologram = { setMode: setMode, speakBack: speakBack, applyTheme: applyTheme };
+  window.jarvisHologram = { setMode: setMode, speakBack: speakBack, applyTheme: applyTheme,
+                            applyDesign: applyDesign, applyHologram: applyHologram };
 })();
 </script>
 </body>

@@ -1,0 +1,592 @@
+"""UI styles registry: palettes, persona-linked skins, switching, state."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import ui_styles
+
+_REAL_WRITE_WEB = ui_styles.write_web_styles
+
+
+class _StateCase(unittest.TestCase):
+    """Base: isolated state files in a temp dir, no web file writes."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.state = str(Path(self.tmp.name) / "ui_style.json")
+        self.persona_state = str(Path(self.tmp.name) / "persona_state.json")
+        env = {"JARVIS_UI_STYLE_STATE": self.state,
+               "JARVIS_PERSONA_STATE": self.persona_state}
+        self._env = patch.dict(os.environ, env)
+        self._env.start()
+        self._web = patch.object(ui_styles, "write_web_styles", lambda path=None: True)
+        self._web.start()
+
+    def tearDown(self):
+        self._web.stop()
+        self._env.stop()
+        self.tmp.cleanup()
+
+
+class RegistryTests(_StateCase):
+    def test_seven_styles_in_order(self):
+        self.assertEqual(ui_styles.STYLE_ORDER,
+                         ["bear", "classic", "crimson", "gold",
+                          "emerald", "violet", "mono"])
+        self.assertEqual(set(ui_styles.STYLES), set(ui_styles.STYLE_ORDER))
+
+    def test_every_style_is_complete(self):
+        palette_keys = {"bg", "panel", "line", "text", "mute", "accent",
+                        "accent2", "ok", "bright", "deep", "mid",
+                        "terminal", "active", "send", "talk"}
+        css_keys = {"--bg", "--panel", "--line", "--text", "--mute",
+                    "--accent", "--accent2", "--ok", "--bright", "--deep",
+                    "--mid", "--terminal", "--btn", "--btn-hover", "--glow",
+                    "--grid", "--stage"}
+        for sid, style in ui_styles.STYLES.items():
+            self.assertEqual(set(style["palette"]), palette_keys, sid)
+            self.assertEqual(set(style["css"]), css_keys, sid)
+            self.assertEqual(set(style["orb"]),
+                             {"calm", "listening", "speaking", "thinking"}, sid)
+            self.assertTrue(0 <= style["glow"] <= 1, sid)
+            for entry in style["orb"].values():
+                self.assertEqual(set(entry),
+                                 {"core", "mid", "deep", "glow", "level"}, sid)
+
+    def test_original_three_keep_solos_values(self):
+        # The palettes Solo already had must not drift in the move.
+        self.assertEqual(ui_styles.STYLES["bear"]["palette"]["accent"], "#ff2a3c")
+        self.assertEqual(ui_styles.STYLES["bear"]["palette"]["bg"], "#0a0103")
+        self.assertEqual(ui_styles.STYLES["classic"]["palette"]["accent"], "#19bfff")
+        self.assertEqual(ui_styles.STYLES["violet"]["palette"]["accent"], "#a855f7")
+        self.assertEqual(ui_styles.STYLES["classic"]["orb"]["calm"]["mid"], "#40c4ff")
+
+    def test_persona_style_map(self):
+        self.assertEqual(ui_styles.PERSONA_STYLES, {
+            "jarvis": "classic", "ultron": "crimson", "friday": "gold",
+            "jocasta": "violet", "lilbear": "bear"})
+
+    def test_aliases(self):
+        self.assertEqual(ui_styles.resolve_style("crimson"), "crimson")
+        self.assertEqual(ui_styles.resolve_style("amber"), "gold")
+        self.assertEqual(ui_styles.resolve_style("blue"), "classic")
+        self.assertEqual(ui_styles.resolve_style("red and black"), "bear")
+        self.assertEqual(ui_styles.resolve_style("black and white"), "mono")
+        self.assertEqual(ui_styles.resolve_style("purple"), "violet")
+        self.assertIsNone(ui_styles.resolve_style("plaid"))
+        self.assertIsNone(ui_styles.resolve_style(""))
+
+
+class SwitchingTests(_StateCase):
+    def test_fresh_install_opens_in_bear(self):
+        self.assertEqual(ui_styles.current_style(), "bear")
+        self.assertEqual(ui_styles.current()["mode"], "persona")
+
+    def test_persona_switches_reskin(self):
+        self.assertEqual(ui_styles.on_persona_changed("ultron"), "crimson")
+        self.assertEqual(ui_styles.current_style(), "crimson")
+        self.assertEqual(ui_styles.on_persona_changed("friday"), "gold")
+        self.assertEqual(ui_styles.on_persona_changed("jocasta"), "violet")
+        self.assertEqual(ui_styles.on_persona_changed("jarvis"), "classic")
+        self.assertEqual(ui_styles.on_persona_changed("lilbear"), "bear")
+
+    def test_manual_pin_survives_persona_switch(self):
+        ui_styles.set_style("emerald")
+        self.assertIsNone(ui_styles.on_persona_changed("ultron"))
+        self.assertEqual(ui_styles.current_style(), "emerald")
+        ui_styles.follow_persona()
+        self.assertEqual(ui_styles.current_style(), "crimson")
+
+    def test_follow_persona_applies_immediately(self):
+        ui_styles.on_persona_changed("friday")
+        ui_styles.set_style("mono")
+        style = ui_styles.follow_persona()
+        self.assertEqual(style, ui_styles.STYLES["gold"])
+
+    def test_persona_override_is_remembered(self):
+        self.assertEqual(ui_styles.set_persona_style("friday", "emerald"), "emerald")
+        self.assertEqual(ui_styles.style_for_persona("friday"), "emerald")
+        self.assertEqual(ui_styles.on_persona_changed("friday"), "emerald")
+        self.assertIsNone(ui_styles.set_persona_style("friday", "plaid"))
+        self.assertIsNone(ui_styles.set_persona_style("nobody", "gold"))
+
+    def test_state_survives_reload(self):
+        ui_styles.set_style("violet")
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        self.assertEqual(raw["style"], "violet")
+        self.assertEqual(raw["mode"], "manual")
+        self.assertEqual(ui_styles.current_style(), "violet")
+
+    def test_persona_state_file_is_picked_up(self):
+        Path(self.persona_state).write_text(
+            json.dumps({"persona": "ultron"}), encoding="utf-8")
+        self.assertEqual(ui_styles.active_persona(), "ultron")
+        self.assertEqual(ui_styles.sync_from_persona_state(), "crimson")
+        self.assertIsNone(ui_styles.sync_from_persona_state())
+
+    def test_auto_day_night(self):
+        ui_styles.follow_time()
+        noon = datetime(2026, 12, 30, 12, 0)
+        night = datetime(2026, 12, 30, 23, 30)
+        self.assertEqual(ui_styles.current_style(now=noon), "classic")
+        self.assertEqual(ui_styles.current_style(now=night), "bear")
+        ui_styles.follow_time(day="gold", night="mono")
+        self.assertEqual(ui_styles.current_style(now=noon), "gold")
+        self.assertEqual(ui_styles.current_style(now=night), "mono")
+        self.assertIsNone(ui_styles.follow_time(day="plaid"))
+
+
+class CommandAndToolTests(_StateCase):
+    def test_voice_phrases(self):
+        reply = ui_styles.handle_command("Jarvis, use crimson style")
+        self.assertIn("Crimson", reply)
+        self.assertEqual(ui_styles.current_style(), "crimson")
+        reply = ui_styles.handle_command("what style is this")
+        self.assertIn("Crimson", reply)
+        reply = ui_styles.handle_command("follow my persona")
+        self.assertIn("follows your persona", reply)
+        reply = ui_styles.handle_command("list styles")
+        self.assertIn("Emerald", reply)
+
+    def test_voice_phrases_do_not_steal_other_commands(self):
+        self.assertIsNone(ui_styles.handle_command("change voice style to lilbear"))
+        self.assertIsNone(ui_styles.handle_command("what time is it"))
+        self.assertIsNone(ui_styles.handle_command("open calculator"))
+
+    def test_tools(self):
+        out = ui_styles.TOOLS["ui_style_set"](style="gold")
+        self.assertIn("Gold", out)
+        self.assertIn("Gold", ui_styles.TOOLS["ui_style_current"]())
+        listing = ui_styles.TOOLS["ui_style_list"]()
+        for label in ("Bear Red/Black", "Crimson", "Mono"):
+            self.assertIn(label, listing)
+        out = ui_styles.TOOLS["ui_style_for_persona"](persona="ultron")
+        self.assertIn("Crimson", out)
+        out = ui_styles.TOOLS["ui_style_set"](style="plaid")
+        self.assertIn("don't know", out)
+        out = ui_styles.TOOLS["ui_style_set"]()
+        self.assertIn("cycled", out)
+
+    def test_tools_registered_in_tools_py(self):
+        # In a clean subprocess: the full suite leaves stub modules in
+        # sys.modules, so tools.py can only be imported fresh outside it.
+        import subprocess
+
+        repo = Path(__file__).resolve().parent.parent
+        code = (
+            "import tools\n"
+            "names = ('ui_style_set', 'ui_style_current', 'ui_style_list',"
+            " 'ui_style_follow_persona', 'ui_style_for_persona')\n"
+            "missing = [n for n in names if n not in tools.TOOLS]\n"
+            "raise SystemExit(1 if missing else 0)\n"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=str(repo),
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+
+
+class WebExportTests(_StateCase):
+    def test_payload_shape(self):
+        payload = ui_styles.web_payload()
+        self.assertEqual(set(payload["styles"]), set(ui_styles.STYLE_ORDER))
+        bear = payload["styles"]["bear"]
+        self.assertEqual(bear["orb"]["ready"][1], "#ff2a3c")  # calm -> ready
+        self.assertIn("--accent", bear["css"])
+        self.assertEqual(payload["personaStyles"]["ultron"], "crimson")
+        self.assertEqual(payload["state"]["style"], "bear")
+
+    def test_write_web_styles_to_disk(self):
+        target = Path(self.tmp.name) / "web" / "ui_styles.js"
+        self.assertTrue(_REAL_WRITE_WEB(path=target))
+        raw = target.read_text(encoding="utf-8")
+        self.assertTrue(raw.startswith("/* Generated by ui_styles.py"))
+        payload = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+        self.assertEqual(payload["order"], ui_styles.STYLE_ORDER)
+
+
+class DesignRegistryTests(_StateCase):
+    def test_five_designs_in_order(self):
+        self.assertEqual(ui_styles.DESIGN_ORDER,
+                         ["hologram", "angular", "soft", "workbench", "galaxy"])
+        self.assertEqual(set(ui_styles.DESIGNS), set(ui_styles.DESIGN_ORDER))
+        self.assertEqual(ui_styles.DEFAULT_DESIGN, "hologram")
+
+    def test_every_design_is_complete(self):
+        corners = {"square", "chamfered", "rounded", "soft"}
+        edges = {"hard", "halo", "layered", "flat"}
+        buttons = {"square", "chamfered", "rounded", "pill", "flat"}
+        rings = {"single", "double", "segmented", "particles"}
+        backgrounds = {"grid", "particles", "plain", "nebula"}
+        motions = {"calm", "standard", "energetic"}
+        css_keys = {"--radius", "--btn-radius", "--btn-clip",
+                    "--font-display", "--font-body", "--panel-shadow",
+                    "--btn-shadow", "--tracking", "--grid-size",
+                    "--bgimg", "--bgsize"}
+        for did, design in ui_styles.DESIGNS.items():
+            self.assertIn(design["corners"], corners, did)
+            self.assertIn(design["edge"], edges, did)
+            self.assertIn(design["button"], buttons, did)
+            self.assertIn(design["orb_ring"], rings, did)
+            self.assertIn(design["background"], backgrounds, did)
+            self.assertIn(design["motion"], motions, did)
+            self.assertTrue(0 < design["motion_speed"] <= 2, did)
+            self.assertEqual(set(design["css"]), css_keys, did)
+            self.assertEqual(len(design["font_gui"]), 2, did)
+            self.assertTrue(design["label"] and design["blurb"], did)
+            self.assertTrue(design["source"], did)
+
+    def test_designs_combine_with_every_colour(self):
+        # The two axes are independent: any design over any colour.
+        for did in ui_styles.DESIGN_ORDER:
+            for sid in ui_styles.STYLE_ORDER:
+                self.assertIn(did, ui_styles.DESIGNS)
+                self.assertIn(sid, ui_styles.STYLES)
+
+    def test_persona_design_map(self):
+        self.assertEqual(ui_styles.PERSONA_DESIGNS, {
+            "jarvis": "hologram", "ultron": "angular", "friday": "soft",
+            "jocasta": "galaxy", "lilbear": "hologram"})
+
+    def test_design_aliases(self):
+        self.assertEqual(ui_styles.resolve_design("angular tech"), "angular")
+        self.assertEqual(ui_styles.resolve_design("Angular"), "angular")
+        self.assertEqual(ui_styles.resolve_design("soft orb"), "soft")
+        self.assertEqual(ui_styles.resolve_design("neural galaxy"), "galaxy")
+        self.assertEqual(ui_styles.resolve_design("workbench"), "workbench")
+        self.assertEqual(ui_styles.resolve_design("classic hologram"), "hologram")
+        self.assertIsNone(ui_styles.resolve_design("plaid"))
+        self.assertIsNone(ui_styles.resolve_design(""))
+
+
+class DesignSwitchingTests(_StateCase):
+    def test_fresh_install_design_is_hologram(self):
+        self.assertEqual(ui_styles.current_design(), "hologram")
+        self.assertEqual(ui_styles.current()["design_label"], "Classic Hologram")
+
+    def test_persona_switch_applies_colour_and_design(self):
+        ui_styles.on_persona_changed("ultron")
+        self.assertEqual(ui_styles.current_style(), "crimson")
+        self.assertEqual(ui_styles.current_design(), "angular")
+        ui_styles.on_persona_changed("friday")
+        self.assertEqual(ui_styles.current_design(), "soft")
+        ui_styles.on_persona_changed("jocasta")
+        self.assertEqual(ui_styles.current_design(), "galaxy")
+        ui_styles.on_persona_changed("lilbear")
+        self.assertEqual(ui_styles.current_design(), "hologram")
+
+    def test_manual_design_pin_survives_persona_switch(self):
+        ui_styles.set_design("workbench")
+        ui_styles.on_persona_changed("ultron")
+        self.assertEqual(ui_styles.current_style(), "crimson")   # colour followed
+        self.assertEqual(ui_styles.current_design(), "workbench")  # design pinned
+        ui_styles.follow_persona()
+        self.assertEqual(ui_styles.current_design(), "angular")  # unpinned again
+
+    def test_colour_pin_freezes_design_too(self):
+        # Manual colour mode: a persona switch changes neither axis.
+        ui_styles.set_style("emerald")
+        ui_styles.on_persona_changed("ultron")
+        self.assertEqual(ui_styles.current_style(), "emerald")
+        self.assertEqual(ui_styles.current_design(), "hologram")
+
+    def test_persona_design_override_is_remembered(self):
+        self.assertEqual(ui_styles.set_persona_design("friday", "galaxy"), "galaxy")
+        self.assertEqual(ui_styles.design_for_persona("friday"), "galaxy")
+        ui_styles.on_persona_changed("friday")
+        self.assertEqual(ui_styles.current_design(), "galaxy")
+        self.assertIsNone(ui_styles.set_persona_design("friday", "plaid"))
+        self.assertIsNone(ui_styles.set_persona_design("nobody", "soft"))
+
+    def test_design_state_survives_reload(self):
+        ui_styles.set_design("angular")
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        self.assertEqual(raw["design"], "angular")
+        self.assertTrue(raw["design_manual"])
+        self.assertEqual(ui_styles.current_design(), "angular")
+        self.assertIsNone(ui_styles.set_design("plaid"))
+
+
+class DesignCommandAndToolTests(_StateCase):
+    def test_voice_design_phrases(self):
+        reply = ui_styles.handle_command("Jarvis, use angular tech design")
+        self.assertIn("Angular Tech", reply)
+        self.assertEqual(ui_styles.current_design(), "angular")
+        reply = ui_styles.handle_command("what design is this")
+        self.assertIn("Angular Tech", reply)
+        reply = ui_styles.handle_command("list designs")
+        self.assertIn("Workbench", reply)
+        reply = ui_styles.handle_command("use galaxy style")
+        self.assertIn("Galaxy", reply)
+        self.assertEqual(ui_styles.current_design(), "galaxy")
+
+    def test_design_phrases_do_not_steal_other_commands(self):
+        # Level design is quick_commands' level_handle, which runs first,
+        # but the registry itself must not claim these either.
+        self.assertIsNone(ui_styles.handle_command("design a food level"))
+        self.assertIsNone(ui_styles.handle_command("design a level for candy rush"))
+        # "hologram blue" is a colour, not the Classic Hologram design.
+        reply = ui_styles.handle_command("use hologram blue style")
+        self.assertIn("Classic Cyan", reply)
+        self.assertEqual(ui_styles.current_style(), "classic")
+        self.assertEqual(ui_styles.current_design(), "hologram")
+
+    def test_design_tools(self):
+        out = ui_styles.TOOLS["ui_design_set"](design="soft")
+        self.assertIn("Soft Orb", out)
+        self.assertEqual(ui_styles.current_design(), "soft")
+        out = ui_styles.TOOLS["ui_design_set"]()
+        self.assertIn("cycled", out)
+        out = ui_styles.TOOLS["ui_design_for_persona"](persona="ultron")
+        self.assertIn("Angular Tech", out)
+        out = ui_styles.TOOLS["ui_design_for_persona"](persona="friday",
+                                                         design="workbench")
+        self.assertIn("Workbench", out)
+        out = ui_styles.TOOLS["ui_design_set"](design="plaid")
+        self.assertIn("don't know", out)
+        listing = ui_styles.TOOLS["ui_style_list"]()
+        for label in ("Angular Tech", "Soft Orb", "Galaxy"):
+            self.assertIn(label, listing)
+        # The pinned design is the one current_style's description names.
+        self.assertIn("Workbench", ui_styles.TOOLS["ui_style_current"]())
+
+    def test_design_tools_registered_in_tools_py(self):
+        import subprocess
+
+        repo = Path(__file__).resolve().parent.parent
+        code = (
+            "import tools\n"
+            "names = ('ui_design_set', 'ui_design_for_persona')\n"
+            "missing = [n for n in names if n not in tools.TOOLS]\n"
+            "raise SystemExit(1 if missing else 0)\n"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=str(repo),
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+
+
+class DesignWebExportTests(_StateCase):
+    def test_payload_carries_designs(self):
+        payload = ui_styles.web_payload()
+        self.assertEqual(set(payload["designs"]), set(ui_styles.DESIGN_ORDER))
+        self.assertEqual(payload["designOrder"], ui_styles.DESIGN_ORDER)
+        self.assertEqual(payload["personaDesigns"]["ultron"], "angular")
+        self.assertEqual(payload["personaDesigns"]["jocasta"], "galaxy")
+        self.assertEqual(payload["state"]["design"], "hologram")
+        angular = payload["designs"]["angular"]
+        self.assertEqual(angular["ring"], "segmented")
+        self.assertIn("--btn-clip", angular["css"])
+        self.assertIn("polygon", angular["css"]["--btn-clip"])
+        self.assertEqual(payload["designs"]["soft"]["ring"], "single")
+
+
+class HologramRegistryTests(_StateCase):
+    def test_seven_holograms_in_order(self):
+        self.assertEqual(ui_styles.HOLOGRAM_ORDER,
+                         ["classic", "gyroscope", "particle", "galaxy",
+                          "waveform", "glyph", "globe"])
+        self.assertEqual(set(ui_styles.HOLOGRAMS),
+                         set(ui_styles.HOLOGRAM_ORDER))
+        self.assertEqual(ui_styles.DEFAULT_HOLOGRAM, "classic")
+
+    def test_every_hologram_is_complete(self):
+        cores = {"solid", "nucleus", "galaxy", "particles", "wireframe"}
+        rings = {"design", "gyroscope", "glyph", "single", "none"}
+        particles = {"none", "halo", "sphere", "field"}
+        waveforms = {"bars", "ring", "none"}
+        for hid, holo in ui_styles.HOLOGRAMS.items():
+            self.assertIn(holo["core"], cores, hid)
+            self.assertIn(holo["rings"], rings, hid)
+            self.assertIn(holo["particles"], particles, hid)
+            self.assertIn(holo["waveform"], waveforms, hid)
+            self.assertTrue(0 < holo["spin"] <= 2, hid)
+            self.assertTrue(0 <= holo["pulse"] <= 1, hid)
+            self.assertTrue(holo["label"] and holo["blurb"], hid)
+            self.assertTrue(holo["source"], hid)
+
+    def test_holograms_combine_with_every_colour_and_design(self):
+        for hid in ui_styles.HOLOGRAM_ORDER:
+            for sid in ui_styles.STYLE_ORDER:
+                for did in ui_styles.DESIGN_ORDER:
+                    self.assertIn(hid, ui_styles.HOLOGRAMS)
+                    self.assertIn(sid, ui_styles.STYLES)
+                    self.assertIn(did, ui_styles.DESIGNS)
+
+    def test_persona_hologram_map(self):
+        self.assertEqual(ui_styles.PERSONA_HOLOGRAMS, {
+            "jarvis": "classic", "ultron": "gyroscope",
+            "friday": "particle", "jocasta": "galaxy",
+            "lilbear": "classic"})
+
+    def test_hologram_aliases(self):
+        self.assertEqual(ui_styles.resolve_hologram("gyroscope rings"),
+                         "gyroscope")
+        self.assertEqual(ui_styles.resolve_hologram("Gyro"), "gyroscope")
+        self.assertEqual(ui_styles.resolve_hologram("particle sphere"),
+                         "particle")
+        self.assertEqual(ui_styles.resolve_hologram("galaxy core"), "galaxy")
+        self.assertEqual(ui_styles.resolve_hologram("glyph halo"), "glyph")
+        self.assertEqual(ui_styles.resolve_hologram("wireframe globe"),
+                         "globe")
+        self.assertEqual(ui_styles.resolve_hologram("classic orb"), "classic")
+        self.assertIsNone(ui_styles.resolve_hologram("disco ball"))
+        self.assertIsNone(ui_styles.resolve_hologram(""))
+
+
+class HologramSwitchingTests(_StateCase):
+    def test_fresh_install_hologram_is_classic(self):
+        self.assertEqual(ui_styles.current_hologram(), "classic")
+        self.assertEqual(ui_styles.current()["hologram_label"], "Classic Orb")
+
+    def test_persona_switch_applies_all_three_axes(self):
+        ui_styles.on_persona_changed("ultron")
+        self.assertEqual(ui_styles.current_hologram(), "gyroscope")
+        ui_styles.on_persona_changed("friday")
+        self.assertEqual(ui_styles.current_hologram(), "particle")
+        ui_styles.on_persona_changed("jocasta")
+        self.assertEqual(ui_styles.current_hologram(), "galaxy")
+        ui_styles.on_persona_changed("lilbear")
+        self.assertEqual(ui_styles.current_hologram(), "classic")
+
+    def test_manual_hologram_pin_survives_persona_switch(self):
+        ui_styles.set_hologram("globe")
+        ui_styles.on_persona_changed("ultron")
+        self.assertEqual(ui_styles.current_style(), "crimson")
+        self.assertEqual(ui_styles.current_design(), "angular")
+        self.assertEqual(ui_styles.current_hologram(), "globe")  # pinned
+        ui_styles.follow_persona()
+        self.assertEqual(ui_styles.current_hologram(), "gyroscope")
+
+    def test_colour_pin_freezes_hologram_too(self):
+        ui_styles.set_style("emerald")
+        ui_styles.on_persona_changed("ultron")
+        self.assertEqual(ui_styles.current_hologram(), "classic")
+
+    def test_persona_hologram_override_is_remembered(self):
+        self.assertEqual(
+            ui_styles.set_persona_hologram("jarvis", "waveform"), "waveform")
+        self.assertEqual(ui_styles.hologram_for_persona("jarvis"), "waveform")
+        ui_styles.on_persona_changed("jarvis")
+        self.assertEqual(ui_styles.current_hologram(), "waveform")
+        self.assertIsNone(ui_styles.set_persona_hologram("jarvis", "disco"))
+        self.assertIsNone(ui_styles.set_persona_hologram("nobody", "globe"))
+
+    def test_hologram_state_survives_reload(self):
+        ui_styles.set_hologram("glyph")
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        self.assertEqual(raw["hologram"], "glyph")
+        self.assertTrue(raw["hologram_manual"])
+        self.assertEqual(ui_styles.current_hologram(), "glyph")
+        self.assertIsNone(ui_styles.set_hologram("disco ball"))
+
+
+class HologramCommandAndToolTests(_StateCase):
+    def test_voice_hologram_phrases(self):
+        reply = ui_styles.handle_command("Jarvis, use galaxy hologram")
+        self.assertIn("Galaxy Core", reply)
+        self.assertEqual(ui_styles.current_hologram(), "galaxy")
+        reply = ui_styles.handle_command("use particle sphere")
+        self.assertIn("Particle Sphere", reply)
+        self.assertEqual(ui_styles.current_hologram(), "particle")
+        reply = ui_styles.handle_command("what hologram is this")
+        self.assertIn("Particle Sphere", reply)
+        reply = ui_styles.handle_command("list holograms")
+        self.assertIn("Wireframe Globe", reply)
+
+    def test_hologram_phrases_do_not_steal_older_ones(self):
+        # "classic hologram" is the DESIGN of that name, not the orb.
+        reply = ui_styles.handle_command("use classic hologram design")
+        self.assertIn("Classic Hologram", reply)
+        self.assertEqual(ui_styles.current_design(), "hologram")
+        self.assertEqual(ui_styles.current_hologram(), "classic")
+        # "hologram blue" is a colour.
+        reply = ui_styles.handle_command("use hologram blue style")
+        self.assertIn("Classic Cyan", reply)
+        self.assertEqual(ui_styles.current_style(), "classic")
+        # "galaxy" alone with "style" is still the Galaxy design.
+        reply = ui_styles.handle_command("use galaxy style")
+        self.assertIn("Galaxy", reply)
+        self.assertEqual(ui_styles.current_design(), "galaxy")
+        self.assertEqual(ui_styles.current_hologram(), "classic")
+        # A level-design sentence never touches the hologram. (Whether
+        # the design axis claims it is Phase 1 behaviour — in the real
+        # pipeline quick_commands' level_handle runs before this module
+        # anyway.)
+        ui_styles.handle_command("design a galaxy level")
+        self.assertEqual(ui_styles.current_hologram(), "classic")
+
+    def test_hologram_tools(self):
+        out = ui_styles.TOOLS["ui_hologram_set"](hologram="waveform ring")
+        self.assertIn("Waveform Ring", out)
+        self.assertEqual(ui_styles.current_hologram(), "waveform")
+        out = ui_styles.TOOLS["ui_hologram_set"]()
+        self.assertIn("cycled", out)
+        out = ui_styles.TOOLS["ui_hologram_for_persona"](persona="friday")
+        self.assertIn("Particle Sphere", out)
+        out = ui_styles.TOOLS["ui_hologram_for_persona"](
+            persona="jarvis", hologram="globe")
+        self.assertIn("Wireframe Globe", out)
+        out = ui_styles.TOOLS["ui_hologram_set"](hologram="disco ball")
+        self.assertIn("don't know", out)
+        listing = ui_styles.TOOLS["ui_style_list"]()
+        for label in ("Gyroscope Rings", "Glyph Halo", "Galaxy Core"):
+            self.assertIn(label, listing)
+        # The cycled-to hologram (glyph) is the one current describes.
+        self.assertIn("Glyph Halo", ui_styles.TOOLS["ui_style_current"]())
+
+    def test_hologram_tools_registered_in_tools_py(self):
+        import subprocess
+
+        repo = Path(__file__).resolve().parent.parent
+        code = (
+            "import tools\n"
+            "names = ('ui_hologram_set', 'ui_hologram_for_persona')\n"
+            "missing = [n for n in names if n not in tools.TOOLS]\n"
+            "raise SystemExit(1 if missing else 0)\n"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=str(repo),
+            capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+
+
+class HologramWebExportTests(_StateCase):
+    def test_payload_carries_holograms(self):
+        payload = ui_styles.web_payload()
+        self.assertEqual(set(payload["holograms"]),
+                         set(ui_styles.HOLOGRAM_ORDER))
+        self.assertEqual(payload["hologramOrder"], ui_styles.HOLOGRAM_ORDER)
+        self.assertEqual(payload["personaHolograms"]["ultron"], "gyroscope")
+        self.assertEqual(payload["personaHolograms"]["jocasta"], "galaxy")
+        self.assertEqual(payload["state"]["hologram"], "classic")
+        gyro = payload["holograms"]["gyroscope"]
+        self.assertEqual(gyro["rings"], "gyroscope")
+        self.assertEqual(gyro["waveform"], "ring")
+        self.assertEqual(payload["holograms"]["particle"]["core"],
+                         "particles")
+        self.assertEqual(payload["holograms"]["globe"]["core"], "wireframe")
+
+
+class JocastaPersonaTests(unittest.TestCase):
+    def test_jocasta_definition_matches_persona_format(self):
+        path = (Path(__file__).resolve().parent.parent
+                / "personas" / "jocasta.json")
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(raw["id"], "jocasta")
+        self.assertTrue(raw["prompt"].strip())
+        self.assertEqual(raw["accent"], "violet")
+        self.assertEqual(raw["memory_partition"], "jocasta")
+        self.assertTrue(raw["share_memory"])
+        self.assertEqual(ui_styles.style_for_persona("jocasta"), "violet")
+
+
+if __name__ == "__main__":
+    unittest.main()
