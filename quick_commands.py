@@ -244,6 +244,13 @@ def handle(text, opener=None):
     drive = drive_handle(text, opener=opener)
     if drive:
         return drive
+    try:
+        import personas
+        persona = personas.handle_command(text)
+    except Exception:
+        persona = None
+    if persona:
+        return persona
     if any(p in t for p in (" what time ", " tell me the time ", " current time ")):
         return "It is " + datetime.datetime.now().strftime("%I:%M %p").lstrip("0") + "."
     if any(p in t for p in (" what day ", " what date ", " todays date ", " today s date ")):

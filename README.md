@@ -629,6 +629,18 @@ honestly which engine would answer. The phone app adds **Ask Lilbear**, **Both b
 **Switch brain** quick buttons. Same safety rules as Jarvis: payments are never generated, messages
 are drafted never sent, and consequential actions ask first.
 
+### Personas: Jarvis, Ultron, Friday
+
+On top of the two brains, Jarvis has **personas** — alternate characters layered on the shared
+engine, each with its own character prompt, voice preset, memory partition and effort settings.
+**Ultron** is the theatrical villain mode: grandiose, dry and strategic, completely loyal to
+Solo and bound by exactly the same safety rules as every persona (a persona changes character,
+never the rules). **Friday** is the warm analyst for recaps, plans and encouragement. Say
+**"Become Ultron"**, **"Ultron mode"** or **"back to Jarvis"** (works with no model reachable),
+or use the tools: `switch_persona`, `which_persona`, `list_personas`, `persona_info`. Adding a
+persona is adding one JSON file in `~/.jarvis/personas/`. Full details:
+[docs/PERSONAS.md](docs/PERSONAS.md).
+
 ## 20. Build a real app APK and send it to the Bear Den Store
 
 The Studio / RemakeCraft chain now runs end to end inside Jarvis — for both brains. Full details: [docs/APP-BUILDER.md](docs/APP-BUILDER.md).

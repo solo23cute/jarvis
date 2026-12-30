@@ -1246,6 +1246,13 @@ import lilbear_brain  # noqa: E402
 
 TOOLS.update(lilbear_brain.TOOLS)
 
+# Personas: alternate characters (Jarvis / Ultron / Friday / ...) layered
+# on the shared brain engine, each with its own prompt, voice, memory
+# partition and effort settings (see docs/PERSONAS.md).
+import personas  # noqa: E402
+
+TOOLS.update(personas.TOOLS)
+
 # App builder: describe it -> blueprint -> Android project -> real APK via
 # GitHub Actions -> Bear Den Store (see docs/APP-BUILDER.md). Both brains
 # can drive it; repo creation and the store send ask Solo first.
