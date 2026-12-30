@@ -1246,6 +1246,13 @@ import lilbear_brain  # noqa: E402
 
 TOOLS.update(lilbear_brain.TOOLS)
 
+# Learning memory: remembers Solo, her picks and her projects between
+# sessions, and learns lessons from her corrections (see
+# docs/LEARNING-MEMORY.md). Local files in ~/.jarvis/memory/.
+import learning_memory  # noqa: E402
+
+TOOLS.update(learning_memory.TOOLS)
+
 # App builder: describe it -> blueprint -> Android project -> real APK via
 # GitHub Actions -> Bear Den Store (see docs/APP-BUILDER.md). Both brains
 # can drive it; repo creation and the store send ask Solo first.

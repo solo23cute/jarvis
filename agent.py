@@ -25,14 +25,27 @@ def run_turn(user_text, history, emit):
     emit(kind, text) receives kind 'say' (Jarvis speaks) or 'tool' (the result of a tool).
     """
     history.append({"role": "user", "content": user_text})
+    # Learning memory: a clear spoken correction ("don't call it that,
+    # call it this") is saved as a lesson at once, and the brain is told
+    # in this very turn's system prompt so it applies immediately.
+    lesson_note = ""
+    try:
+        import learning_memory
+        lesson = learning_memory.note_user_message(user_text)
+        if lesson:
+            lesson_note = ("\nSolo just corrected you, and the correction was saved to your "
+                           "learning memory: " + lesson + "\nApply it in this reply and "
+                           "from now on, and acknowledge the correction briefly.")
+    except Exception:
+        lesson_note = ""
     for _ in range(MAX_STEPS):
         try:
             if lilbear_brain.active_brain() == lilbear_brain.BRAIN_LILBEAR:
                 # Lilbear's chat never raises BrainOffline: she answers with
                 # her offline fallback words instead.
-                raw = lilbear_brain.chat([{"role": "system", "content": lilbear_brain.system_prompt()}] + history[-30:])
+                raw = lilbear_brain.chat([{"role": "system", "content": lilbear_brain.system_prompt() + lesson_note}] + history[-30:])
             else:
-                raw = brain.chat([{"role": "system", "content": brain.system_prompt()}] + history[-30:])
+                raw = brain.chat([{"role": "system", "content": brain.system_prompt() + lesson_note}] + history[-30:])
         except BrainOffline:
             emit("say", "I cannot reach my brain for that request right now. I tried Ollama, the local model, "
                  "the free online brain and the small offline brain. In offline mode I can still set reminders, "

@@ -550,6 +550,7 @@ Data is saved in `~/jarvis_assistant` (change it with `JARVIS_ASSISTANT_DIR`).
 | Ask Jarvis | Tools |
 |---|---|
 | "Remember that my favourite editor is VS Code" / "What do you remember?" | `remember`, `recall`, `forget` (saved memory is given to the brain in every chat) |
+| "Remember that ..." / "Forget that ..." — and learning from corrections | **Learning memory** (`learn_remember`, `learn_recall`, `learn_forget`, `learn_correction`, `learning_memory_status`): plain files in `~/.jarvis/memory/` that remember Solo, her picks and her projects between sessions, and save her corrections as **lessons** both brains are shown every turn and told to apply. Saying "No, not Tuesday — Wednesday" teaches the lesson on the spot. Full details: [docs/LEARNING-MEMORY.md](docs/LEARNING-MEMORY.md) |
 | "Remind me to call mum tomorrow at 6pm" / "What are my reminders?" | `add_reminder`, `list_reminders`, `cancel_reminder` (due reminders are spoken on the PC and shown in the phone app) |
 | "Add milk to my shopping list" / "Add finish report to my to-do list" | `add_todo`, `list_todos`, `complete_todo`, `remove_todo`, `add_shopping`, `list_shopping`, `bought_shopping`, `clear_shopping` |
 | "Dentist appointment tomorrow at 2pm for an hour" / "What is on my agenda?" | `calendar_add`, `agenda`, `calendar_delete` (warns when two events overlap) |

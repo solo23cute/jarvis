@@ -283,10 +283,25 @@ def handle(text, opener=None):
         return assistant.list_reminders()
     m = re.match(r"\s*remember (?:that )?(.+)$", t)
     if m:
-        return assistant.remember(m.group(1).strip())
+        try:
+            import learning_memory
+            return learning_memory.remember_spoken(m.group(1).strip())
+        except Exception:
+            return assistant.remember(m.group(1).strip())
     m = re.match(r"\s*what do you remember(?: about (.+))?\s*$", t)
     if m:
-        return assistant.recall((m.group(1) or "").strip())
+        try:
+            import learning_memory
+            return learning_memory.recall_spoken((m.group(1) or "").strip())
+        except Exception:
+            return assistant.recall((m.group(1) or "").strip())
+    m = re.match(r"\s*forget (?:that )?(.+)$", t)
+    if m:
+        try:
+            import learning_memory
+            return learning_memory.forget_spoken(m.group(1).strip())
+        except Exception:
+            return assistant.forget(m.group(1).strip())
     if " daily briefing " in t or " good morning " in t:
         return assistant.daily_briefing()
     return None
