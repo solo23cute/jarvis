@@ -153,6 +153,16 @@ def system_prompt():
     if memories:
         parts.append("\nThings you remember about the user (from the long-term memory you share with Jarvis):\n"
                      + memories + "\nUse these when they are relevant. Save new facts with the remember tool.")
+    try:
+        import learning_memory
+        learned = learning_memory.memory_summary(persona="lilbear")
+    except Exception:
+        learned = ""
+    if learned:
+        parts.append("\nThings you have learned about the user (from the learning memory you share "
+                     "with Jarvis — facts, projects, and lessons from their corrections):\n"
+                     + learned + "\nUse these when they are relevant, and always apply the lessons. "
+                     "Save new facts with learn_remember and corrections with learn_correction.")
     return "".join(parts)
 
 
