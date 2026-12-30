@@ -7,6 +7,7 @@ nothing downstream changes.
 """
 import brain
 import lilbear_brain
+import personas
 import tools as tool_registry
 from brain import BrainOffline, parse_reply
 from tools import run_tool
@@ -31,6 +32,10 @@ def run_turn(user_text, history, emit):
                 # Lilbear's chat never raises BrainOffline: she answers with
                 # her offline fallback words instead.
                 raw = lilbear_brain.chat([{"role": "system", "content": lilbear_brain.system_prompt()}] + history[-30:])
+            elif personas.active_persona_id() != personas.DEFAULT_PERSONA:
+                # A persona is active: same Jarvis engine and transport,
+                # carrying the persona's own prompt (personas.py).
+                raw = brain.chat([{"role": "system", "content": personas.system_prompt()}] + history[-30:])
             else:
                 raw = brain.chat([{"role": "system", "content": brain.system_prompt()}] + history[-30:])
         except BrainOffline:

@@ -29,6 +29,9 @@ VOICE_STYLES = {
     "normal": {"label": "Bear Jarvis", "pitch": 1.0, "rate": 185},
     "anime": {"label": "Anime Bright", "pitch": None, "rate": 200},  # pitch = ANIME_PITCH
     "lilbear": {"label": "Lilbear Playful", "pitch": 1.12, "rate": 195},
+    # Persona presets (see personas.py): pitch/speed only, like the others.
+    "ultron": {"label": "Ultron Deep", "pitch": 0.82, "rate": 158},
+    "friday": {"label": "Friday Warm", "pitch": 1.06, "rate": 190},
 }
 _style = None
 

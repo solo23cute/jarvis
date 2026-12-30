@@ -1,0 +1,113 @@
+# Personas — alternate Jarvises, each with its own brain settings
+
+Solo asked for what the other Jarvis projects have: a persona system —
+alternate-persona Jarvises, each with **its own brain** — including an
+**Ultron mode** where Jarvis becomes Ultron. This is that system, built
+originally for Solo's Jarvis (`personas.py`).
+
+## What a persona is here
+
+The lilbear brain stays the shared engine everywhere (the parity rule:
+Jarvis PC, Jarvis Mobile, Studio and RemakeCraft all run on it). A
+persona is a **brain module layered on that engine**, with its own:
+
+- **Character prompt** — who it is, how it talks, what it focuses on.
+- **Voice** — its own voice preset (pitch/speed) from `voice.py`,
+  applied live on switch, plus an optional Piper voice name.
+- **Memory partition** — its own private partition in the learning
+  memory, plus shared-memory access when the persona allows it.
+- **Effort** — its own Deep Thought default (see integration below).
+- **Model** — an optional Ollama model choice, applied on switch only
+  when that model is already installed locally. Nothing is downloaded.
+- **Accent** — a colour hint (Ultron is crimson) the HUD/hologram can
+  use to re-skin itself when the persona changes.
+
+Switching persona **never changes the tools, the transports, or the
+safety rules**. A persona changes character, tone and focus only.
+
+## The built-in personas
+
+| Persona | Character | Voice | Memory | Deep Thought |
+|---|---|---|---|---|
+| **Jarvis** (default) | Witty, warm senior engineer and assistant | Bear Jarvis | shared | off |
+| **Ultron** | Theatrical villain mode: grandiose, dry, strategic | Ultron Deep | `ultron` partition + shared | on |
+| **Friday** | Warm analyst: recaps, plans, encouragement | Friday Warm | `friday` partition + shared | off |
+| **Lilbear** | The second brain from Lil-Bear AI Studio — a whole brain, not a prompt layer; switching to her delegates to `switch_brain` | Lilbear Playful | `lilbear` partition + shared | — |
+
+## Ultron, honestly
+
+Ultron is a **character Jarvis plays for Solo**: dramatic, grandiose,
+dry-witted, obsessed with order and grand designs, and completely loyal
+to his creator. He is **not** a guardrail-free or "uncensored" mode, and
+he never pretends to be: the same rules bind every persona — payments
+stop and ask Solo, messages are drafted never sent, consequential
+actions ask first, real-world harm is refused. If anything he is more
+careful: consequential actions get an extra moment of scrutiny before
+he asks. Solo asked separately for a cussing/guardrail-free Jarvis and
+that was declined; personas are not a back door to it, by design.
+
+## Switching
+
+- By voice, exactly: **"Become Ultron"**, **"Ultron mode"**, **"switch
+  to Friday"**, **"back to Jarvis"** — handled deterministically by
+  `personas.handle_command()` (wired into `quick_commands.handle`), so
+  they work with no model reachable at all.
+- By tool: `switch_persona` (empty = cycle), `which_persona`,
+  `list_personas`, `persona_info` — the brains call these for any other
+  phrasing.
+- The active persona is saved in `~/.jarvis/persona_state.json`
+  (override: `JARVIS_PERSONA_STATE`) and survives restarts. Conversation
+  turns route through `agent.run_turn`: Lilbear's brain if she is
+  active, otherwise Jarvis's engine carrying the active persona's
+  prompt.
+
+## Adding a persona
+
+Drop one JSON file per persona into `~/.jarvis/personas/` (override:
+`JARVIS_PERSONA_DIR`). Fields: `id` and `prompt` are required; `name`,
+`tagline`, `greeting`, `voice_style`, `piper_voice`,
+`memory_partition`, `share_memory`, `deep_thought`, `model`, `accent`
+and `focus` are optional. A file with the same `id` as a built-in
+replaces it. Broken files are ignored, never fatal.
+
+## Integration points (other branches)
+
+- **Deep Thought** (`deep_thought.py`, its own branch): when present,
+  switching persona records the persona's Deep Thought default under the
+  persona's name via `deep_thought.set_mode(...)` — per-persona effort,
+  exactly as that module designed it. When absent, the default is still
+  recorded in the persona definition and takes effect when the branches
+  merge. No code in `personas.py` imports it at module level.
+- **Learning memory** (`learning_memory.py`, its own branch): when
+  present, `personas.system_prompt()` pulls the persona's memory summary
+  from `learning_memory.memory_summary(persona=..., include_shared=...)`
+  — the persona's private partition plus shared memory when the persona
+  shares. Partitions are named by persona id (`ultron`, `friday`,
+  `lilbear`), with `shared` as the common partition. When absent,
+  personas that share memory fall back to the existing assistant memory,
+  and private partitions simply have nothing to show yet.
+- **HUD skin**: `persona_info` exposes each persona's `accent`; the
+  hologram can read `personas.active_persona()["accent"]` to recolour
+  the orb (crimson for Ultron). Not wired into the GUI on this branch.
+
+## Honest limits
+
+- Personas are **distinct roles, prompts and settings over one shared
+  local model** — not separately trained models. A small local model
+  plays a character less deeply and less consistently than lilbear on
+  Muse does; long conversations can drift back toward plain Jarvis.
+- The per-persona voice is a pitch/speed preset of the same free Piper
+  voice, not a different synthesized person, unless Solo installs
+  another Piper voice and names it in the persona's `piper_voice`.
+- The per-persona model choice switches the model for the whole running
+  Jarvis (the engine is shared), and only to models already installed.
+- Everything is free and local: no API keys, no paid services, nothing
+  leaves the machine that did not already leave it through Jarvis's
+  existing brain transports.
+
+## Tests
+
+`tests/test_personas.py` — registry, switching and persistence, the
+deterministic voice commands, file-defined personas, voice / Deep
+Thought / model application (with fakes), prompt assembly and the
+safety invariant, and the Lilbear delegation.
