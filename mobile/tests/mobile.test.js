@@ -163,23 +163,22 @@ test('game engine front door: describe, picture, checklist, get the game', () =>
 });
 
 
-test('OpenAI Live Wingman: server-side WebRTC, phone/desktop tools, explicit approvals', () => {
-  const realtime = read('../openai_voice.py');
+test('Paid OpenAI Live voice is removed; free Wingman phone control stays', () => {
   const server = read('../server.py');
-  for (const token of ['OpenAI Live Wingman', '/api/tablet/voice-session',
-    'waitForIceGathering', 'session.close', 'request_phone_screen_read',
-    'request_phone_point', 'request_phone_task', 'request_wingman_task',
-    'Approve this phone task?', 'Approve this computer task?', 'Mute Live', 'toggleOpenAILiveMute',
-    'Share this phone screen with OpenAI Live?', 'stopWingmanTask'])
-    assert.ok(html.includes(token), token);
-  assert.match(realtime, /def create_webrtc_session/);
-  assert.match(realtime, /https:\/\/api\.openai\.com\/v1\/realtime\/calls/);
-  assert.match(realtime, /"tools": \[desktop_tool, screen_tool, point_tool, phone_tool\]/);
+  // The paid speech-to-speech piece is gone: no module, no endpoint, no WebRTC UI.
+  assert.equal(fs.existsSync(path.join(root, '..', 'openai_voice.py')), false);
+  for (const token of ['OpenAI Live', 'startOpenAILiveVoice', 'RTCPeerConnection',
+    '/api/tablet/voice-session', 'request_wingman_task', 'Mute Live', 'toggleOpenAILiveMute'])
+    assert.ok(!html.includes(token), token);
+  assert.ok(!server.includes('openai_voice'), 'server must not import openai_voice');
+  assert.ok(!server.includes('voice-session'), 'server must not route voice-session');
+  assert.ok(!main.includes('onPermissionRequest'), 'WebRTC permission grant is gone');
+  // What stays: the paired, approval-gated Wingman bridge and its stop control.
   assert.match(server, /tablet_link\._session\(ip, token\)/);
   assert.match(server, /wingman_service\.start\(data\.get\("task", ""\), confirmed=True\)/);
-  assert.match(main, /onPermissionRequest/);
-  assert.match(main, /RESOURCE_AUDIO_CAPTURE/);
+  assert.ok(html.includes('stopWingmanTask'), 'stopWingmanTask');
   assert.match(main, /file:\/\/\/android_asset\/index\.html/);
+  // Phone-agent safety rails are untouched.
   assert.match(service, /node\.isPassword\(\)/);
   assert.match(service, /place order/);
   assert.match(service, /approvedRisky/);

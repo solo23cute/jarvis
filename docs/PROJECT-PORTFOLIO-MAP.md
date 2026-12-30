@@ -89,8 +89,8 @@ The authenticated account listing returned 29 repositories. They are accounted f
 
 ## Jarvis integration and remaining validation
 
-- Jarvis PR #31 now contains Craft Anything, OpenAI Live Wingman, the PC screen helper/approval flow, and three selectable brain profiles: Jarvis, Lilbear and Ultron.
+- Jarvis PR #31 now contains Craft Anything, the Wingman paired-control bridge, the PC screen helper/approval flow, and three selectable brain profiles: Jarvis, Lilbear and Ultron. (The paid OpenAI Live speech-to-speech piece was removed by owner decision \u2014 free local voice only.)
 - Ultron is a strategic role/persona using Jarvis's configured model transport and tool registry, not a separate trained model or provider account.
-- PC desktop vision uses Jarvis's local screenshot/vision path. The current phone Live Wingman screen-read feature shares accessibility text after consent, not continuous screenshots.
+- PC desktop vision uses Jarvis's local screenshot/vision path. The current phone screen-read feature shares accessibility text after consent, not continuous screenshots.
 - Validate that Re-engineer/Re-craft, PolyForge model tools, APK build, Send to Store, GitHub inspection, CI log diagnosis, and project repair operate end-to-end—not just that the menu or tool exists.
 - No repositories, signing credentials, releases, or user data are deleted/rotated/overwritten by this audit.

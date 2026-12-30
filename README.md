@@ -36,7 +36,7 @@ Jarvis was made by **thatladybears**, the Twitch streamer **ThatLadyBears**. If 
 Jarvis talks with you back and forth, writes code, builds games, makes pixel art and
 level layouts, keeps multiple projects, pushes them to GitHub, and can merge projects into one app.
 
-**Free and open source (MIT License) for its offline/local features.** No paid API, API key, subscription, or account is required for the built-in offline experience. Optional OpenAI Live Wingman requires your own OpenAI API key and is billed separately by OpenAI. On the phone, the built-in brain runs inside the app with no server at all. On the PC,
+**Free and open source (MIT License) for its offline/local features.** No paid API, API key, subscription, or account is required for the built-in offline experience. On the phone, the built-in brain runs inside the app with no server at all. On the PC,
 the brain is a free local model ([Ollama](https://ollama.com) or the built-in GGUF download), voice is offline
 (Vosk for listening, Piper or pyttsx3 for speaking), and GitHub uses the free `gh` CLI (optional).
 The default local setup's internet calls are to free keyless services (Open-Meteo weather, Wikipedia, Bing RSS news/search);
@@ -642,5 +642,5 @@ The Studio / RemakeCraft chain now runs end to end inside Jarvis — for both br
 The workflow is the standard one Solo's projects use (Temurin 17, Gradle 8.9, `gradle assembleDebug`), plus a step that publishes the APK as the repo's v1.0 release so the store entry has one steady download link. Same safety rules as everywhere else: the app is built exactly as described (checklist verified, nothing substituted), payments are never generated (a blueprint that mentions them stops and asks), and the repo push and the store send both ask Solo first.
 
 
-## Optional OpenAI Live Wingman
-Jarvis can optionally use OpenAI Realtime for natural speech-to-speech conversation and approval-gated desktop co-pilot tasks. Pair your phone with Jarvis on the PC, then configure `OPENAI_API_KEY` only in the PC/server environment. The PC negotiates the WebRTC session directly with OpenAI; the phone receives no OpenAI API key or bearer token. OpenAI usage is billed separately. Local/offline Jarvis voice and the local brain remain available without this option. See [Wingman and OpenAI voice setup](docs/WINGMAN-OPENAI-VOICE.md).
+## Wingman (paired phone ↔ PC control)
+Jarvis's Wingman bridge lets a paired phone ask the PC to start or stop the approval-gated desktop agent, and lets the phone's own Accessibility agent run approved on-device tasks. Voice stays on Jarvis's free local stack (Vosk / faster-whisper + Piper) — there is no paid speech-to-speech service and no API key anywhere in Jarvis.

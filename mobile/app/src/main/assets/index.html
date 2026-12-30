@@ -52,7 +52,6 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
  <section class="panel"><h2>// SESSION</h2><div class="big" id="clock2">--:--:--</div><div class="small" id="dateLine"></div>
   <h2 style="margin-top:14px">// DIRECTIVES</h2><div class="stack">
   <button class="primary" onclick="startCall()">📞 Call Jarvis</button>
-  <button onclick="startOpenAILiveVoice()">✨ OpenAI Live Wingman</button>
   <button onclick="talk()">🎙 Talk to Jarvis</button>
   <button onclick="show('levels')">Design a level</button>
   <button onclick="show('code')">Help me code</button>
@@ -73,20 +72,9 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <button onclick="interruptCall()">✋ Interrupt</button>
 <button onclick="endCall()" style="background:#7a1010">📴 End call</button></div>
 <div class="small">Continuous voice conversation, playful lilbear voice. Just talk — Jarvis listens, answers, then listens again. Interrupt any time.</div>
-<div class="small" id="liveVoiceState" style="margin-top:10px">OpenAI Live Wingman is optional. Pair your phone with the Jarvis PC first.</div>
 <div class="btns" style="margin-top:8px">
-<button class="primary" onclick="startOpenAILiveVoice()">✨ Start OpenAI Live</button>
-<button id="liveMuteBtn" onclick="toggleOpenAILiveMute()">Mute Live</button>
-<button onclick="interruptOpenAILiveVoice()">✋ Interrupt</button>
-<button onclick="endOpenAILiveVoice()">End Live</button>
 <button onclick="stopWingmanTask()">Stop Wingman</button></div>
-<div class="approval" id="wingmanApproval" style="display:none">
-<strong id="wingmanApprovalTitle">Wingman needs your approval</strong>
-<div class="task" id="wingmanApprovalTask"></div>
-<div class="small" id="wingmanApprovalHint">Review the exact request. Nothing happens until you approve it.</div>
-<div class="btns"><button class="primary" id="wingmanApproveBtn" onclick="approveWingmanTask()">Approve this task</button>
-<button onclick="rejectWingmanTask()">Cancel</button></div>
-</div></section>
+</section>
 
 <section class="panel" style="margin-top:8px"><h2>// QUICK COMMANDS</h2><div class="btns" id="quick"></div></section>
 
@@ -492,228 +480,13 @@ function endCall(){if(!call.on)return;call.on=false;clearInterval(call.timer);cl
  $('callPanel').style.display='none';setState('READY');
  say('Call ended. Talk soon, Solo!');}
 
-// ---------- OpenAI Realtime + approval-gated desktop Wingman ----------
-let liveWingman={pc:null,dc:null,stream:null,audio:null,on:false,pending:null,transcript:''};
-function liveState(message){const el=$('liveVoiceState');if(el)el.textContent=message;}
-function sendLiveToolOutput(callId,result){
- if(liveWingman.dc&&liveWingman.dc.readyState==='open'){
-  liveWingman.dc.send(JSON.stringify({type:'conversation.item.create',item:{
-   type:'function_call_output',call_id:callId,output:JSON.stringify(result)}}));
-  liveWingman.dc.send(JSON.stringify({type:'response.create'}));
- }
-}
-function onLiveEvent(raw){
- let e;try{e=JSON.parse(raw);}catch(_){return;}
- if(e.type==='input_audio_transcription.completed'&&e.transcript){log('You',e.transcript);}
- if(e.type==='response.output_audio_transcript.done'&&e.transcript){log('Jarvis Live',e.transcript);}
- if(e.type==='response.function_call_arguments.done'&&
-    ['request_wingman_task','request_phone_task','request_phone_screen_read','request_phone_point'].includes(e.name)){
-  let args={};try{args=JSON.parse(e.arguments||'{}');}catch(_){}
-  if(liveWingman.pending){sendLiveToolOutput(e.call_id,{ok:false,error:'Another request is already awaiting your approval.'});return;}
-  if(e.name==='request_phone_point'){
-   const label=String(args.label||'').trim();
-   if(!label||label.length>80){sendLiveToolOutput(e.call_id,{ok:false,error:'Give me one visible button or control label to highlight.'});return;}
-   liveWingman.pending={callId:e.call_id,kind:'point',label};
-   $('wingmanApprovalTitle').textContent='Allow Jarvis to point at this phone control?';
-   $('wingmanApproveBtn').textContent='Allow pointer';
-   $('wingmanApprovalTask').textContent='Highlight “'+label+'” on the current screen with a circle and arrow. Jarvis will not tap it.';
-   $('wingmanApprovalHint').textContent='This is a one-time visual pointer. It does not press the control or change the app.';
-  }else if(e.name==='request_phone_screen_read'){
-   liveWingman.pending={callId:e.call_id,kind:'screen'};
-   $('wingmanApprovalTitle').textContent='Share this phone screen with OpenAI Live?';
-   $('wingmanApproveBtn').textContent='Allow one screen read';
-   $('wingmanApprovalTask').textContent='Read the text on the current Android screen once and share it with the live assistant.';
-   $('wingmanApprovalHint').textContent='This is a one-time screen read. Jarvis blocks banking/payment screens. Nothing is shared unless you tap Allow.';
-  }else if(e.name==='request_phone_task'){
-   const task=String(args.task||'').trim();
-   const steps=Array.isArray(args.steps)?args.steps.map(x=>String(x||'').trim()):[];
-   const risky=/\b(buy|pay|purchase|checkout|send|delete|login|log\s*in|sign\s*in|password|subscribe|transfer|confirm\s+order|place\s+order|complete\s+order|confirm\s+purchase|buy\s+now|pay\s+now|order\s+now|remove|submit)\b/i;
-   if(!task||task.length>500||!steps.length||steps.length>12||
-      steps.some(x=>!x||x.length>80||risky.test(x))){
-    sendLiveToolOutput(e.call_id,{ok:false,error:'Phone task is empty, too long, or includes a restricted action. Propose a short safe navigation task with visible button labels only.'});return;
-   }
-   liveWingman.pending={callId:e.call_id,kind:'phone',task,steps,maxSteps:Math.min(12,Math.max(1,Number(args.max_steps)||steps.length))};
-   $('wingmanApprovalTitle').textContent='Approve this phone task?';
-   $('wingmanApproveBtn').textContent='Approve phone steps';
-   $('wingmanApprovalTask').textContent=task+'\n\nSteps:\n'+steps.map((x,i)=>(i+1)+'. '+x).join('\n');
-   $('wingmanApprovalHint').textContent='Jarvis will tap only these visible labels, in order. Risky actions remain blocked and the phone agent can be stopped at any time.';
-  }else{
-   const task=String(args.task||'').trim();
-   if(!task||task.length>1000){sendLiveToolOutput(e.call_id,{ok:false,error:'The proposed desktop task was empty or too long.'});return;}
-   liveWingman.pending={callId:e.call_id,kind:'desktop',task};
-   $('wingmanApprovalTitle').textContent='Approve this computer task?';
-   $('wingmanApproveBtn').textContent='Approve computer task';
-   $('wingmanApprovalTask').textContent=task;
-   $('wingmanApprovalHint').textContent='Review this exact task. Approving starts Wingman on your paired PC; risky steps still require a separate approval on that computer.';
-  }
-  $('wingmanApproval').style.display='block';
-  liveState('Review the proposed request. It will not run until you approve it.');
-  log('Wingman proposal',e.name==='request_phone_screen_read'?'One-time phone screen read':(liveWingman.pending.task||'Phone screen request'));
- }
- if(e.type==='session.closed'){finalizeOpenAILiveVoice();}
- if(e.type==='error'){liveState('OpenAI voice reported an error. End the session and try again.');}
-}
-function waitForIceGathering(peer,timeoutMs){
- return new Promise((resolve,reject)=>{
-  if(peer.iceGatheringState==='complete'){resolve();return;}
-  let done=false,timer=null;
-  const cleanup=()=>{
-   if(done)return;done=true;
-   peer.removeEventListener('icegatheringstatechange',check);
-   if(timer)clearTimeout(timer);
-  };
-  const check=()=>{
-   if(peer.iceGatheringState==='complete'){cleanup();resolve();}
-  };
-  timer=setTimeout(()=>{
-   cleanup();
-   reject(new Error('WebRTC network setup timed out while gathering ICE candidates.'));
-  },timeoutMs||10000);
-  peer.addEventListener('icegatheringstatechange',check);
- });
-}
-async function startOpenAILiveVoice(){
- if(liveWingman.on)return;
- $('callPanel').style.display='block';
- if(!store.pc||!store.pc.session||!($('pcIp').value.trim()||store.pc.ip)){
-  show('computer');liveState('Pair this phone with your Jarvis PC first, then start OpenAI Live.');return;
- }
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection){
-  liveState('This Android WebView does not expose WebRTC microphone support. Update Android System WebView and try again.');return;
- }
- liveState('Opening a secure Realtime session through your paired Jarvis PC…');
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  const peer=new RTCPeerConnection();
-  liveWingman.pc=peer;liveWingman.stream=stream;liveWingman.on=true;
-  const audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;
-  audio.style.display='none';document.body.appendChild(audio);liveWingman.audio=audio;
-  peer.ontrack=ev=>{audio.srcObject=ev.streams[0];audio.play().catch(()=>{});};
-  stream.getAudioTracks().forEach(track=>peer.addTrack(track,stream));
-  const dc=peer.createDataChannel('oai-events');liveWingman.dc=dc;
-  dc.onopen=()=>liveState('OpenAI Live connected. Talk naturally; interrupt any time. Computer tasks always require your approval.');
-  dc.onmessage=ev=>onLiveEvent(ev.data);
-  peer.onconnectionstatechange=()=>{
-   if(peer.connectionState==='failed'||peer.connectionState==='disconnected')
-    liveState('Live connection lost. Tap End Live and reconnect.');
-  };
-  const offer=await peer.createOffer();await peer.setLocalDescription(offer);
-  await waitForIceGathering(peer,10000);
-  const localSdp=peer.localDescription&&peer.localDescription.sdp;
-  pcCall('/api/tablet/voice-session',{sdp:localSdp},async result=>{
-   if(!result||!result.sdp){
-    endOpenAILiveVoice();
-    liveState((result&&result.error)||'Jarvis could not create the OpenAI voice session. Check the OpenAI key configuration on the PC.');
-    return;
-   }
-   try{
-    await peer.setRemoteDescription({type:'answer',sdp:result.sdp});
-    liveState('Connecting OpenAI Live audio…');
-   }catch(err){
-    endOpenAILiveVoice();
-    liveState('Could not complete the WebRTC connection. Try again.');
-   }
-  });
- }catch(err){
-  endOpenAILiveVoice();
-  liveState(err&&err.message?err.message:'Could not start OpenAI Live voice. Check microphone permission and network.');
- }
-}
-function approveWingmanTask(){
- const p=liveWingman.pending;if(!p)return;
- $('wingmanApproval').style.display='none';
- if(p.kind==='point'){
-  const result=nativeCall('annotateScreen',p.label);
-  const message=String(result||'Jarvis could not highlight that control.');
-  sendLiveToolOutput(p.callId,{ok:!message.toLowerCase().includes('permission needed')&&!message.toLowerCase().includes('cannot find'),result:message});
-  liveWingman.pending=null;
-  liveState(message);
-  return;
- }
- if(p.kind==='screen'){
-  liveState('Reading the current phone screen after your approval…');
-  const screen=nativeCall('askScreen');
-  const blocked=screen==='BLOCKED_APP';
-  const safeScreen=String(screen||'No screen text is available.')
-   .slice(0,12000)
-   .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[email redacted]')
-   .replace(/\b\d{3}[-. ]?\d{2}[-. ]?\d{4}\b/g,'[number redacted]')
-   .replace(/\b(?:otp|verification code|security code|passcode)\s*[:#-]?\s*\w+/gi,'[code redacted]')
-   .replace(/\bBearer\s+\S+/gi,'Bearer [redacted]');
-  sendLiveToolOutput(p.callId,blocked
-   ?{ok:false,blocked:true,message:'Jarvis does not read banking or payment screens.'}
-   :{ok:!!screen,screen_text:safeScreen});
-  liveWingman.pending=null;
-  liveState(blocked?'This app is blocked from screen reading.':'One-time screen text shared with OpenAI Live.');
-  return;
- }
- if(p.kind==='phone'){
-  liveState('Starting the approved phone steps…');
-  const result=nativeCall('runAgentTask',p.task,JSON.stringify(p.steps),p.maxSteps,false);
-  const message=String(result||'Phone agent returned no status.');
-  const started=message.startsWith('Working on:');
-  sendLiveToolOutput(p.callId,{ok:started,result:message});
-  liveWingman.pending=null;
-  liveState(message);
-  return;
- }
- liveState('Sending your approved task to Wingman on the PC…');
- pcCall('/api/tablet/wingman/start',{task:p.task,confirmed:true},result=>{
-  sendLiveToolOutput(p.callId,result||{ok:false,error:'No response from the computer.'});
-  liveWingman.pending=null;
-  liveState(result&&result.ok?'Wingman started. Your PC will ask separately before risky steps.':((result&&result.error)||'Wingman could not start.'));
- });
-}
-function rejectWingmanTask(){
- const p=liveWingman.pending;if(!p)return;
- $('wingmanApproval').style.display='none';liveWingman.pending=null;$('wingmanApproveBtn').textContent='Approve this task';
- sendLiveToolOutput(p.callId,{ok:false,cancelled:true,message:'The user declined this proposed request.'});
- liveState('Task cancelled. Nothing was started.');
-}
+// ---------- Wingman stop (phone agent + paired-PC desktop agent) ----------
 function stopWingmanTask(){
  const phone=nativeCall('stopAgent');
  pcCall('/api/tablet/wingman/stop',{},result=>{
-  liveState('Phone agent: '+String(phone||'stop requested')+'. Desktop Wingman: '+
+  log('Jarvis','Phone agent: '+String(phone||'stop requested')+'. Desktop Wingman: '+
    (result&&result.status==='stopping'?'stop requested':((result&&result.status)||'stop signal sent'))+'.');
  });
-}
-function toggleOpenAILiveMute(){
- const tracks=liveWingman.stream?liveWingman.stream.getAudioTracks():[];
- if(!tracks.length){liveState('Start OpenAI Live first.');return;}
- tracks[0].enabled=!tracks[0].enabled;
- $('liveMuteBtn').textContent=tracks[0].enabled?'Mute Live':'Unmute Live';
- liveState(tracks[0].enabled?'Microphone on.':'Microphone muted; the live assistant cannot hear you.');
-}
-function interruptOpenAILiveVoice(){
- if(liveWingman.dc&&liveWingman.dc.readyState==='open')
-  liveWingman.dc.send(JSON.stringify({type:'response.cancel'}));
- liveState('Interrupted. You can continue speaking.');
-}
-function finalizeOpenAILiveVoice(){
- liveWingman.on=false;liveWingman.closing=false;
- if(liveWingman.dc){try{liveWingman.dc.close();}catch(_){}}
- if(liveWingman.pc){try{liveWingman.pc.close();}catch(_){}}
- if(liveWingman.stream)liveWingman.stream.getTracks().forEach(t=>t.stop());
- if(liveWingman.audio){liveWingman.audio.pause();liveWingman.audio.srcObject=null;liveWingman.audio.remove();}
- liveWingman.pc=null;liveWingman.dc=null;liveWingman.stream=null;liveWingman.audio=null;
- $('wingmanApproval').style.display='none';
- $('liveMuteBtn').textContent='Mute Live';
- liveState('OpenAI Live disconnected. Your paired PC and local Jarvis voice remain available.');
-}
-function endOpenAILiveVoice(){
- if(liveWingman.closing)return;
- if(liveWingman.pending){
-  sendLiveToolOutput(liveWingman.pending.callId,{ok:false,cancelled:true,message:'Voice session ended before approval.'});
-  liveWingman.pending=null;
- }
- if(liveWingman.dc&&liveWingman.dc.readyState==='open'){
-  liveWingman.closing=true;liveState('Closing the Live session…');
-  try{liveWingman.dc.send(JSON.stringify({type:'session.close'}));}
-  catch(_){finalizeOpenAILiveVoice();return;}
-  setTimeout(finalizeOpenAILiveVoice,1800);
-  return;
- }
- finalizeOpenAILiveVoice();
 }
 
 window.jarvisHeard=function(text){setState('READY');
