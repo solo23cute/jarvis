@@ -28,6 +28,13 @@ android/arcade/src/main/res/values/colors.xml
 
 # Private signing material must never be committed.
 *.pfx
+
+# Google read-aloud credentials: these live in ~/.jarvis, never in the
+# repo. Ignored here too in case one is ever dropped in by mistake.
+google_client_secret.json
+google_token.json
+**/google_client_secret.json
+**/google_token.json
 *.p12
 *.keystore
 android/arcade-key.pem
