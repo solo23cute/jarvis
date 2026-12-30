@@ -244,6 +244,14 @@ def handle(text, opener=None):
     drive = drive_handle(text, opener=opener)
     if drive:
         return drive
+    try:  # UI style phrases ("use crimson style", "follow my persona", ...)
+        import ui_styles
+
+        styled = ui_styles.handle_command(text)
+        if styled:
+            return styled
+    except Exception:
+        pass
     if any(p in t for p in (" what time ", " tell me the time ", " current time ")):
         return "It is " + datetime.datetime.now().strftime("%I:%M %p").lstrip("0") + "."
     if any(p in t for p in (" what day ", " what date ", " todays date ", " today s date ")):

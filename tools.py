@@ -1263,6 +1263,16 @@ import quick_games  # noqa: E402
 for _module in (handy_tools, quick_games):
     TOOLS.update(_module.TOOLS)
 
+# UI styles: one registry of looks for the whole interface, with
+# persona-linked skins (see docs/UI-STYLES.md). Guarded: a styles
+# problem must never cost Jarvis his other tools.
+try:
+    import ui_styles  # noqa: E402
+
+    TOOLS.update(ui_styles.TOOLS)
+except Exception:
+    pass
+
 
 def tool_help():
     lines = []

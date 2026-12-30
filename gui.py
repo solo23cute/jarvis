@@ -180,6 +180,19 @@ def _theme_file():
 
 
 def load_saved_theme():
+    # The shared UI-styles registry (~/.jarvis/ui_style.json) wins when
+    # it has an opinion — it is the one state the GUI, the hologram page
+    # and the voice tools all agree on. Guarded: themes must never be
+    # able to break startup.
+    try:
+        import ui_styles
+
+        ui_styles.sync_from_persona_state()
+        shared = ui_styles.current_style()
+        if shared in THEMES:
+            return shared
+    except Exception:
+        pass
     try:
         with open(_theme_file()) as fh:
             name = fh.read().strip().lower()
@@ -200,6 +213,14 @@ def save_theme(name):
         return True
     except Exception:
         return False
+    finally:
+        # Keep the shared registry in step with the header button.
+        try:
+            import ui_styles
+
+            ui_styles.record_external_choice(name)
+        except Exception:
+            pass
 
 
 def set_active_theme(name):
@@ -214,6 +235,8 @@ def set_active_theme(name):
     PURPLE, BLUE = t["accent"], t["accent2"]
     ORB_STATE_STYLE = t["orb"]
     _ORB_BASE_CACHE.clear()
+    _refresh_design()
+    _refresh_hologram()
     return t
 
 
@@ -223,6 +246,78 @@ def _hex_rgb(value):
 
 
 ORB_STATE_STYLE = THEMES[DEFAULT_THEME]["orb"]
+
+# UI styles registry (ui_styles.py): the newer styles (Crimson, Gold,
+# Emerald, Mono) live there so the GUI, the hologram page and the voice
+# tools share one list. Merge them into the theme cycle; the three
+# original themes above keep their exact values. Guarded — if the
+# registry cannot load, the GUI keeps its original three themes.
+try:
+    import ui_styles as _ui_styles
+
+    for _sid in _ui_styles.STYLE_ORDER:
+        if _sid in THEMES:
+            continue
+        _s = _ui_styles.STYLES[_sid]
+        THEMES[_sid] = {
+            "label": _s["label"],
+            **_s["palette"],
+            "orb": {
+                mode: (
+                    _hex_rgb(e["core"]), _hex_rgb(e["mid"]), _hex_rgb(e["deep"]),
+                    tuple(int(v) for v in e["glow"].split(",")), e["level"],
+                )
+                for mode, e in _s["orb"].items()
+            },
+        }
+        THEME_ORDER.append(_sid)
+except Exception:
+    pass
+
+
+# UI design profile (ui_styles.py DESIGNS): the SHAPE of the interface —
+# orb ring style, animation speed, type families — as opposed to the
+# theme's colours. Refreshed by set_active_theme. The defaults are the
+# Classic Hologram profile itself, so the GUI is complete even if the
+# registry cannot load.
+DESIGN = {"id": "hologram", "label": "Classic Hologram",
+          "orb_ring": "segmented", "motion_speed": 1.0,
+          "font_gui": ("Segoe UI", "Consolas")}
+
+
+def _refresh_design():
+    """Pull the active design profile from the registry. Never raises."""
+    global DESIGN
+    try:
+        import ui_styles
+
+        DESIGN = {"id": ui_styles.current_design(),
+                  **ui_styles.current_design_profile()}
+    except Exception:
+        pass
+    return DESIGN
+
+
+# UI hologram (ui_styles.py HOLOGRAMS): what the orb itself is built
+# from — core type, ring system, waveform form, spin, pulse. Refreshed
+# with the design. The default is the Classic Orb, so the GUI is
+# complete even if the registry cannot load.
+HOLOGRAM = {"id": "classic", "label": "Classic Orb", "core": "solid",
+            "rings": "design", "particles": "none", "waveform": "bars",
+            "spin": 1.0, "pulse": 0.5}
+
+
+def _refresh_hologram():
+    """Pull the active hologram profile from the registry. Never raises."""
+    global HOLOGRAM
+    try:
+        import ui_styles
+
+        HOLOGRAM = {"id": ui_styles.current_hologram(),
+                    **ui_styles.current_hologram_profile()}
+    except Exception:
+        pass
+    return HOLOGRAM
 
 
 def orb_waveform_bars(count=72, phase=0.0, energy=0.3):
@@ -244,21 +339,35 @@ def orb_waveform_bars(count=72, phase=0.0, energy=0.3):
     return bars
 
 
-def orb_ring_segments(phase=0.0):
-    """Segmented HUD rings around the orb.
+def orb_ring_segments(phase=0.0, ring_style=None):
+    """HUD rings around the orb, shaped by the active design.
 
-    Returns [(radius_factor, [(start_deg, end_deg), ...], width_factor)]
-    with rings turning in opposite directions at different speeds, the
-    classic arc-reactor dial look.
+    Returns [(radius_factor, [(start_deg, end_deg), ...], width_factor)].
+    The Classic Hologram design (and the default) is the segmented
+    arc-reactor dial: rings turning in opposite directions at different
+    speeds. Other designs ask for other rings: "single" is one smooth
+    ring (Soft Orb), "double" is two thin full rings (Workbench);
+    "particles" (Galaxy) uses the segmented set plus a particle halo
+    that _draw_orb_motion adds.
     """
     import math
+    style = ring_style or DESIGN.get("orb_ring", "segmented")
+    d = math.degrees(phase)
+    if style == "single":
+        a = (d * 10) % 360
+        return [(1.44, [(a, a + 360)], 0.030)]
+    if style == "double":
+        a = (d * 14) % 360
+        b = (-d * 9) % 360
+        return [(1.36, [(a, a + 360)], 0.020),
+                (1.58, [(b, b + 360)], 0.013)]
+
     def segs(offset, spans):
         out = []
         for start, length in spans:
             a = (start + offset) % 360
             out.append((a, a + length))
         return out
-    d = math.degrees(phase)
     return [
         (1.36, segs(d * 22, [(0, 86), (104, 52), (176, 118), (316, 30)]), 0.042),
         (1.50, segs(-d * 14, [(10, 38), (66, 96), (186, 44), (252, 82)]), 0.024),
@@ -292,7 +401,7 @@ def render_orb_frame(width, height, phase=0.0, state="calm", theme=None):
     cx, cy = W / 2, (H - 64 * SS) / 2
     pulse = 0.5 + 0.5 * math.sin(phase * 6)
     R = min(W, H - 64 * SS) * 0.285
-    cache_key = (W, H, state, theme or _active_theme)
+    cache_key = (W, H, state, theme or _active_theme, HOLOGRAM.get("id", "classic"))
     cached = _ORB_BASE_CACHE.get(cache_key)
     if cached is not None:
         img = cached.copy()
@@ -337,18 +446,28 @@ def render_orb_frame(width, height, phase=0.0, state="calm", theme=None):
     img = Image.alpha_composite(img.convert("RGBA"), glow)
     d = ImageDraw.Draw(img, "RGBA")
 
-    # --- the orb itself: smooth radial gradient, light from upper-left
-    steps = 90
-    for i in range(steps, 0, -1):
-        t = i / steps  # 1 at rim -> 0 at centre
-        r = R * t
-        if t > 0.45:
-            col = _lerp(mid_c, edge_c, (t - 0.45) / 0.55)
-        else:
-            col = _lerp(core_c, mid_c, t / 0.45)
-        ox = -R * 0.16 * (1 - t)  # centre drifts toward the light
-        oy = -R * 0.20 * (1 - t)
-        d.ellipse([cx + ox - r, cy + oy - r, cx + ox + r, cy + oy + r], fill=col + (255,))
+    # --- the orb itself: smooth radial gradient, light from upper-left.
+    # Hologram variants: the Particle Sphere's ball is points (drawn
+    # per-frame over a dark disc), the Wireframe Globe has no fill at
+    # all, and the Waveform Ring's nucleus is a smaller orb.
+    _holo_core = HOLOGRAM.get("core", "solid")
+    if _holo_core == "particles":
+        d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=edge_c + (255,))
+    elif _holo_core == "wireframe":
+        pass
+    else:
+        _orb_R = R * 0.45 if _holo_core == "nucleus" else R
+        steps = 90
+        for i in range(steps, 0, -1):
+            t = i / steps  # 1 at rim -> 0 at centre
+            r = _orb_R * t
+            if t > 0.45:
+                col = _lerp(mid_c, edge_c, (t - 0.45) / 0.55)
+            else:
+                col = _lerp(core_c, mid_c, t / 0.45)
+            ox = -_orb_R * 0.16 * (1 - t)  # centre drifts toward the light
+            oy = -_orb_R * 0.20 * (1 - t)
+            d.ellipse([cx + ox - r, cy + oy - r, cx + ox + r, cy + oy + r], fill=col + (255,))
 
     _ORB_BASE_CACHE[cache_key] = img.copy()
     _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
@@ -359,9 +478,190 @@ def render_orb_frame(width, height, phase=0.0, state="calm", theme=None):
 _ORB_BASE_CACHE = {}
 
 
+def _ellipse_points(cx, cy, rx, ry, rot=0.0, n=90):
+    """Points around a tilted ellipse (gyroscope rings, globe lines)."""
+    import math
+    pts = []
+    cr, sr = math.cos(rot), math.sin(rot)
+    for i in range(n + 1):
+        a = math.pi * 2 * i / n
+        x, y = math.cos(a) * rx, math.sin(a) * ry
+        pts.append((cx + x * cr - y * sr, cy + x * sr + y * cr))
+    return pts
+
+
+def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
+    """The non-Classic holograms' moving parts (ui_styles.HOLOGRAMS).
+
+    The Classic Orb keeps _draw_orb_motion exactly as shipped; every
+    other hologram is drawn here from its registry parameters — core,
+    rings, particles, waveform form, spin. Original drawing code.
+    """
+    import math
+    hid = HOLOGRAM.get("id", "classic")
+    ts = phase * HOLOGRAM.get("spin", 1.0)
+
+    def core_dot(rf):
+        r = R * rf * (1 + 0.05 * energy * pulse)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(248, 254, 255, 255))
+
+    def wave_bars():
+        for a, h in orb_waveform_bars(72, ts, energy):
+            r1 = R * 1.06
+            r2 = r1 + h * R * 0.17
+            d.line([cx + math.cos(a) * r1, cy + math.sin(a) * r1,
+                    cx + math.cos(a) * r2, cy + math.sin(a) * r2],
+                   fill=ring_c + (int(90 + 150 * h),),
+                   width=max(2, int(4 * SS)))
+
+    def wave_ring(base_f):
+        pts = []
+        for i in range(91):
+            a = math.pi * 2 * i / 90
+            v = (0.55 * math.sin(3 * a + ts * 8.0)
+                 + 0.30 * math.sin(7 * a - ts * 13.0)
+                 + 0.20 * math.sin(13 * a + ts * 21.0))
+            rr = R * base_f * (1 + 0.13 * energy * v)
+            pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+        d.line(pts, fill=ring_c + (230,), width=max(2, int(3.5 * SS)),
+               joint="curve")
+
+    def single_ring(rf=1.42, alpha=150):
+        rr = R * rf
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr],
+                  outline=ring_c + (alpha,), width=max(2, int(2.5 * SS)))
+
+    def halo(count=46):
+        for i in range(count):
+            ang = ts * (0.5 + (i % 5) * 0.13) * (1 if i % 2 else -1) + i * 2.39996
+            rr = R * (1.18 + 0.55 * ((i * 37 % 23) / 23.0))
+            px, py = cx + math.cos(ang) * rr, cy + math.sin(ang) * rr
+            pr = max(1.2, SS * (1.1 + (i % 3) * 0.5))
+            d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                      fill=ring_c + (90 + (i * 29) % 140,))
+
+    if hid == "gyroscope":
+        core_dot(0.20)
+        wave_ring(1.16)
+        for k, tilt in enumerate((0.30, 0.52, 0.74)):
+            rot = ts * (0.45 + 0.21 * k) * (1 if k % 2 == 0 else -1) + k * 1.05
+            d.line(_ellipse_points(cx, cy, R * 1.30, R * 1.30 * tilt, rot),
+                   fill=ring_c + (215 - 45 * k,),
+                   width=max(2, int((4 - k) * SS)), joint="curve")
+    elif hid == "particle":
+        n = 240
+        ga = math.pi * (3 - math.sqrt(5))
+        for i in range(n):
+            y = 1 - (i / (n - 1)) * 2
+            rad = math.sqrt(max(0.0, 1 - y * y))
+            th = ga * i + ts * 0.9
+            x, z = math.cos(th) * rad, math.sin(th) * rad
+            front = (z + 1) / 2
+            pr = (1.1 + 1.9 * front) * SS
+            px, py = cx + x * R, cy + y * R
+            d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                      fill=ring_c + (int(50 + 180 * front),))
+        core_dot(0.07)
+        wave_bars()
+    elif hid == "galaxy":
+        for arm in range(3):
+            for j in range(80):
+                fr = j / 80
+                ang = arm * 2.094 + fr * 4.4 + ts * 0.7 * (1.15 - fr * 0.55)
+                rad = R * (0.07 + 0.96 * fr)
+                px = cx + math.cos(ang) * rad
+                py = cy + math.sin(ang) * rad * 0.92
+                pr = (0.7 + 1.9 * (1 - fr)) * SS
+                d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                          fill=ring_c + (int(200 - 110 * fr),))
+        core_dot(0.13)
+        wave_bars()
+        single_ring(1.42)
+        halo(30)
+    elif hid == "waveform":
+        core_dot(0.16)
+        for k, tilt in enumerate((0.35, 0.60)):
+            rot = ts * (0.8 - 0.3 * k) * (1 if k % 2 == 0 else -1) + k * 0.9
+            d.line(_ellipse_points(cx, cy, R * 0.42, R * 0.42 * tilt, rot),
+                   fill=ring_c + (140,), width=max(2, int(1.6 * SS)),
+                   joint="curve")
+            ea = ts * (1.6 - 0.5 * k) + k * 2.4
+            ex, ey = math.cos(ea) * R * 0.42, math.sin(ea) * R * 0.42 * tilt
+            px = cx + ex * math.cos(rot) - ey * math.sin(rot)
+            py = cy + ex * math.sin(rot) + ey * math.cos(rot)
+            pr = 2.6 * SS
+            d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                      fill=(235, 252, 255, 255))
+        wave_ring(0.80)
+        single_ring(1.42)
+    elif hid == "glyph":
+        for k in range(7):
+            rr = R * (0.34 + 0.09 * k)
+            start = math.degrees(ts) * (26 + 7 * k) * (1 if k % 2 else -1) + k * 57
+            d.arc([cx - rr, cy - rr, cx + rr, cy + rr], start,
+                  start + 105 + 18 * k, fill=(225, 250, 255, 78),
+                  width=max(2, int(3.2 * SS)))
+        core_dot(0.20)
+        wave_bars()
+        for i in range(24):
+            a0 = math.radians(i * 15) + ts * 0.22
+            rr = R * 1.20
+            d.arc([cx - rr, cy - rr, cx + rr, cy + rr], math.degrees(a0),
+                  math.degrees(a0) + 9.5,
+                  fill=ring_c + (235 if i % 2 == 0 else 120,),
+                  width=max(3, int(R * 0.062)))
+        halo()
+        try:
+            from PIL import ImageFont as _IF
+            try:
+                _f = _IF.truetype("DejaVuSans-Bold.ttf", int(15 * SS))
+            except Exception:
+                _f = _IF.load_default()
+            glyphs = "◆✦▲●■✚"
+            scramble = int(phase * (9 if state == "thinking" else 1.5))
+            for i in range(28):
+                a = ts * 0.25 + i * math.pi * 2 / 28
+                px = cx + math.cos(a) * R * 1.52
+                py = cy + math.sin(a) * R * 1.52
+                d.text((px, py), glyphs[(i + scramble) % len(glyphs)],
+                       font=_f, fill=ring_c + (235 if i % 2 == 0 else 150,),
+                       anchor="mm")
+        except Exception:
+            pass
+    elif hid == "globe":
+        d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=ring_c + (220,),
+                  width=max(2, int(2 * SS)))
+        for lat in (-60, -30, 0, 30, 60):
+            phi = math.radians(lat)
+            lry = math.cos(phi) * R
+            d.line(_ellipse_points(cx, cy - math.sin(phi) * R, lry, lry * 0.30),
+                   fill=ring_c + (130,), width=max(2, int(1.6 * SS)),
+                   joint="curve")
+        for k in range(6):
+            lam = ts * 0.5 + k * math.pi / 6
+            rx = abs(math.cos(lam)) * R
+            if rx < R * 0.04:
+                continue
+            d.line(_ellipse_points(cx, cy, rx, R),
+                   fill=ring_c + (int(60 + 120 * abs(math.cos(lam))),),
+                   width=max(2, int(1.6 * SS)), joint="curve")
+        for n_i in range(3):
+            na = ts * (0.6 + n_i * 0.17) + n_i * 2.1
+            px, py = cx + math.cos(na) * R * 1.3, cy + math.sin(na) * R * 1.3
+            pr = 3 * SS
+            d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                      fill=ring_c + (230,))
+        single_ring(1.46)
+        halo(24)
+
+
 def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
     """The moving parts: swirl arcs, core pulse, waveform, rings, ticks."""
     import math
+    if HOLOGRAM.get("id", "classic") != "classic":
+        _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state,
+                              ring_c, energy, pulse)
+        return
     # swirling energy arcs inside the orb
     for k in range(7):
         rr = R * (0.34 + 0.09 * k)
@@ -416,6 +716,16 @@ def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
                 px, py = cx + math.cos(a) * rr, cy + math.sin(a) * rr
                 cap = wdt / 2
                 d.ellipse([px - cap, py - cap, px + cap, py + cap], fill=ring_c + (235,))
+    # Galaxy design: a halo of orbiting particles around the rings
+    # (aceFelix's ambient particle layer idea, in the orb's own colour).
+    if DESIGN.get("orb_ring") == "particles":
+        for i in range(46):
+            ang = phase * (0.5 + (i % 5) * 0.13) * (1 if i % 2 else -1) + i * 2.39996
+            rr = R * (1.18 + 0.55 * ((i * 37 % 23) / 23.0))
+            px, py = cx + math.cos(ang) * rr, cy + math.sin(ang) * rr
+            pr = max(1.2, SS * (1.1 + (i % 3) * 0.5))
+            alpha = 90 + (i * 29) % 140
+            d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=ring_c + (alpha,))
     # tick dial + orbiting nodes
     tick_r = R * 1.58
     for i in range(72):
@@ -595,7 +905,8 @@ class JarvisWindow:
                          bg=bg or self._t("panel"), fg=fg or self._t("text"),
                          activebackground=self._t("active"),
                          activeforeground=self._t("text"), relief="flat", padx=10, pady=5, cursor="hand2",
-                         font=("Consolas", 10, "bold"), highlightthickness=1,
+                         font=(DESIGN.get("font_gui", ("Segoe UI", "Consolas"))[1], 10, "bold"),
+                         highlightthickness=1,
                          highlightbackground=self._t("line"), highlightcolor=self._t("accent2"), bd=0)
 
 
@@ -639,6 +950,16 @@ class JarvisWindow:
             self.chat.tag_config("body", foreground=new["text"])
         except Exception:
             pass
+        try:
+            # The design's type families follow the theme live on the two
+            # surfaces that carry the look: the header title and the chat.
+            fam = DESIGN.get("font_gui", ("Segoe UI", "Consolas"))
+            self.title_label.configure(font=(fam[0], 26, "bold"))
+            self.chat.tag_config("me", font=(fam[1], 11, "bold"))
+            self.chat.tag_config("jarvis", font=(fam[1], 11, "bold"))
+            self.chat.tag_config("body", font=(fam[1], 11))
+        except Exception:
+            pass
         self.theme_btn.configure(text="Theme: " + new["label"])
         self.status_var.set("Theme: " + new["label"])
         self._append("Jarvis", "Theme changed to " + new["label"] + ".")
@@ -655,7 +976,8 @@ class JarvisWindow:
         tk = self.tk
         kw = {"textvariable": var} if var is not None else {"text": text}
         lbl = tk.Label(parent, bg=self._t("panel"), fg=fg or self._t("text"), anchor="w", justify="left",
-                       font=("Consolas", size, "bold" if bold else "normal"), **kw)
+                       font=(DESIGN.get("font_gui", ("Segoe UI", "Consolas"))[1], size,
+                             "bold" if bold else "normal"), **kw)
         lbl.pack(fill="x", padx=10, pady=pady)
         return lbl
 
@@ -664,8 +986,11 @@ class JarvisWindow:
         # ---- top HUD bar
         header = tk.Frame(self.root, bg=BG, highlightthickness=1, highlightbackground=LINE)
         header.pack(fill="x", padx=10, pady=(10, 6))
-        tk.Label(header, text="J . A . R . V . I . S", bg=BG, fg=self._t("bright"),
-                 font=("Segoe UI", 26, "bold")).pack(side="left", padx=(14, 6), pady=6)
+        self.title_label = tk.Label(header, text="J . A . R . V . I . S", bg=BG,
+                                     fg=self._t("bright"),
+                                     font=(DESIGN.get("font_gui", ("Segoe UI", "Consolas"))[0],
+                                           26, "bold"))
+        self.title_label.pack(side="left", padx=(14, 6), pady=6)
         tk.Label(header, text="●", bg=BG, fg=self._t("ok"), font=("Segoe UI", 14)).pack(side="left")
         tk.Label(header, textvariable=self.status_var, bg=BG, fg=MUTE,
                  font=("Consolas", 12, "bold")).pack(side="left", padx=6)
@@ -2018,7 +2343,10 @@ class JarvisWindow:
         (READY / LISTENING / SPEAKING / THINKING) stays easy to read.
         """
         speeds = {"thinking": 0.16, "speaking": 0.11, "listening": 0.09}
-        self.phase += speeds.get(self.state, 0.045)
+        # The design's animation intensity scales every speed (JARVIS-2.0's
+        # animation-intensity slider idea): calm designs breathe, energetic
+        # ones spin.
+        self.phase += speeds.get(self.state, 0.045) * DESIGN.get("motion_speed", 1.0)
         self._tick += 1
         if self._tick % 20 == 1:  # about once a second
             import datetime
