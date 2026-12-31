@@ -42,7 +42,8 @@ jobs:
           --hidden-import PIL --hidden-import desktop_agent --hidden-import jarvis_vision
           --hidden-import free_brain --hidden-import offline_brain --hidden-import gui
           --hidden-import discord_bot --collect-all discord --hidden-import aiohttp
-          --hidden-import tkinter launcher.py
+          --collect-all webview --collect-all pythonnet --collect-all clr_loader
+          --hidden-import app_window --hidden-import tkinter launcher.py
 
       - name: Check release signing configuration
         id: signing
