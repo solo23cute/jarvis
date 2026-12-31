@@ -1,9 +1,13 @@
 """Jarvis GitHub connect (desktop PC + shared rules for mobile).
 
-Solo connects ONCE, Jarvis remembers. Two ways in, both entered by Solo
-inside the app -- never hardcoded, never in the repo:
-  1. GitHub device flow (needs a GitHub OAuth App client id Solo pastes once)
-  2. A personal access token Solo pastes into a masked box
+One tap, Solo connects ONCE, Jarvis remembers. The only way in is the
+GitHub device flow: tap Connect GitHub, type the short code GitHub shows,
+approve. Solo never pastes a token and never pastes a client id -- the
+OAuth App client id is public (not a secret), so it ships inside Jarvis
+as config.GITHUB_CLIENT_ID (mobile: GH_CLIENT_ID in the app page). It is
+empty until the free OAuth App is registered once; see
+docs/GITHUB-CONNECT.md. Until then Connect GitHub shows a friendly
+"not set up yet" message.
 
 Token storage: Windows DPAPI (tied to Solo's Windows login) when available,
 otherwise a 0600 file in ~/.jarvis/. The token is never logged or shown;
@@ -25,8 +29,24 @@ import urllib.request
 API = "https://api.github.com"
 DEVICE_CODE_URL = "https://github.com/login/device/code"
 DEVICE_TOKEN_URL = "https://github.com/login/oauth/access_token"
-TOKEN_PAGE = "https://github.com/settings/tokens?type=beta"
 RISKY_ACTIONS = ("merge", "delete")
+
+NOT_SET_UP = ("GitHub sign-in is not set up yet. Jarvis needs its free "
+              "GitHub app registered one time first (docs/GITHUB-CONNECT.md). "
+              "No token needed, and you never paste anything.")
+
+
+def bundled_client_id():
+    """The public OAuth App client id shipped in config.py ('' until set up)."""
+    try:
+        import config
+        return (config.GITHUB_CLIENT_ID or "").strip()
+    except Exception:
+        return ""
+
+
+def signin_ready():
+    return bool(bundled_client_id())
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _BRANCH_RE = re.compile(r"^[A-Za-z0-9_./-]+$")
 
@@ -205,7 +225,8 @@ class GitHubClient:
 
     def connect_and_remember(self, client_id=""):
         login = self.whoami()
-        save_connection(self._token, login, client_id=client_id)
+        save_connection(self._token, login,
+                        client_id=client_id or bundled_client_id())
         return {"connected": True, "login": login, "remembered": True}
 
     # ---- repos / files ----
@@ -312,13 +333,13 @@ class GitHubClient:
         return {"deleted": path, "branch": branch}
 
 
-# ---- device flow (OAuth App client id Solo provides once) ----
-def device_flow_start(client_id, opener=None):
-    if not (client_id or "").strip():
-        raise GitHubError("Paste your GitHub OAuth App client id first, "
-                          "or use a token instead.")
+# ---- device flow: one tap, the bundled public client id does the rest ----
+def device_flow_start(client_id="", opener=None):
+    client_id = (client_id or "").strip() or bundled_client_id()
+    if not client_id:
+        raise GitHubError(NOT_SET_UP)
     client = GitHubClient("device-flow", opener=opener)
-    out = client._request("POST", "", {"client_id": client_id.strip(),
+    out = client._request("POST", "", {"client_id": client_id,
                                        "scope": "repo workflow"},
                           absolute_url=DEVICE_CODE_URL, form=True)
     if "device_code" not in out:
@@ -332,10 +353,15 @@ def device_flow_start(client_id, opener=None):
 
 
 def device_flow_poll(client_id, device_code, opener=None):
-    """Returns token string, '' while waiting, raises on denial/expiry."""
+    """Returns token string, '' while waiting, raises on denial/expiry.
+
+    Pass client_id="" (or None) to use the bundled public client id."""
+    client_id = (client_id or "").strip() or bundled_client_id()
+    if not client_id:
+        raise GitHubError(NOT_SET_UP)
     client = GitHubClient("device-flow", opener=opener)
     out = client._request("POST", "", {
-        "client_id": client_id.strip(), "device_code": device_code,
+        "client_id": client_id, "device_code": device_code,
         "grant_type": "urn:ietf:params:oauth:grant-type:device_code"},
         absolute_url=DEVICE_TOKEN_URL, form=True)
     if out.get("access_token"):
@@ -350,10 +376,8 @@ def device_flow_poll(client_id, device_code, opener=None):
 SETUP_STEPS = (
     "Connect GitHub once, Solo:\n"
     "1. Tap Connect GitHub in Jarvis.\n"
-    "2. Easiest: tap 'Get a token', sign in to GitHub, make a token that can "
-    "read/write your repos, copy it, paste it in Jarvis, tap Connect.\n"
-    "   Or device sign-in: paste your OAuth App client id, tap Start, type "
-    "the code GitHub shows, approve.\n"
+    "2. GitHub shows a short code. Type it on the GitHub page that opens, "
+    "and approve. That is all -- no token, no pasting.\n"
     "3. Jarvis remembers you on this device. You only do this one time.\n"
     "4. Tap My repos, pick one, browse files, make a branch, edit, commit, "
     "open a PR. Jarvis asks before merge or delete, always."

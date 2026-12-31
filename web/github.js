@@ -1,13 +1,17 @@
 /* Jarvis GitHub from the phone itself: no PC link needed.
    - Reading public repos, users and files uses the free public GitHub REST API with no key.
-   - Pushing files, creating repos and publishing need a GitHub sign-in (device flow: a short code
-     at github.com/login/device), or an optional personal token. The sign-in token is saved on
-     this phone only and is never sent to a PC. Device flow needs a free GitHub OAuth App Client ID
-     (public, not a secret) with Device Flow turned on; save it once in Settings > GitHub. */
+   - Pushing files, creating repos and publishing need a GitHub sign-in (device flow: one tap,
+     then a short code at github.com/login/device). No personal token, no pasting. The sign-in
+     token is saved on this phone only and is never sent to a PC. Device flow uses the free
+     GitHub OAuth App Client ID bundled below (public, not a secret); it is empty until the
+     OAuth App is registered once -- see docs/GITHUB-CONNECT.md. */
 (function () {
   "use strict";
 
   var API = "https://api.github.com";
+  /* Bundled public OAuth App client id (not a secret). Empty = not set up yet. */
+  var GH_CLIENT_ID = "";
+  var NOT_SET_UP = "GitHub sign-in is not set up yet. Jarvis needs its free GitHub app registered one time first. No token needed, and you never paste anything.";
   var NO_TOKEN = "To %WHAT% without a PC, sign in with GitHub in Settings > GitHub (tap Sign in with GitHub and enter the short code at github.com/login/device). Reading public repos needs no sign-in.";
 
   function store(key) {
@@ -16,10 +20,7 @@
   }
   function getToken() { return store("jarvisGhToken").trim(); }
   function getUser() { return store("jarvisGhUser").trim(); }
-  function getClientId() { return (store("jarvisGhClientId") || "").trim(); }
-  function setClientId(id) {
-    try { if (typeof localStorage !== "undefined") localStorage.setItem("jarvisGhClientId", String(id || "").trim()); } catch (e) {}
-  }
+  function getClientId() { return GH_CLIENT_ID; }
   function needToken(what) {
     if (getToken()) return "";
     return NO_TOKEN.replace("%WHAT%", what);
@@ -78,8 +79,8 @@
     if (r.status < 200 || r.status >= 300 || (r.data && r.data.ok === false)) {
       var msg = (r.data && r.data.message) ? r.data.message : (what + " (code " + r.status + ")");
       if (r.status === 401) msg = "GitHub did not accept your sign-in. Tap Sign in with GitHub in Settings > GitHub again.";
-      else if (r.status === 403 && /rate limit/i.test(msg)) msg = "The free GitHub limit for this hour is used up. Add a free token in Settings > GitHub, or try again later.";
-      else if (r.status === 404) msg = "Not found on GitHub. Check the owner/repo name. If the repo is private, add a free token in Settings > GitHub.";
+      else if (r.status === 403 && /rate limit/i.test(msg)) msg = "The free GitHub limit for this hour is used up. Sign in with GitHub in Settings, or try again later.";
+      else if (r.status === 404) msg = "Not found on GitHub. Check the owner/repo name. If the repo is private, sign in with GitHub in Settings.";
       else if (r.status === 422 && /sha/i.test(msg)) msg = "The file changed on GitHub. Open the file again, then push.";
       throw new Error(msg);
     }
@@ -224,7 +225,7 @@
   /** Start sign-in: get a short code to type at github.com/login/device. Returns {deviceCode, userCode, verificationUri, interval, expiresIn}. */
   function signInStart(clientId, scope) {
     var id = String(clientId || getClientId() || "").trim();
-    if (!id) return Promise.reject(new Error("GitHub sign-in needs a free OAuth App Client ID. Do the one-time setup in Settings > GitHub and paste the Client ID there."));
+    if (!id) return Promise.reject(new Error(NOT_SET_UP));
     return formPost("https://github.com/login/device/code", { client_id: id, scope: scope || "repo" }).then(function (r) {
       if (!r || r.status === 0) throw new Error("Could not reach GitHub. Check your internet connection.");
       var d = r.data || {};
@@ -259,7 +260,7 @@
   }
 
   var api = { publish: publish, listRepos: listRepos, listFiles: listFiles, getFile: getFile, putFileTo: putFileTo, createRepo: createRepo,
-              signInStart: signInStart, signInPoll: signInPoll, whoami: whoami, getClientId: getClientId, setClientId: setClientId };
+              signInStart: signInStart, signInPoll: signInPoll, whoami: whoami, getClientId: getClientId };
   if (typeof window !== "undefined") window.JarvisGithub = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

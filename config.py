@@ -140,6 +140,12 @@ BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # Py
 WEB_PORT = int(os.environ.get("JARVIS_PORT", "8765"))
 TOKEN_FILE = Path(os.environ.get("JARVIS_TOKEN_FILE", DATA_ROOT / ".jarvis_token")).expanduser()
 
+# GitHub one-tap connect (github_connect.py): the OAuth App client id is PUBLIC
+# (it is not a secret), so it ships inside Jarvis and Solo never pastes anything.
+# Empty until the free GitHub OAuth App is registered once -- see
+# docs/GITHUB-CONNECT.md. JARVIS_GH_CLIENT_ID can override it.
+GITHUB_CLIENT_ID = os.environ.get("JARVIS_GH_CLIENT_ID", "")
+
 # Personal assistant data: memory, reminders, to-do and shopping lists, calendar, meals, drafts.
 ASSISTANT_DIR = Path(os.environ.get("JARVIS_ASSISTANT_DIR", DATA_ROOT / "jarvis_assistant")).expanduser()
 # Your city for weather, time and briefings, for example "London, UK". Empty = detect from the internet connection.

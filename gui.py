@@ -1941,31 +1941,13 @@ class JarvisWindow:
         def client():
             return gh.GitHubClient.from_saved()
 
-        # connect row
+        # connect row: ONE tap. Device flow with the public client id bundled
+        # in config.py -- Solo never pastes a token or a client id.
         crow = tk.Frame(win, bg=BG); crow.pack(fill="x", padx=14, pady=4)
-        token_entry = tk.Entry(crow, show="•", bg=PANEL, fg=TEXT,
-                               insertbackground=TEXT, relief="flat", font=("Consolas", 11))
-        token_entry.pack(side="left", fill="x", expand=True, ipady=6)
-        tk.Label(crow, text=" token (masked) ", bg=BG, fg=MUTE).pack(side="left")
 
-        def connect_token():
-            tok = token_entry.get().strip()
-            if not tok:
-                refresh_status("Paste your GitHub token first, Solo.")
-                return
-            def done(out, err):
-                token_entry.delete(0, "end")
-                refresh_status(err or ("Connected as " + out["login"] +
-                                       ". Jarvis remembers you. Tap My repos."))
-                if not err:
-                    load_repos()
-            run_bg(lambda: gh.GitHubClient(tok).connect_and_remember(), done)
-
-        def device_signin():
-            cid = simpledialog.askstring(
-                "GitHub device sign-in",
-                "Paste your GitHub OAuth App client id (one time):", parent=win)
-            if not cid:
+        def connect_github():
+            if not gh.signin_ready():
+                refresh_status(gh.NOT_SET_UP)
                 return
             def started(out, err):
                 if err:
@@ -1978,22 +1960,21 @@ class JarvisWindow:
                     for _ in range(120):
                         _t.sleep(out["interval"])
                         try:
-                            tok = gh.device_flow_poll(cid, out["device_code"])
+                            tok = gh.device_flow_poll("", out["device_code"])
                         except Exception as exc:
                             self.root.after(0, lambda e=exc: refresh_status(str(e)))
                             return
                         if tok:
-                            res = gh.GitHubClient(tok).connect_and_remember(client_id=cid)
+                            res = gh.GitHubClient(tok).connect_and_remember()
                             self.root.after(0, lambda: (refresh_status(
                                 "Connected as " + res["login"] + ". Remembered."), load_repos()))
                             return
-                    self.root.after(0, lambda: refresh_status("Device sign-in timed out. Try again."))
+                    self.root.after(0, lambda: refresh_status(
+                        "Sign-in timed out. Tap Connect GitHub to try again."))
                 threading.Thread(target=poll, daemon=True).start()
-            run_bg(lambda: gh.device_flow_start(cid), started)
+            run_bg(lambda: gh.device_flow_start(), started)
 
-        self._button(crow, "Connect GitHub", connect_token).pack(side="left", padx=3)
-        self._button(crow, "Get a token", lambda: webbrowser.open(gh.TOKEN_PAGE)).pack(side="left", padx=3)
-        self._button(crow, "Device sign-in", device_signin).pack(side="left", padx=3)
+        self._button(crow, "🐙 Connect GitHub", connect_github).pack(side="left", padx=3)
         self._button(crow, "Forget GitHub", lambda: (
             gh.forget_connection(), refresh_status("Forgot GitHub on this PC."))).pack(side="left", padx=3)
 
