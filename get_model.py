@@ -1,38 +1,29 @@
-"""Download Jarvis's chat model (free, about 4.7 GB, runs on your computer). Run once:
+"""Install a GGUF model into Jarvis's own data folder.
 
-    python get_model.py
-
-Needs: pip install huggingface_hub (already in requirements.txt). No account required.
-The model is saved to ~/jarvis_models, where Jarvis looks for it by default.
+Set JARVIS_MODEL_REPO and JARVIS_MODEL_FILE, or enter the Hugging Face
+repository and filename when prompted. Jarvis renames the installed copy to
+a neutral local filename and loads it through its embedded runtime.
 """
-import shutil
-from pathlib import Path
-
-from config import LLAMA_MODEL_PATH, MODEL_NEEDS_BYTES
-
-REPO = "bartowski/Qwen2.5-Coder-7B-Instruct-GGUF"
-FILENAME = "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"
+import os
 
 
 def main():
-    from huggingface_hub import hf_hub_download
-    target_dir = Path(LLAMA_MODEL_PATH).parent
-    try:
-        target_dir.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        print(f"Cannot make the model folder {target_dir} ({exc}). Set JARVIS_DATA_DIR to a folder you can write to.")
+    from model_profiles import install_local_model
+    repo_id = os.environ.get("JARVIS_MODEL_REPO", "").strip()
+    filename = os.environ.get("JARVIS_MODEL_FILE", "").strip()
+    if not repo_id:
+        repo_id = input("Hugging Face model repository (owner/name): ").strip()
+    if not filename:
+        filename = input("GGUF filename from that repository: ").strip()
+    if not repo_id or not filename:
+        print("No model was selected. Jarvis can still start with its fallback brain.")
         return
-    if LLAMA_MODEL_PATH.exists():
-        print(f"Already have {LLAMA_MODEL_PATH}")
+    answer = input("Download this model into Jarvis now? (yes/no): ").strip().lower()
+    if answer not in ("y", "yes"):
+        print("No download was started.")
         return
-    if shutil.disk_usage(str(target_dir)).free < MODEL_NEEDS_BYTES:
-        print(f"Not enough free space in {target_dir} (needs about 6 GB).")
-        print("Set JARVIS_DATA_DIR to a folder on a drive with space, then run this again.")
-        return
-    print(f"Downloading {FILENAME} into {target_dir} (about 4.7 GB, this can take a while)...")
-    path = hf_hub_download(repo_id=REPO, filename=FILENAME, local_dir=str(target_dir))
-    print(f"Done: {path}")
-    print("Next: pip install llama-cpp-python, then python main.py --check")
+    result = install_local_model(repo_id=repo_id, filename=filename, approved=True)
+    print(result)
 
 
 if __name__ == "__main__":

@@ -4,8 +4,8 @@ import shutil
 import sys
 from pathlib import Path
 
-# The chat model is about 4.7 GB and needs a little room to unpack.
-MODEL_NEEDS_BYTES = 6 * 1024 ** 3
+# A quantized local chat model is a few GB and needs additional room for download.
+MODEL_NEEDS_BYTES = 4 * 1024 ** 3
 
 
 def _writable(path):
@@ -91,14 +91,12 @@ DATA_DIR = DATA_ROOT
 # Where all your projects live (each project is a folder with a project.json).
 WORKSPACE = Path(os.environ.get("JARVIS_WORKSPACE", DATA_ROOT / "jarvis_projects")).expanduser().resolve()
 
-# Local LLM via Ollama (free, runs on your computer). Install: https://ollama.com
-# then run:  ollama pull qwen2.5-coder:7b
+# Jarvis runs its model directly through its embedded llama.cpp runtime.
+# A legacy Ollama backend remains optional only when explicitly selected.
 OLLAMA_URL = os.environ.get("JARVIS_OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("JARVIS_MODEL", "qwen2.5-coder:7b")
-# Chat brain: "auto" tries Ollama, then falls back to the built-in model file (no Ollama needed).
-# Set "llamacpp" to skip Ollama entirely, or "ollama" to use Ollama only.
-LLM_BACKEND = os.environ.get("JARVIS_LLM", "auto")
-LLAMA_MODEL_PATH = Path(os.environ.get("JARVIS_GGUF", DATA_ROOT / "jarvis_models" / "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf")).expanduser()
+LLM_BACKEND = os.environ.get("JARVIS_LLM", "llamacpp")
+LLAMA_MODEL_PATH = Path(os.environ.get("JARVIS_GGUF", DATA_ROOT / "jarvis_models" / "jarvis-creative-4b-q4_k_m.gguf")).expanduser()
 LLAMA_CTX = int(os.environ.get("JARVIS_CTX", "4096"))
 
 # Wake word. Jarvis listens for this word before it starts a conversation.

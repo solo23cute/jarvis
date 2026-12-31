@@ -1,4 +1,4 @@
-"""The brain: talks to a free, local LLM through Ollama and parses tool requests."""
+"""The brain: runs a local GGUF model inside Jarvis and parses tool requests."""
 import json
 import re
 import urllib.error
@@ -215,23 +215,24 @@ def _chat_online(messages):
 
 
 def chat(messages):
-    """Get a reply from the chat brain, in order: Ollama, the local model file, then the
-    free keyless online brain.
+    """Use Jarvis's embedded local model first; a legacy server is opt-in only.
 
-    The online fallback needs no key, no account and no disk space, so Jarvis still
-    answers when Ollama is not running and the local model is missing or the disk is full.
+    With the normal 'llamacpp' setting, inference runs inside this process and
+    never attempts to contact a separate model server. The free online and small
+    offline brains remain fallbacks when no local model is installed.
     """
     problems = []
-    if LLM_BACKEND != "llamacpp":
+    if LLM_BACKEND == "ollama":
         try:
             return _chat_ollama(messages)
         except Exception as exc:
             problems.append(str(exc))
-    if LLM_BACKEND != "ollama" and LLAMA_MODEL_PATH.exists():
-        try:
-            return _chat_llamacpp(messages)
-        except Exception as exc:
-            problems.append(str(exc))
+    else:
+        if LLAMA_MODEL_PATH.exists():
+            try:
+                return _chat_llamacpp(messages)
+            except Exception as exc:
+                problems.append(str(exc))
     try:
         return _chat_online(messages)
     except BrainOffline as exc:
