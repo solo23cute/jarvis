@@ -2,6 +2,7 @@
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 BACKGROUND_COLOR = "#0B0B0E"
 
@@ -16,10 +17,14 @@ def _icon_path():
 
 
 def _is_local_uri(uri):
-    text = str(uri or "").lower()
-    return (text.startswith("http://127.0.0.1") or text.startswith("https://127.0.0.1")
-            or text.startswith("http://localhost") or text.startswith("https://localhost")
-            or text.startswith("file://"))
+    try:
+        parsed = urlparse(str(uri or ""))
+    except ValueError:
+        return False
+    if parsed.scheme == "file":
+        return True
+    return (parsed.scheme in ("http", "https")
+            and parsed.hostname in ("127.0.0.1", "localhost", "::1"))
 
 
 def _grant_local_media_permissions(window):

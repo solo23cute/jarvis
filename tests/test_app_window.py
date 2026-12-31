@@ -22,6 +22,8 @@ class AppWindowTests(unittest.TestCase):
         self.assertTrue(app_window._is_local_uri("file:///C:/jarvis/web/hologram.html"))
         self.assertFalse(app_window._is_local_uri("https://github.com/login/device"))
         self.assertFalse(app_window._is_local_uri("http://192.168.1.20:8765/"))
+        self.assertFalse(app_window._is_local_uri("https://localhost.evil.example/"))
+        self.assertFalse(app_window._is_local_uri("http://127.0.0.1.evil.example/"))
         self.assertFalse(app_window._is_local_uri(""))
 
     def test_spawn_uses_child_process_and_url(self):
