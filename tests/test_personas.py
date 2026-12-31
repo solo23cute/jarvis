@@ -12,6 +12,7 @@ JARVIS_SECOND_BRAIN pointing into a temp folder. No model, no network.
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
 import types
@@ -40,7 +41,16 @@ class _FakeModules:
         voice.VOICE_STYLES = {"normal": {"label": "Bear Jarvis"},
                               "ultron": {"label": "Ultron Deep"},
                               "friday": {"label": "Friday Warm"},
-                              "lilbear": {"label": "Lilbear Playful"}}
+                              "lilbear": {"label": "Lilbear Playful"},
+                              "edith": {"label": "Edith Steady"},
+                              "vision": {"label": "Vision Clear"},
+                              "karen": {"label": "Karen Quick"},
+                              "oracle": {"label": "Oracle Calm"},
+                              "gecko": {"label": "Gecko Crisp"},
+                              "veronica": {"label": "Veronica Lively"},
+                              "forge": {"label": "Forge Sturdy"},
+                              "heimdall": {"label": "Heimdall Deep"},
+                              "agata": {"label": "Agata Warm"}}
 
         def set_voice_style(name):
             self.voice_calls.append(name)
@@ -283,6 +293,110 @@ class LilbearDelegationTests(PersonaTestCase):
         with _FakeModules():
             personas.switch_persona("jarvis")
         self.assertEqual(lilbear_brain.active_brain(), lilbear_brain.BRAIN_JARVIS)
+
+
+# ------------------------------------------------------------ found roster
+
+# The UI-styles registry names, copied from ui_styles.py on
+# feat/jarvis-ui-styles (the STYLES / DESIGNS / HOLOGRAMS keys), so the
+# persona files' style defaults are checked against the real axes
+# before the two branches merge.
+_UI_COLOURS = {"bear", "classic", "crimson", "gold", "emerald", "violet", "mono"}
+_UI_DESIGNS = {"hologram", "angular", "soft", "workbench", "galaxy"}
+_UI_HOLOGRAMS = {"classic", "gyroscope", "particle", "galaxy",
+                 "waveform", "glyph", "globe"}
+
+_REPO_PERSONAS_DIR = Path(__file__).resolve().parents[1] / "personas"
+
+NEW_PERSONA_IDS = ("edith", "vision", "karen", "oracle", "gecko",
+                   "veronica", "forge", "heimdall", "agata")
+
+
+class FoundRosterTests(PersonaTestCase):
+    """Every persona the open-source research found that Solo did not
+    already have, shipped as JSON files in this repo's personas/ folder
+    (copied into the definitions dir here, exactly as Solo will use
+    them)."""
+
+    def setUp(self):
+        super().setUp()
+        defs = Path(os.environ["JARVIS_PERSONA_DIR"])
+        defs.mkdir(parents=True, exist_ok=True)
+        for path in sorted(_REPO_PERSONAS_DIR.glob("*.json")):
+            shutil.copyfile(path, defs / path.name)
+
+    def test_every_found_persona_loads(self):
+        registry = personas.all_personas()
+        for pid in NEW_PERSONA_IDS:
+            self.assertIn(pid, registry)
+            self.assertTrue(registry[pid]["source"].startswith("file:"),
+                            registry[pid]["source"])
+
+    def test_each_found_persona_has_own_partition_and_voice(self):
+        for pid in NEW_PERSONA_IDS:
+            persona = personas.get_persona(pid)
+            self.assertEqual(persona["memory_partition"], pid)
+            self.assertEqual(persona["voice_style"], pid)
+            self.assertTrue(persona["prompt"])
+            self.assertTrue(persona["greeting"])
+            self.assertTrue(persona["focus"])
+
+    def test_found_persona_voice_presets_exist(self):
+        source = (Path(__file__).resolve().parents[1]
+                  / "voice.py").read_text(encoding="utf-8")
+        block = source.split("VOICE_STYLES = {", 1)[1].split("\n}", 1)[0]
+        for pid in NEW_PERSONA_IDS:
+            self.assertIn('"%s":' % pid, block)
+
+    def test_found_prompts_carry_the_safety_invariant(self):
+        for pid in NEW_PERSONA_IDS:
+            prompt = personas.system_prompt(pid)
+            self.assertIn(personas.SAFETY_INVARIANT, prompt)
+            self.assertIn("Persona rules that never change", prompt)
+            self.assertIn(personas.get_persona(pid)["name"], prompt)
+
+    def test_no_found_persona_loosens_the_rules(self):
+        for pid in NEW_PERSONA_IDS:
+            text = personas.get_persona(pid)["prompt"].lower()
+            self.assertNotIn("uncensored", text)
+            self.assertNotIn("ignore the rules", text)
+            self.assertNotIn("no rules", text)
+
+    def test_style_defaults_name_real_ui_axes(self):
+        for pid in NEW_PERSONA_IDS:
+            persona = personas.get_persona(pid)
+            self.assertIn(persona["accent"], _UI_COLOURS, pid)
+            self.assertIn(persona["design"], _UI_DESIGNS, pid)
+            self.assertIn(persona["hologram"], _UI_HOLOGRAMS, pid)
+
+    def test_builtin_style_defaults_match_ui_styles_maps(self):
+        # PERSONA_DESIGNS / PERSONA_HOLOGRAMS on feat/jarvis-ui-styles,
+        # for the personas that branch already covers.
+        expected = {"jarvis": ("hologram", "classic"),
+                    "ultron": ("angular", "gyroscope"),
+                    "friday": ("soft", "particle"),
+                    "lilbear": ("hologram", "classic")}
+        for pid, (design, hologram) in expected.items():
+            persona = personas.get_persona(pid)
+            self.assertEqual(persona["design"], design, pid)
+            self.assertEqual(persona["hologram"], hologram, pid)
+
+    def test_switch_to_found_persona_by_voice(self):
+        with _FakeModules() as fake:
+            reply = personas.handle_command("become Edith")
+            self.assertIn("Edith", reply)
+            self.assertEqual(personas.active_persona_id(), "edith")
+            self.assertIn("edith", fake.voice_calls)
+            self.assertIn((True, "edith"), fake.deep_calls)
+            reply = personas.handle_command("Heimdall mode")
+            self.assertIn("Heimdall", reply)
+            self.assertEqual(personas.active_persona_id(), "heimdall")
+            self.assertIn("heimdall", fake.voice_calls)
+            self.assertIn((False, "heimdall"), fake.deep_calls)
+
+    def test_watcher_alias_reaches_heimdall(self):
+        self.assertEqual(personas.get_persona("the watcher")["id"], "heimdall")
+        self.assertEqual(personas.get_persona("watchman")["id"], "heimdall")
 
 
 if __name__ == "__main__":

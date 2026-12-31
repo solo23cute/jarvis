@@ -303,6 +303,17 @@ PERSONA_STYLES = {
     "friday": "gold",
     "jocasta": "violet",
     "lilbear": "bear",
+    # The found roster (feat/jarvis-more-personas): each persona's own
+    # declared accent from its personas/<id>.json file.
+    "edith": "emerald",
+    "vision": "classic",
+    "karen": "gold",
+    "oracle": "violet",
+    "gecko": "emerald",
+    "veronica": "crimson",
+    "forge": "mono",
+    "heimdall": "gold",
+    "agata": "violet",
 }
 
 # --------------------------------------------------------------------- designs
@@ -468,6 +479,16 @@ PERSONA_DESIGNS = {
     "friday": "soft",
     "jocasta": "galaxy",
     "lilbear": "hologram",
+    # The found roster: each persona's declared design from its JSON file.
+    "edith": "angular",
+    "vision": "workbench",
+    "karen": "hologram",
+    "oracle": "workbench",
+    "gecko": "workbench",
+    "veronica": "soft",
+    "forge": "angular",
+    "heimdall": "galaxy",
+    "agata": "soft",
 }
 
 _DESIGN_ALIASES = {
@@ -578,6 +599,16 @@ PERSONA_HOLOGRAMS = {
     "friday": "particle",
     "jocasta": "galaxy",
     "lilbear": "classic",
+    # The found roster: each persona's declared hologram from its JSON file.
+    "edith": "glyph",
+    "vision": "globe",
+    "karen": "waveform",
+    "oracle": "gyroscope",
+    "gecko": "classic",
+    "veronica": "waveform",
+    "forge": "gyroscope",
+    "heimdall": "globe",
+    "agata": "particle",
 }
 
 _HOLOGRAM_ALIASES = {
