@@ -277,6 +277,30 @@ def offline_reply(messages):
 
 # ------------------------------------------------------------------ live chat
 
+def _try_connector(messages):
+    """The pluggable brain connector (brain_connector.py), when Solo enables it.
+
+    Any OpenAI-compatible local model server (Ollama / LM Studio on this
+    machine) becomes a brain, with the active persona's own model choice.
+    Off by default — until Solo turns it on, this returns None at once and
+    the transports below run exactly as before. Any connector problem
+    also falls through silently: the built-in engines are the safety net.
+    """
+    try:
+        import brain_connector
+        if not brain_connector.enabled():
+            return None
+        persona = ""
+        try:
+            import personas
+            persona = personas.active_persona_id()
+        except Exception:
+            persona = ""
+        return brain_connector.chat(messages, persona=persona)
+    except Exception:
+        return None
+
+
 def _try_live(messages):
     """Ask the live model engines, in brain.chat's order, with Lilbear's prompt.
 
@@ -285,6 +309,9 @@ def _try_live(messages):
     system prompt, which is what makes the answer hers. Returns reply text,
     or None when no engine answers.
     """
+    connected = _try_connector(messages)
+    if connected:
+        return connected
     import brain
     from config import LLAMA_MODEL_PATH, LLM_BACKEND
     if LLM_BACKEND != "llamacpp":
