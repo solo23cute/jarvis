@@ -153,7 +153,7 @@ contributes and which capabilities are actually integrated.
 Jarvis can also inspect installed local models with `list_local_models` and switch
 to an already-installed Ollama model or an existing GGUF file with
 `select_local_model`. Model selection is saved for the next launch; these tools
-never download weights automatically.
+never download weights automatically. The optional `install_ollama_model` tool can download a model after you approve it, assign it a neutral local name, verify it, and switch Jarvis to it. See [Local Brain Profiles](docs/LOCAL-BRAIN-PROFILES.md).
 
 ## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
 
