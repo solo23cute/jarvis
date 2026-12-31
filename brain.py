@@ -1,4 +1,4 @@
-"""The brain: talks to a free, local LLM through Ollama and parses tool requests."""
+"""The brain: runs a local GGUF model inside Jarvis and parses tool requests."""
 import json
 import re
 import urllib.error
