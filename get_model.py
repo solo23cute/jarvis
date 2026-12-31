@@ -18,6 +18,10 @@ def main():
     if not repo_id or not filename:
         print("No model was selected. Jarvis can still start with its fallback brain.")
         return
+    answer = input("Download this model into Jarvis now? (yes/no): ").strip().lower()
+    if answer not in ("y", "yes"):
+        print("No download was started.")
+        return
     result = install_local_model(repo_id=repo_id, filename=filename, approved=True)
     print(result)
 
