@@ -39,6 +39,27 @@ Pure Java + one bundled HTML asset. No dependencies, no accounts, no API keys.
   Puffle Rush, Candy Rush, SpriteHollow, Armyverse, PolyForge, Jarvis — all FREE with
   download links — and **every game you create is auto-added** to your store to play/install.
 
+## 🎙 Always listen — “Hey Jarvis” (v1.5.0)
+
+- **Wake word, truly always on:** turn on **Always listen** on the HUD tab and a
+  foreground `WakeWordService` keeps listening for **“Hey Jarvis”** — even with
+  the app closed. When it hears the wake word it opens Jarvis and hands off
+  into the normal Talk voice interaction, so you just keep talking.
+- **How it works:** the service runs Android's system `SpeechRecognizer` in a
+  restart-on-error/on-end loop and checks partial + final results for
+  “hey jarvis”. There is no extra account, key, or downloaded model.
+- **You are in control:** the switch on the HUD tab shows the true state
+  (on / off / needs-permission), the persistent **“Jarvis is listening”**
+  notification has a **Turn off** action, and a `BootReceiver` only resumes
+  listening after a reboot if your switch is still on and mic permission
+  still holds.
+- **Honest limits:** this is the system speech recognizer looped, **not** a
+  dedicated low-power wake-word chip. It **uses extra battery**, on many
+  phones the recognizer sends speech to Google to transcribe, some phones
+  pause or throttle background recognizers, and noisy rooms can cause
+  misses or false wake-ups. Turn it off any time — Jarvis then only
+  listens when you tap Talk, exactly like v1.4.0.
+
 ## Build
 
 Open `mobile/` in Android Studio, or with Gradle 8.9 + JDK 17:
