@@ -38,7 +38,7 @@ level layouts, keeps multiple projects, pushes them to GitHub, and can merge pro
 
 **100% free and open source (MIT License).** No paid APIs, no API keys, no subscriptions and no accounts
 needed to use Jarvis. On the phone, the built-in brain runs inside the app with no server at all. On the PC,
-the brain is a free local model ([Ollama](https://ollama.com) or the built-in GGUF download), voice is offline
+the brain runs directly inside Jarvis through its embedded local GGUF runtime; no separate model server is required. Voice is offline
 (Vosk for listening, Piper or pyttsx3 for speaking), and GitHub uses the free `gh` CLI (optional).
 The only internet calls are to free keyless services (Open-Meteo weather, Wikipedia, Bing RSS news/search);
 Home Assistant is optional and runs on your own network. Nothing is sold, tracked or sent to a paid service.
@@ -46,11 +46,7 @@ Home Assistant is optional and runs on your own network. Nothing is sold, tracke
 ## 1. Install (about 15 minutes, once)
 
 1. **Python 3.10+** from python.org.
-2. **Ollama** from ollama.com, then download a coding model:
-   ```
-   ollama pull qwen2.5-coder:7b
-   ```
-   (Computers with little RAM can use `qwen2.5-coder:3b`. Set `JARVIS_MODEL` to change it.)
+2. Install the built-in local brain once with `python get_model.py`, or use Jarvis's model installer to add a compatible GGUF model. The model runs inside Jarvis; no separate model server is required.
 3. **Git** from git-scm.com and the **GitHub CLI** from cli.github.com, then run `gh auth login`.
 4. Install Jarvis's Python packages:
    ```
