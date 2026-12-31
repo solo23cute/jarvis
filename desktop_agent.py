@@ -60,7 +60,8 @@ SPEED_LABELS = {"deliberate": "Deliberate (slower, easy to follow)", "balanced":
 def normalize_mode(value):
     raw = str(value or "drive").strip().lower().replace("-", "_").replace(" ", "_")
     aliases = {"dryrun": "dry_run", "dry": "dry_run", "plan": "dry_run", "bg": "background",
-               "normal": "drive", "act": "drive", "explain": "guide", "no_act": "guide"}
+               "normal": "drive", "act": "drive", "explain": "guide", "no_act": "guide",
+               "wing_man": "wingman", "co_pilot": "wingman"}
     raw = aliases.get(raw, raw)
     return raw if raw in MODES else "drive"
 
