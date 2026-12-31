@@ -41,7 +41,7 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <main class="grid">
  <section class="panel"><h2>// SYSTEM</h2><div class="small" id="sysInfo">Battery …<br>Device …</div>
   <h2 style="margin-top:14px">// SUBSYSTEMS</h2><div class="small">
-  ● VOICE CORE ONLINE<br>● BRAIN: <span id="brainLine">JARVIS</span> ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span><br>● AGENT CAPSULE READY</div></section>
+  ● VOICE CORE ONLINE<br>● BRAIN: <span id="brainLine">JARVIS</span> ONLINE<br>● MEMORY ONLINE<br>● LEVEL DESIGNER ONLINE<br>● CODING HELP ONLINE<br>● GAME AUTOPLAY <span id="autoState">READY</span><br>● AGENT CAPSULE READY<br>● ALWAYS LISTEN “HEY JARVIS” <span id="wakeState">OFF</span></div></section>
 
  <section class="panel orbCell" id="orbWrap"><div class="corner tl">VOICE CORE // ONLINE<br>WAVEFORM 72-BAR</div>
   <div class="corner tr">SYS.CALM</div><canvas id="orb" width="640" height="640"></canvas><div id="state">READY</div>
@@ -79,7 +79,10 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <div id="terminal"></div>
 <div class="inputRow"><span style="align-self:center">&gt;</span><input id="cmd" placeholder="Type a command… e.g. design a candy level" autocomplete="off">
 <button class="primary" onclick="sendCmd()">SEND</button><button onclick="talk()">🎙 TALK</button></div>
-<label><input type="checkbox" id="voiceOn" checked style="flex:none"> Voice answers &nbsp; <input type="checkbox" id="always" style="flex:none"> Always listen (tap Talk each turn on Android)</label>
+<label><input type="checkbox" id="voiceOn" checked style="flex:none"> Voice answers</label>
+<label><input type="checkbox" id="always" style="flex:none" onchange="toggleWakeWord()"> 🎙 Always listen — hear “Hey Jarvis” any time, even with the app closed</label>
+<div class="small" id="wakeStatus">Always listen is OFF. Turn it on and Jarvis keeps a listening service running, waiting for “Hey Jarvis”, then opens and talks with you.</div>
+<div class="small">Honest battery note: always listen keeps the microphone and a background service running, so it <b>uses extra battery</b> — more than normal Jarvis. Android shows a “Jarvis is listening” notification the whole time it is on, and you can turn it off here or from that notification. Listening uses your phone's speech recognizer, which on many phones sends speech to Google to turn into words.</div>
 <label>Voice style (original anime-inspired — not a clone of any actor)</label>
 <select id="voiceStyle" onchange="applyVoiceStyle(true)">
 <option value="bear">🐻 Bear Jarvis (default)</option>
@@ -452,6 +455,31 @@ function talk(){voiceTarget='command';setState('LISTENING');
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(SR){const r=new SR();r.onresult=e=>jarvisHeard(e.results[0][0].transcript);r.onerror=()=>jarvisHeard('');r.start();}
  else{setState('READY');say('Voice input needs the Jarvis Android app. You can type instead.');}}
+/* ---------- always-on "Hey Jarvis" wake word (v1.5.0) ---------- */
+function wakeStatusText(st){return st==='on'?'Always listen is ON — Jarvis is listening for “Hey Jarvis” right now, even if you close the app. Say “Hey Jarvis” and Jarvis will open and talk with you.'
+ :st==='starting'?'Always listen is ON — the listening service is starting…'
+ :st==='needs-permission'?'Always listen is ON but needs microphone permission. Allow the microphone when Android asks, then check this switch again.'
+ :'Always listen is OFF. Turn it on and Jarvis keeps a listening service running, waiting for “Hey Jarvis”, then opens and talks with you.';}
+window.jarvisWakeStatus=function(){const st=nativeCall('wakeWordStatus');
+ if(st===null){$('wakeStatus').textContent='Always listen needs the Jarvis Android app (it cannot run in a web preview).';return;}
+ $('always').checked=(st==='on'||st==='starting'||st==='needs-permission');
+ $('wakeState').textContent=(st==='on'||st==='starting')?'ON':st.toUpperCase().replace('-',' ');
+ $('wakeStatus').textContent=wakeStatusText(st);};
+function toggleWakeWord(){const on=$('always').checked;
+ if(!window.JarvisNative||!JarvisNative.setWakeWord){$('always').checked=false;
+  $('wakeStatus').textContent='Always listen needs the Jarvis Android app (it cannot run in a web preview).';return;}
+ const st=JarvisNative.setWakeWord(on);
+ $('wakeState').textContent=on?'ON':'OFF';
+ $('wakeStatus').textContent=!on?'Always listen is OFF. Jarvis is not listening in the background.':wakeStatusText(st);
+ say(on?'Always listen is on. Say Hey Jarvis any time and I will open up and talk with you. It does use extra battery — the note under the switch says it plain.'
+       :'Always listen is off. I only listen when you tap Talk now.');
+ setTimeout(()=>window.jarvisWakeStatus(),800);}
+/* Called by the native WakeWordService hand-off: the wake word was heard. */
+window.jarvisWakeWord=function(){setState('LISTENING');
+ say('I heard you, Solo! I am listening — tell me what you need.');
+ setTimeout(()=>{if(!call.on)talk();},1800);};
+setTimeout(()=>window.jarvisWakeStatus(),600);
+setInterval(()=>window.jarvisWakeStatus(),15000);
 /* ---------- phone-call style: continuous voice conversation ---------- */
 let call={on:false,muted:false,started:0,timer:null,listenTimer:null,misses:0};
 function callUi(msg){$('callState').textContent=msg;}
