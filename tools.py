@@ -1322,6 +1322,18 @@ try:
 except Exception:
     pass
 
+# Brain connector: any OpenAI-compatible local model server (Ollama /
+# LM Studio on this computer) plugs in as a brain, with a per-persona
+# model choice (see docs/BRAIN-CONNECTOR.md). Off by default; no keys
+# exist in its design. Guarded like UI styles: a connector problem must
+# never cost Jarvis his other tools.
+try:
+    import brain_connector  # noqa: E402
+
+    TOOLS.update(brain_connector.TOOLS)
+except Exception:
+    pass
+
 
 def tool_help():
     lines = []
