@@ -45,5 +45,6 @@ jobs:
           tests.test_wingman_mode
           tests.test_wingman_service
           tests.test_app_window
+          tests.test_walkthrough_parser
           tests.test_reengineer_recraft
           tests.test_voice_approval

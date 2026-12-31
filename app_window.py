@@ -69,7 +69,7 @@ def show_url(url, title="Jarvis"):
     import webview
     try:
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-        webview.settings["ALLOW_DOWNLOADS"] = False
+        webview.settings["ALLOW_DOWNLOADS"] = True
     except Exception:
         pass
     window = webview.create_window(title, url=url, background_color=BACKGROUND_COLOR)

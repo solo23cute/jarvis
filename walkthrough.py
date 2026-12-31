@@ -80,10 +80,14 @@ def parse_steps(text):
             continue
         target = ""
         say = line
-        parts = re.split(r"\s*(?:\||::)\s*|\bTARGET\b\s*:\s*", line, flags=re.I)
-        if len(parts) > 1:
-            say = parts[0].strip()
-            target = parts[1].strip()
+        target_match = re.search(r"\bTARGET\b\s*:\s*(.*)$", line, flags=re.I)
+        if target_match:
+            say = line[:target_match.start()].rstrip(" |:")
+            target = target_match.group(1).strip()
+        elif "::" in line:
+            say, target = (part.strip() for part in line.split("::", 1))
+        elif "|" in line:
+            say, target = (part.strip() for part in line.split("|", 1))
         if target.lower() in ("none", "no", "-"):
             target = ""
         if say:
