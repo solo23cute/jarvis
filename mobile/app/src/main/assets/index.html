@@ -6,6 +6,7 @@
 :root{--bg:#050000;--panel:#120202;--line:#7a1010;--red:#ff2a2a;--hot:#ff6b5e;--text:#ffe9e6;--muted:#d89a92;--accent:#ff2a2a}
 body.cyan{--bg:#00070a;--panel:#02141c;--line:#0e5a73;--red:#22d3ee;--hot:#a5f3fc;--text:#e6fbff;--muted:#8fc7d4;--accent:#22d3ee}
 body.violet{--bg:#07000f;--panel:#150324;--line:#5b21b6;--red:#a855f7;--hot:#e9d5ff;--text:#f5eaff;--muted:#c4a6e8;--accent:#a855f7}
+body.ultron{--bg:#0b0102;--panel:#20040a;--line:#8f0c1e;--red:#cf0f2e;--hot:#ff4d5e;--text:#ffeef0;--muted:#d98a94;--accent:#cf0f2e}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace}
 body{padding:8px;max-width:980px;margin:auto}
 .top{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px;background:var(--panel)}
@@ -30,6 +31,7 @@ body.cyan #orbWrap,body.violet #orbWrap{background:var(--panel)}
 input,select,textarea{flex:1;min-width:0;background:#0a0101;color:var(--text);border:1px solid var(--line);padding:10px;font:inherit}
 body.cyan input,body.violet input,body.cyan textarea,body.violet textarea{background:var(--bg)}
 textarea{width:100%;min-height:110px}
+.approval{border:1px solid #a86b24;background:#261705;border-radius:10px;padding:12px;margin-top:10px}.approval strong{color:#ffd58a}.approval .task{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;color:var(--text)}
 .tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tabs button.on{background:var(--accent);color:#fff}
 .view{display:none;margin-top:8px}.view.on{display:block}
 label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
@@ -70,6 +72,13 @@ label{font-size:12px;color:var(--muted);display:block;margin:8px 0 4px}
 <button onclick="interruptCall()">✋ Interrupt</button>
 <button onclick="endCall()" style="background:#7a1010">📴 End call</button></div>
 <div class="small">Continuous voice conversation, playful lilbear voice. Just talk — Jarvis listens, answers, then listens again. Interrupt any time.</div></section>
+
+<section class="panel" id="wingmanPanel" style="margin-top:8px"><h2>// 🪽 WINGMAN — PHONE TO PC</h2>
+<div class="small">Give Jarvis a desktop task. Review the exact task below, then approve it before the paired PC starts. Risky actions still require spoken approval on the computer. Move your mouse or press Escape to take control.</div>
+<label for="wingmanTask">Desktop task</label><textarea id="wingmanTask" rows="3" placeholder="Example: Open my project folder, inspect the latest build logs, and summarize what failed."></textarea>
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="reviewWingmanTask()">Review task</button><button onclick="refreshWingmanStatus()">Refresh status</button><button onclick="stopWingmanTask()">Stop Wingman</button></div>
+<div class="approval" id="wingmanApproval" style="display:none"><strong>Approve this exact task</strong><div class="task" id="wingmanApprovalText"></div><div class="btns"><button class="primary" onclick="approveWingmanTask()">Approve &amp; start on PC</button><button onclick="cancelWingmanTask()">Cancel</button></div></div>
+<div class="small" id="wingmanStatus" style="margin-top:8px">Connect this phone to Jarvis on your PC to use Wingman.</div></section>
 
 <section class="panel" style="margin-top:8px"><h2>// QUICK COMMANDS</h2><div class="btns" id="quick"></div></section>
 
@@ -441,7 +450,7 @@ function drawOrb(){frame++;const c=320,R=250;ctx.clearRect(0,0,640,640);
 drawOrb();
 
 /* ---------- theme ---------- */
-const THEMES=[['bear','🐻 Bear'],['cyan','Classic Cyan'],['violet','Violet']];
+const THEMES=[['bear','🐻 Bear'],['cyan','Classic Cyan'],['violet','Violet'],['ultron','🛡️ Ultron Crimson']];
 function applyTheme(){document.body.className=store.theme==='bear'?'':store.theme;
  $('themeBtn').textContent=(THEMES.find(t=>t[0]===store.theme)||THEMES[0])[1];}
 $('themeBtn').onclick=()=>{const i=THEMES.findIndex(t=>t[0]===store.theme);
@@ -1215,6 +1224,50 @@ function pcStatus(auto){if(!store.pc.session){if(!auto)pcOut('Not connected yet.
    :(j.error||'Could not reach your computer. Same WiFi? Jarvis open on the computer?'));});}
 function pcDisconnect(){pcCall('/api/tablet/disconnect',{},j=>{
  pcOut('Disconnected for now. Jarvis remembers this phone, so reconnecting needs no code — tap Check connection.');});}
+let pendingWingmanTask="";
+function reviewWingmanTask(){
+ const task=$("wingmanTask").value.trim();
+ if(!task){$("wingmanStatus").textContent="Write a desktop task first.";return;}
+ pendingWingmanTask=task;
+ $("wingmanApprovalText").textContent=task;
+ $("wingmanApproval").style.display="block";
+ $("wingmanStatus").textContent="Review the task exactly as shown. Nothing has started yet.";
+}
+function cancelWingmanTask(){
+ pendingWingmanTask="";
+ $("wingmanApproval").style.display="none";
+ $("wingmanStatus").textContent="Task approval cancelled. Nothing was started.";
+}
+function approveWingmanTask(){
+ if(!pendingWingmanTask){$("wingmanStatus").textContent="Review a task first.";return;}
+ if(!store.pc.session){$("wingmanStatus").textContent="Connect this phone to your PC first, then approve the task.";return;}
+ const task=pendingWingmanTask;
+ $("wingmanStatus").textContent="Sending your approved task to the paired PC…";
+ pcCall("/api/tablet/wingman/start",{task:task,confirmed:true},j=>{
+  if(j&&j.ok){
+   $("wingmanStatus").textContent="Wingman "+(j.status||"starting")+". Task: "+task;
+   $("wingmanApproval").style.display="none";
+   pendingWingmanTask="";
+   log("Jarvis","Wingman started on your PC.");
+  }else $("wingmanStatus").textContent=(j&&j.error)||"Wingman could not start.";
+ });
+}
+function refreshWingmanStatus(){
+ if(!store.pc.session){$("wingmanStatus").textContent="Connect this phone to Jarvis on your PC first.";return;}
+ pcCall("/api/tablet/wingman/status",{},j=>{
+  if(!j||j.error){$("wingmanStatus").textContent=(j&&j.error)||"Could not read Wingman status.";return;}
+  const task=j.task?" — "+j.task:"";
+  const message=j.last_message?" — "+j.last_message:"";
+  $("wingmanStatus").textContent="Wingman: "+(j.status||"unknown")+(j.running?" (running)":"")+task+message;
+ });
+}
+function stopWingmanTask(){
+ nativeCall("stopAgent");
+ if(!store.pc.session){$("wingmanStatus").textContent="Phone agent stop requested. Connect to your PC to stop desktop Wingman.";return;}
+ pcCall("/api/tablet/wingman/stop",{},j=>{
+  $("wingmanStatus").textContent=(j&&j.status==="stopping")?"Wingman stop requested on your PC.":"Wingman: "+((j&&j.status)||"stop signal sent");
+ });
+}
 function pcForget(){if(!confirm('Forget this computer? You will tap Connect and Allow again to reconnect.'))return;
  pcCall('/api/tablet/forget',{},j=>{store.pc.session='';store.pc.ip='';save();
   $('pcIp').value='';$('pcCode').value='';pcOut('Forgotten. Tap Connect whenever you want to connect again.');});}

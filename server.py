@@ -374,7 +374,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/phone-link/approve":
                 return self._json(200, phone_link.approve(data.get("requestId", "")))
             return self._json(200, phone_link.deny(data.get("requestId", "")))
-        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget"):
+        if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget",
+                    "/api/tablet/wingman/start", "/api/tablet/wingman/stop", "/api/tablet/wingman/status"):
             # Fallback link only: same WiFi + pairing code / session token.
             # The normal flow is /api/phone-link/* above (discovery + Allow).
             length = int(self.headers.get("Content-Length", 0))
@@ -391,6 +392,19 @@ class Handler(BaseHTTPRequestHandler):
                 result = tablet_link.pair(ip, data.get("code", ""), data.get("device", "Phone"))
                 return self._json(200 if result.get("ok") else 401, result)
             token = self.headers.get("X-Jarvis-Session", "") or str(data.get("session", ""))
+            if path.startswith("/api/tablet/wingman/"):
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this phone with Jarvis first."})
+                import wingman_service
+                if path == "/api/tablet/wingman/start":
+                    if data.get("confirmed") is not True:
+                        return self._json(403, {"ok": False, "needsConfirmation": True,
+                                                "error": "Review and approve this exact task on the phone first."})
+                    result = wingman_service.start(data.get("task", ""), confirmed=True)
+                    return self._json(202 if result.get("ok") else 409, result)
+                if path == "/api/tablet/wingman/stop":
+                    return self._json(200, wingman_service.stop())
+                return self._json(200, wingman_service.status())
             if path == "/api/tablet/disconnect":
                 return self._json(200, tablet_link.disconnect(ip, token))
             if path == "/api/tablet/forget":

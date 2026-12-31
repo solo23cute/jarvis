@@ -81,7 +81,8 @@ public class JarvisAutoplayService extends AccessibilityService {
             "coinbase", "robinhood", "wallet", "authenticator"};
     private static final String[] RISKY_WORDS = {
             "buy", "pay", "purchase", "checkout", "send", "delete", "login",
-            "log in", "sign in", "password", "subscribe", "transfer", "confirm order"};
+            "log in", "sign in", "password", "subscribe", "transfer", "confirm order",
+            "place order", "complete order", "confirm purchase", "buy now", "pay now", "order now"};
 
     @Override public void onServiceConnected() { instance = this; wm = (WindowManager) getSystemService(WINDOW_SERVICE); }
     @Override public void onInterrupt() { stopSession("Autoplay interrupted."); }
@@ -160,7 +161,7 @@ public class JarvisAutoplayService extends AccessibilityService {
     }
 
     private String collect(AccessibilityNodeInfo node, List<AccessibilityNodeInfo> out) {
-        if (node == null) return "";
+        if (node == null || node.isPassword()) return "";
         StringBuilder sb = new StringBuilder();
         CharSequence text = node.getText();
         CharSequence desc = node.getContentDescription();

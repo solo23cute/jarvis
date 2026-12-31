@@ -87,7 +87,7 @@ FEATURES = [
     ("score", "a score", r"\b(score|points)\b", "native"),
     ("enemies", "enemies to dodge or beat", r"\b(enem|monsters?|bad guys|villains?)\b", "native:shooter"),
     ("jumping", "jumping", r"\bjump", "native:platformer,runner"),
-    ("swimming", "swimming", r"\b(swim|underwater)\b", "missing"),
+    ("swimming", "swimming", r"\b(swim(?:s|ming)?|underwater)\b", "missing"),
     ("boss", "a boss battle", r"\bboss\b", "missing"),
     ("racing", "racing laps", r"\b(race|racing|laps)\b", "missing"),
     ("flying", "flying", r"\bfly|flying\b", "missing"),

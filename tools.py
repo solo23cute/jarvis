@@ -1262,8 +1262,9 @@ TOOLS.update(integrations.load_plugins())
 # (see docs/REENGINEER-RECRAFT.md).
 import recraft  # noqa: E402
 import reengineer  # noqa: E402
+import craft_anything  # noqa: E402
 
-for _module in (recraft, reengineer):
+for _module in (recraft, reengineer, craft_anything):
     TOOLS.update(_module.TOOLS)
 
 # Second brain: Lilbear, from Lil-Bear AI Studio (see docs/SECOND-BRAIN.md).

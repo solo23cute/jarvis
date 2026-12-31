@@ -399,8 +399,11 @@ def plan_screens(bp):
             return
         if kind != "Notes" and any(s["kind"] == kind for s in out):
             return
-        out.append({"id": kind.lower() + "_" + str(len(out)),
-                    "title": title, "kind": kind})
+        # Stable semantic IDs survive insertion/reordering of unrelated screens.
+        screen_id = kind.lower()
+        if any(existing["id"] == screen_id for existing in out):
+            screen_id += "_" + safe_slug(title).replace("-", "_")
+        out.append({"id": screen_id, "title": title, "kind": kind})
 
     add("Home", "Home")
     for s in bp.get("screens", []):

@@ -45,9 +45,10 @@ STEP_DELAY = float(os.environ.get("JARVIS_AGENT_DELAY", "1.5"))
 # dry_run    - plans each step and reports it; never acts (same as --dry-run).
 # background - runs on a background thread (start_background) so the phone and
 #              console stay free; risky steps still need approval on this PC.
-MODES = ("drive", "guide", "dry_run", "background")
+MODES = ("drive", "wingman", "guide", "dry_run", "background")
 MODE_LABELS = {
     "drive": "Drive (real mouse and keyboard)",
+    "wingman": "Wingman (voice-led screen co-pilot; risky actions require spoken approval)",
     "guide": "Guide (explain only, never clicks or types)",
     "dry_run": "Dry-run (plan only, no actions)",
     "background": "Background (runs on a background thread)",
@@ -321,6 +322,8 @@ def run_task(task, say, text_mode=False, dry_run=False, mode=None):
     """
     effective = normalize_mode(mode) if mode else ("dry_run" if dry_run else current_mode())
     plan_only = effective in ("guide", "dry_run")
+    if effective == "wingman":
+        say("Wingman mode is on. I will inspect the screen, explain my next steps, and ask you aloud before risky actions. Press Escape or move your mouse to take control.")
     if effective == "guide":
         say("Guide mode is on. I'll explain each step and point, but I won't click or type — you do it.")
     history = []
