@@ -55,17 +55,16 @@ class LocalModelProfileTests(unittest.TestCase):
             def __exit__(self, *args):
                 return False
         with patch("model_profiles.urllib.request.urlopen",
-                   side_effect=[Response({"status": "success"}), Response({})]) as request,
-             patch.object(model_profiles, "_ollama_tags",
-                          return_value=([{"name": "jarvis-creative:4b"}], None)),
-             patch.object(model_profiles, "select_local_model",
-                          return_value="switched to local brain") as switch:
-            result = model_profiles.install_ollama_model(
-                "hf.co/example/model:Q4_K_M", approved=True)
+                   side_effect=[Response({"status": "success"}), Response({})]) as request:
+            with patch.object(model_profiles, "_ollama_tags",
+                              return_value=([{"name": "jarvis-creative:4b"}], None)):
+                with patch.object(model_profiles, "select_local_model",
+                                  return_value="switched to local brain") as switch:
+                    result = model_profiles.install_ollama_model(
+                        "hf.co/example/model:Q4_K_M", approved=True)
         self.assertIn("switched", result)
         self.assertEqual(request.call_count, 2)
         switch.assert_called_once_with(backend="ollama", model="jarvis-creative:4b")
-
     def test_install_rejects_invalid_identifiers(self):
         with patch("model_profiles.urllib.request.urlopen") as request:
             result = model_profiles.install_ollama_model(
