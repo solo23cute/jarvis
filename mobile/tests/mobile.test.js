@@ -192,3 +192,11 @@ test('game engine front door: describe, picture, checklist, get the game', () =>
   assert.match(provider, /JarvisGames/);
   assert.match(provider, /application\/vnd.android.package-archive/);
 });
+
+
+test('Ultron Crimson theme and approval-gated Wingman controls are available', () => {
+  assert.ok(html.includes('Ultron Crimson'));
+  assert.ok(html.includes('wingmanApproval'));
+  assert.ok(html.includes('approveWingmanTask'));
+  assert.ok(html.includes('confirmed:true'));
+});
