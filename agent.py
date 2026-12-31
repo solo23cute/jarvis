@@ -47,6 +47,14 @@ def run_turn(user_text, history, emit):
         memory_engine.note_conversation(user_text)
     except Exception:
         pass
+    # Learning loop: record this request in the local usage traces the
+    # loop mines for suggested lessons (learning_loop.py). Her words
+    # only, local only, and suggestions are never applied silently.
+    try:
+        import learning_loop
+        learning_loop.record_turn(user_text)
+    except Exception:
+        pass
     for _ in range(MAX_STEPS):
         try:
             if lilbear_brain.active_brain() == lilbear_brain.BRAIN_LILBEAR:

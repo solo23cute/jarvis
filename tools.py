@@ -1341,6 +1341,16 @@ import memory_engine  # noqa: E402
 
 TOOLS.update(memory_engine.TOOLS)
 
+# Brain layers (see docs/BRAIN-LAYERS.md): the hardware-aware model
+# picker (layer 1, Intelligence) and the learning loop (layer 5,
+# Learning) that mines local usage traces and only ever *suggests*
+# lessons — applying one is Solo's word, through the learning memory.
+import learning_loop  # noqa: E402
+import model_picker  # noqa: E402
+
+TOOLS.update(model_picker.TOOLS)
+TOOLS.update(learning_loop.TOOLS)
+
 
 def tool_help():
     lines = []
