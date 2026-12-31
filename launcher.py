@@ -33,7 +33,7 @@ def ensure_model():
     full or small disk never stops it from starting.
     """
     from config import DATA_ROOT, LLAMA_MODEL_PATH, LLM_BACKEND, MODEL_NEEDS_BYTES
-    if LLM_BACKEND == "ollama" or LLAMA_MODEL_PATH.exists():
+    if LLAMA_MODEL_PATH.exists():
         return
     try:
         free = shutil.disk_usage(str(DATA_ROOT)).free
@@ -42,11 +42,11 @@ def ensure_model():
     if free < MODEL_NEEDS_BYTES:
         print("Jarvis starts now without the big chat model.")
         print(f"There is not enough free space at {DATA_ROOT} (needs about 6 GB).")
-        print("Jarvis will use the free online brain (needs internet) or Ollama. No storage is needed for that.")
+        print("Jarvis can still start with its lightweight online or offline fallback. Install the full local brain later.")
         print("Set JARVIS_DATA_DIR to a folder on a drive with space to get the model later.")
         return
     try:
-        answer = input("Jarvis needs its chat model (about 4.7 GB, downloaded once). Download now? (yes/no): ")
+        answer = input("Jarvis can install its built-in local brain (about 2.5 GB). Download now? (yes/no): ")
     except (EOFError, OSError):
         return
     if answer.strip().lower() in ("y", "yes"):
