@@ -71,6 +71,50 @@ def select_local_model(backend="ollama", model="", model_path=""):
     return "Supported backends are 'ollama' and 'llamacpp'. Use list_local_models to inspect what is installed."
 
 
+def install_ollama_model(source="", alias="jarvis-creative:4b", approved=False):
+    """Install a model in local Ollama, assign a neutral alias, and switch Jarvis to it.
+
+    Requires explicit approval because model weights can be several GB. The source
+    is a model identifier, never a URL or shell command.
+    """
+    import re
+    source = str(source or "").strip()
+    alias = str(alias or "").strip()
+    if not approved:
+        return "Ask the user to approve this model download, then call again with approved=True."
+    if not source or len(source) > 180 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@+-]*", source):
+        return "Choose a valid model identifier."
+    if not alias or len(alias) > 90 or not re.fullmatch(r"[a-z0-9][a-z0-9._:-]*", alias):
+        return "Choose a lowercase local alias."
+    def post(path, payload, timeout):
+        request = urllib.request.Request(
+            f"{OLLAMA_URL}{path}", data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read().decode("utf-8", "replace")
+        except (OSError, urllib.error.URLError, TimeoutError) as exc:
+            raise RuntimeError(str(exc)) from exc
+        data = json.loads(raw) if raw.strip() else {}
+        if data.get("error"):
+            raise RuntimeError(str(data["error"]))
+        return data
+    try:
+        pulled = post("/api/pull", {"model": source, "stream": False}, 1800)
+        if pulled.get("status") not in (None, "success"):
+            return "The model download did not finish: " + str(pulled.get("status"))
+        post("/api/copy", {"source": source, "destination": alias}, 120)
+        models, error = _ollama_tags()
+        if error or models is None:
+            return "The model was copied, but Jarvis could not verify it: " + str(error)
+        installed = {item.get("name") or item.get("model") for item in models}
+        if alias not in installed:
+            return "The local alias was not found after copying."
+        return select_local_model(backend="ollama", model=alias)
+    except Exception as exc:
+        return "Could not install the local model: " + str(exc)
+
+
 def _save_selection(selection):
     """Persist only the selected model identifier; never store credentials or model data."""
     try:
@@ -85,4 +129,5 @@ def _save_selection(selection):
 TOOLS = {
     "list_local_models": list_local_models,
     "select_local_model": select_local_model,
+    "install_ollama_model": install_ollama_model,
 }
