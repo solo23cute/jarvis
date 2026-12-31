@@ -29,7 +29,7 @@ def start_web_app():
 def ensure_model():
     """First run: offer to download the chat model (about 4.7 GB, once).
 
-    Jarvis still runs without the model (it uses Ollama or the built-in answers), so a
+    Jarvis still runs without the model (it uses the free online brain or built-in answers), so a
     full or small disk never stops it from starting.
     """
     from config import DATA_ROOT, LLAMA_MODEL_PATH, LLM_BACKEND, MODEL_NEEDS_BYTES
