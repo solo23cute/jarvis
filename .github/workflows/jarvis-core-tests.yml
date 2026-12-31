@@ -47,10 +47,12 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q .
       - name: Run offline-safe core regression tests
+        # test_openai_voice is not present in tests/ on this branch yet.
+        # Keep the existing feature suites running; add the voice suite
+        # to this list when its test module is added.
         run: >
           python -m unittest
           tests.test_craft_anything
-          tests.test_openai_voice
           tests.test_wingman_mode
           tests.test_wingman_service
           tests.test_reengineer_recraft
