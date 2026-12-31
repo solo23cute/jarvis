@@ -21,6 +21,11 @@ persona is a **brain module layered on that engine**, with its own:
   when that model is already installed locally. Nothing is downloaded.
 - **Accent** — a colour hint (Ultron is crimson) the HUD/hologram can
   use to re-skin itself when the persona changes.
+- **Style defaults** — `accent` doubles as the persona's colour on the
+  UI-styles system, and a definition may also carry `design` and
+  `hologram` (its defaults on that system's other two axes), so the
+  persona-linked skins cover the whole roster when the UI-styles
+  branch merges.
 
 Switching persona **never changes the tools, the transports, or the
 safety rules**. A persona changes character, tone and focus only.
@@ -33,6 +38,36 @@ safety rules**. A persona changes character, tone and focus only.
 | **Ultron** | Theatrical villain mode: grandiose, dry, strategic | Ultron Deep | `ultron` partition + shared | on |
 | **Friday** | Warm analyst: recaps, plans, encouragement | Friday Warm | `friday` partition + shared | off |
 | **Lilbear** | The second brain from Lil-Bear AI Studio — a whole brain, not a prompt layer; switching to her delegates to `switch_brain` | Lilbear Playful | `lilbear` partition + shared | — |
+
+## The found roster (file personas in `personas/`)
+
+Solo asked for **every persona the open-source research found** that
+her Jarvis did not already have (2026-12-30). Each one below is a JSON
+file in this repo's `personas/` folder — copy them into
+`~/.jarvis/personas/` and they join the registry like Jocasta did.
+Only the **name and the role idea** come from the source projects;
+every character text is written originally for Solo's Jarvis, and the
+same safety invariant is appended to every one of them.
+
+| Persona | Role (idea from) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Edith** | Security & lockdown, careful self-maintenance (jarvis-panel; LakshyaBadjatya/Friday; ashwinsingh2007) | Edith Steady | `edith` + shared | on | emerald / angular / glyph |
+| **Vision** | Research & analysis (LakshyaBadjatya/Friday; ashwinsingh2007) | Vision Clear | `vision` + shared | on | classic / workbench / globe |
+| **Karen** | Communications, the fast communicator (ashwinsingh2007; LakshyaBadjatya/Friday; PatchiPup) | Karen Quick | `karen` + shared | off | gold / hologram / waveform |
+| **Oracle** | Automation & scheduling (LakshyaBadjatya/Friday) | Oracle Calm | `oracle` + shared | off | violet / workbench / gyroscope |
+| **Gecko** | Finance & markets — here a careful money organiser: no live market feed, and he never pays or buys anything (LakshyaBadjatya/Friday) | Gecko Crisp | `gecko` + shared | on | emerald / workbench / classic |
+| **Veronica** | Content & outreach — drafts only, Solo publishes (LakshyaBadjatya/Friday) | Veronica Lively | `veronica` + shared | off | crimson / soft / waveform |
+| **Forge** | Development & system work (LakshyaBadjatya/Friday) | Forge Sturdy | `forge` + shared | on | mono / angular / gyroscope |
+| **Heimdall** | The watchman — alerts and watch modes (name in PatchiPup's personalities folder; the watchman role is the name's own idea) | Heimdall Deep | `heimdall` + shared | off | gold / galaxy / globe |
+| **Agata** | The second self in a dual-personality assistant (AGATA-JARVIS-V2) — down-to-earth everyday company | Agata Warm | `agata` + shared | off | violet / soft / particle |
+
+Not added, on the record: JayDev-27's two personas are unnamed
+(male/female variants, no names or roles to add); Amara is a whole
+standalone assistant's name, not a persona in a roster; SymbioDeck's
+"Ultron mode" and OpenUltron are Ultron himself, already here. No
+found roster offered an uncensored or cussing persona that was
+adopted — any edgy source persona would only ever be added in a safe
+character form, per Solo's standing rules.
 
 ## Ultron, honestly
 
@@ -66,9 +101,9 @@ that was declined; personas are not a back door to it, by design.
 Drop one JSON file per persona into `~/.jarvis/personas/` (override:
 `JARVIS_PERSONA_DIR`). Fields: `id` and `prompt` are required; `name`,
 `tagline`, `greeting`, `voice_style`, `piper_voice`,
-`memory_partition`, `share_memory`, `deep_thought`, `model`, `accent`
-and `focus` are optional. A file with the same `id` as a built-in
-replaces it. Broken files are ignored, never fatal.
+`memory_partition`, `share_memory`, `deep_thought`, `model`, `accent`,
+`design`, `hologram` and `focus` are optional. A file with the same
+`id` as a built-in replaces it. Broken files are ignored, never fatal.
 
 ## Integration points (other branches)
 

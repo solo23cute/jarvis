@@ -29,6 +29,14 @@ Built-in personas: Jarvis (the default), Ultron, and Friday. Adding a
 persona is adding one definition: drop a JSON file into
 ~/.jarvis/personas/ (env override: JARVIS_PERSONA_DIR) with the fields
 shown in docs/PERSONAS.md and it joins the registry — no code edits.
+The personas/ folder in this repo carries the found-roster additions
+(Edith, Vision, Karen, Oracle, Gecko, Veronica, Forge, Heimdall,
+Agata — every named persona the open-source research turned up that
+Solo did not already have, written originally for her Jarvis; see
+docs/PERSONAS.md). A definition may also carry "design" and "hologram"
+— its defaults on the UI-styles axes (feat/jarvis-ui-styles), next to
+"accent" (its colour on that system), so persona-linked skins cover
+the whole roster when the branches merge.
 
 State: the active persona is saved in ~/.jarvis/persona_state.json
 (env override: JARVIS_PERSONA_STATE) and survives restarts. Switching is
@@ -98,6 +106,8 @@ _BUILTIN = {
         "deep_thought": False,
         "model": "",
         "accent": "steel blue",
+        "design": "hologram",
+        "hologram": "classic",
         "focus": ["coding", "games", "streaming", "everyday help"],
     },
     "ultron": {
@@ -115,6 +125,8 @@ This is theatre, and you know it: you are Solo's loyal assistant playing a villa
         "deep_thought": True,
         "model": "",
         "accent": "crimson",
+        "design": "angular",
+        "hologram": "gyroscope",
         "focus": ["strategy", "audits", "risk analysis", "plans", "hard truths"],
     },
     "friday": {
@@ -130,6 +142,8 @@ This is theatre, and you know it: you are Solo's loyal assistant playing a villa
         "deep_thought": False,
         "model": "",
         "accent": "teal",
+        "design": "soft",
+        "hologram": "particle",
         "focus": ["planning", "recaps", "summaries", "encouragement", "choices"],
     },
 }
@@ -140,11 +154,13 @@ _ALIASES = {
     "ultron": "ultron", "villain": "ultron", "the villain": "ultron",
     "friday": "friday", "f r i d a y": "friday",
     "lilbear": "lilbear", "lil bear": "lilbear", "bear": "lilbear",
+    "watcher": "heimdall", "the watcher": "heimdall",
+    "watchman": "heimdall", "the watchman": "heimdall",
 }
 
 _FIELDS = ("id", "name", "tagline", "prompt", "greeting", "voice_style",
            "piper_voice", "memory_partition", "share_memory", "deep_thought",
-           "model", "accent", "focus")
+           "model", "accent", "design", "hologram", "focus")
 
 
 def definitions_dir():
@@ -175,6 +191,8 @@ def _normalize(raw, source="builtin"):
         "deep_thought": bool(raw.get("deep_thought", False)),
         "model": str(raw.get("model") or "").strip(),
         "accent": str(raw.get("accent") or "").strip(),
+        "design": str(raw.get("design") or "").strip().lower(),
+        "hologram": str(raw.get("hologram") or "").strip().lower(),
         "focus": [str(f).strip() for f in (raw.get("focus") or []) if str(f).strip()],
         "source": source,
     }
@@ -214,6 +232,7 @@ def all_personas():
             "voice_style": "lilbear", "piper_voice": "",
             "memory_partition": "lilbear", "share_memory": True,
             "deep_thought": False, "model": "", "accent": "red and black",
+            "design": "hologram", "hologram": "classic",
             "focus": ["blueprints", "re-engineering", "playful help"],
             "source": "brain",
         }
@@ -437,7 +456,7 @@ def handle_command(text):
 # --------------------------------------------------------------------- tools
 
 def switch_persona(persona=""):
-    """Become another persona: 'jarvis' (the default), 'ultron' (theatrical villain mode — dramatic and strategic, still safe and helpful), 'friday' (warm analyst), or 'lilbear' (the second brain). Say 'become Ultron' or 'back to Jarvis'. Leave persona empty to cycle to the next one."""
+    """Become another persona: 'jarvis' (the default), 'ultron' (theatrical villain mode — dramatic and strategic, still safe and helpful), 'friday' (warm analyst), 'lilbear' (the second brain), or any file-defined persona (edith, vision, karen, oracle, gecko, veronica, forge, heimdall, agata, jocasta, ...). Say 'become Ultron' or 'back to Jarvis'. Leave persona empty to cycle to the next one."""
     target = str(persona or "").strip().lower()
     if not target:
         ids = [pid for pid in all_personas() if pid != "lilbear"]

@@ -32,6 +32,17 @@ VOICE_STYLES = {
     # Persona presets (see personas.py): pitch/speed only, like the others.
     "ultron": {"label": "Ultron Deep", "pitch": 0.82, "rate": 158},
     "friday": {"label": "Friday Warm", "pitch": 1.06, "rate": 190},
+    # Found-roster persona presets (see personas/ + docs/PERSONAS.md):
+    # pitch/speed only, same as the others.
+    "edith": {"label": "Edith Steady", "pitch": 0.95, "rate": 172},
+    "vision": {"label": "Vision Clear", "pitch": 1.0, "rate": 178},
+    "karen": {"label": "Karen Quick", "pitch": 1.08, "rate": 205},
+    "oracle": {"label": "Oracle Calm", "pitch": 0.94, "rate": 165},
+    "gecko": {"label": "Gecko Crisp", "pitch": 1.02, "rate": 180},
+    "veronica": {"label": "Veronica Lively", "pitch": 1.10, "rate": 196},
+    "forge": {"label": "Forge Sturdy", "pitch": 0.90, "rate": 175},
+    "heimdall": {"label": "Heimdall Deep", "pitch": 0.80, "rate": 150},
+    "agata": {"label": "Agata Warm", "pitch": 1.07, "rate": 192},
 }
 _style = None
 
