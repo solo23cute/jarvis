@@ -510,13 +510,13 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 - To compile `llama-cpp-python`, install the **Visual Studio** C++ workload ("Desktop development with C++").
   VS Code alone is not a compiler.
 
-## 17. Without Ollama or free disk space
+## 17. Without a local model or free disk space
 
 Jarvis's PC brain runs directly inside the application through `llama-cpp-python` and a local GGUF model. `python get_model.py` installs the model into Jarvis's own `jarvis_models` folder. No separate model server is required. If the local model is not installed, Jarvis uses the free online brain when internet is available, then its small offline fallback.
 - **the free online brain** (`free_brain.py`): the same free keyless AI services as the phone app, with no
   key, no account and no disk space needed. It keeps answers and rate limits in memory only. If the model
   file is missing, the disk is full, or the model cannot start, Jarvis uses this online brain by itself.
-  When the local model is skipped, `Jarvis.exe` starts without asking for the 4.7 GB download.
+  When the local model is skipped, `Jarvis.exe` starts without asking for the roughly 2.5 GB model download.
 - **the small offline brain** (`offline_brain.py`): when there is also no internet, Jarvis still handles simple
   jobs with no model and no disk space: time and date, reminders, to-do list, shopping list, calendar, memory,
   weather (when internet is on), and small apps it builds offline (calculator, notes, to-do list, stopwatch,
