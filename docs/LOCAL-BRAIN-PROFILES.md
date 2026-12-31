@@ -1,30 +1,30 @@
-# Local brain profiles
+# Jarvis local brain
 
-Jarvis can add another independent local model without replacing its existing brain, tools, memory, voice, or personas.
+Jarvis runs its language model directly inside its own application through the embedded llama.cpp runtime. It does not require a separate model server or desktop AI application.
 
-## Add a model
+## Install a model
 
-Use the `install_ollama_model` tool with:
-- `source`: the model identifier from a trusted Hugging Face or Ollama model card.
-- `alias`: a short local name Jarvis will use, for example `jarvis-creative:4b`.
-- `approved=true`: only after the user has explicitly approved downloading the model.
+Use the `install_local_model` tool with:
+- `repo_id`: the Hugging Face repository selected by the user.
+- `filename`: the GGUF file in that repository.
+- `approved=true`: only after the user explicitly approves downloading the model.
 
-The installer uses Ollama's local API on this computer. It does not use a paid API, store a cloud key, run a shell command, or send conversation content to a hosted inference service. It downloads the weights, copies them to the chosen local alias, verifies the alias appears in Ollama, and switches Jarvis to it. The user's choice is saved in the normal model profile.
+Jarvis downloads the model once into its own `jarvis_models` data folder, renames the installed copy to a neutral Jarvis filename, verifies the file, and selects it. The model is not committed to GitHub or bundled into every copy of the executable.
 
-## Switch between brains
+## Run and switch
 
-- Ask Jarvis to list local models.
-- Select the desired installed model using `select_local_model`.
-- The existing model picker and per-persona model overrides continue to work.
-- Switching back to the previous model does not delete either model.
-- The existing voice, memory, tools, project workspace, and approval settings remain shared and unchanged.
+- Jarvis loads the GGUF directly using `llama-cpp-python`.
+- No separate model server, API key, or paid endpoint is needed.
+- Use `list_local_models` to see the models installed in Jarvis's folder.
+- Use `select_local_model` to switch between them.
+- The existing voice, memory, tools, project workspace, and approval settings remain shared.
 
-## Suggested profile for modest hardware
+## Hardware
 
-A 4B instruction model in Q4_K_M format is a practical optional profile for a Windows PC with 16 GB system RAM and a 6 GB graphics card. Its model file is about 2.5 GB; context cache and other running applications need additional memory. Start with a moderate context size and test responsiveness before making it the default.
+A 4B model quantized to Q4_K_M is approximately 2.5 GB. The runtime also needs memory for the context cache and active application. Start with a moderate context length on PCs with 16 GB RAM and 6 GB graphics memory. GPU offload is optional; CPU inference remains available if the installed runtime does not include a compatible GPU backend.
 
-The local alias `jarvis-creative:4b` is a display name only. It does not identify the upstream model's publisher or replace that model's own license. Keep the original model card and Apache 2.0 license notice with any redistributed weights. Model weights are downloaded separately by the user and are not committed to this repository.
+## Licensing and updates
 
-## Boundaries
+The inference runtime is open source under the MIT license. The selected model has its own model-card license and attribution requirements; check that license before redistributing model weights. Model downloads happen only after user approval.
 
-A model's response style and the assistant's permissions are separate. A different model does not receive extra access to files, accounts, devices, or external services. Existing approval prompts for consequential actions remain in force.
+The model's response style and Jarvis's permissions are separate. Changing the model does not grant additional access to files, accounts, devices, or external services.
