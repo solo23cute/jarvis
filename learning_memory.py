@@ -296,6 +296,17 @@ def memory_summary(persona=None, include_shared=True, limit=_FACT_LIMIT):
     if lessons:
         sections.append("Lessons Solo taught you — always apply these:\n" +
                         "\n".join("- " + t for t in lessons[-_LESSON_LIMIT:]))
+    # Memory engine (memory_engine.py): facts extracted from conversation,
+    # per persona, under this memory. It comes last and says so: the
+    # lessons above always win if anything disagrees.
+    try:
+        import memory_engine
+        engine_text = memory_engine.recall_for_prompt(persona)
+    except Exception:
+        engine_text = ""
+    if engine_text:
+        sections.append("More Solo has mentioned (memory engine — the lessons "
+                        "above always win if anything disagrees):\n" + engine_text)
     return "\n".join(sections)
 
 

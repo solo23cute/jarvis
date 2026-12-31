@@ -39,6 +39,14 @@ def run_turn(user_text, history, emit):
                            "from now on, and acknowledge the correction briefly.")
     except Exception:
         lesson_note = ""
+    # Memory engine: pull the durable facts out of what Solo just said
+    # (per-persona scopes, under the learning memory — its lessons from
+    # corrections still win). Guarded: a memory problem never breaks a turn.
+    try:
+        import memory_engine
+        memory_engine.note_conversation(user_text)
+    except Exception:
+        pass
     for _ in range(MAX_STEPS):
         try:
             if lilbear_brain.active_brain() == lilbear_brain.BRAIN_LILBEAR:

@@ -1334,6 +1334,13 @@ try:
 except Exception:
     pass
 
+# Memory engine: facts extracted from conversation, stored per persona
+# under the learning memory (see docs/MEMORY-ENGINE.md). Its lessons
+# from corrections always win over anything the engine extracted.
+import memory_engine  # noqa: E402
+
+TOOLS.update(memory_engine.TOOLS)
+
 
 def tool_help():
     lines = []
