@@ -7,74 +7,58 @@ import model_profiles
 
 
 class LocalModelProfileTests(unittest.TestCase):
-    def test_inventory_reports_ollama_offline_without_crashing(self):
-        with patch.object(model_profiles, "_ollama_tags", return_value=(None, "offline")):
-            result = model_profiles.list_local_models()
-        self.assertIn("not reachable", result)
-        self.assertIn("no model downloads", result)
+    def test_inventory_lists_jarvis_model_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            model = Path(folder) / "jarvis-creative-4b-q4_k_m.gguf"
+            model.write_bytes(b"x" * 100)
+            with patch.object(model_profiles, "MODEL_DIR", Path(folder)):
+                result = model_profiles.list_local_models()
+        self.assertIn(model.name, result)
 
-    def test_ollama_switch_requires_exact_installed_model(self):
-        with patch.object(model_profiles, "_ollama_tags", return_value=([{"name": "qwen2.5:7b"}], None)):
-            with patch("brain.set_model_profile") as switch, patch.object(model_profiles, "_save_selection"):
-                result = model_profiles.select_local_model("ollama", model="qwen2.5:7b")
-        self.assertIn("switched", result)
-        switch.assert_called_once_with("ollama", ollama_model="qwen2.5:7b")
-
-    def test_ollama_switch_never_downloads_missing_model(self):
-        with patch.object(model_profiles, "_ollama_tags", return_value=([], None)):
-            with patch("brain.set_model_profile") as switch:
-                result = model_profiles.select_local_model("ollama", model="missing:latest")
-        self.assertIn("not installed", result)
-        switch.assert_not_called()
-
-    def test_gguf_switch_requires_existing_file(self):
+    def test_switch_requires_existing_gguf(self):
         with tempfile.TemporaryDirectory() as folder:
             model = Path(folder) / "local.gguf"
             model.write_bytes(b"test")
             with patch("brain.set_model_profile") as switch, patch.object(model_profiles, "_save_selection"):
-                result = model_profiles.select_local_model("llamacpp", model_path=str(model))
+                result = model_profiles.select_local_model(str(model))
         self.assertIn("switched", result)
         switch.assert_called_once()
 
-
     def test_install_requires_explicit_approval(self):
-        with patch("model_profiles.urllib.request.urlopen") as request:
-            result = model_profiles.install_ollama_model("hf.co/example/model:Q4_K_M")
+        with patch("huggingface_hub.hf_hub_download") as download:
+            result = model_profiles.install_local_model("example/model", "model-q4.gguf")
         self.assertIn("approve", result.lower())
-        request.assert_not_called()
+        download.assert_not_called()
 
-    def test_install_pulls_copies_verifies_and_switches_alias(self):
-        class Response:
-            def __init__(self, payload):
-                import json
-                self.payload = json.dumps(payload).encode("utf-8")
-            def read(self):
-                return self.payload
-            def __enter__(self):
-                return self
-            def __exit__(self, *args):
-                return False
-        with patch("model_profiles.urllib.request.urlopen",
-                   side_effect=[Response({"status": "success"}), Response({})]) as request:
-            with patch.object(model_profiles, "_ollama_tags",
-                              return_value=([{"name": "jarvis-creative:4b"}], None)):
-                with patch.object(model_profiles, "select_local_model",
-                                  return_value="switched to local brain") as switch:
-                    result = model_profiles.install_ollama_model(
-                        "hf.co/example/model:Q4_K_M", approved=True)
-        self.assertIn("switched", result)
-        self.assertEqual(request.call_count, 2)
-        switch.assert_called_once_with(backend="ollama", model="jarvis-creative:4b")
-    def test_install_rejects_invalid_identifiers(self):
-        with patch("model_profiles.urllib.request.urlopen") as request:
-            result = model_profiles.install_ollama_model(
-                "https://example.com/model", approved=True)
-        self.assertIn("valid model identifier", result)
-        request.assert_not_called()
+    def test_install_downloads_renames_verifies_and_switches(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.gguf"
+            source.write_bytes(b"x" * 100_000_001)
+            target_dir = Path(folder) / "jarvis-models"
+            with patch.object(model_profiles, "MODEL_DIR", target_dir):
+                with patch("huggingface_hub.hf_hub_download", return_value=str(source)):
+                    with patch.object(model_profiles, "select_local_model",
+                                      return_value="Jarvis switched its built-in brain") as switch:
+                        result = model_profiles.install_local_model(
+                            "example/model", "source.gguf", approved=True
+                        )
+            self.assertIn("built-in brain", result)
+            installed = target_dir / model_profiles.DEFAULT_MODEL_FILENAME
+            self.assertTrue(installed.is_file())
+            self.assertEqual(installed.stat().st_size, source.stat().st_size)
+            switch.assert_called_once_with(str(installed))
 
-    def test_unknown_backend_rejected(self):
-        self.assertIn("Supported backends", model_profiles.select_local_model("remote"))
-        self.assertIn("install_ollama_model", model_profiles.TOOLS)
+    def test_install_rejects_paths_and_non_gguf_files(self):
+        with patch("huggingface_hub.hf_hub_download") as download:
+            result = model_profiles.install_local_model(
+                "example/model", "../bad.gguf", approved=True
+            )
+        self.assertIn("single GGUF filename", result)
+        download.assert_not_called()
+
+    def test_tool_registry_exposes_embedded_installer(self):
+        self.assertIn("install_local_model", model_profiles.TOOLS)
+        self.assertNotIn("install_ollama_model", model_profiles.TOOLS)
 
 
 if __name__ == "__main__":
