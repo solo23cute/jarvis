@@ -86,24 +86,28 @@ Permissions Solo turns on: microphone (talk), notifications (reminders/tasks),
 **Accessibility → Jarvis Games + Agent** (capsule/autoplay/app tasks), call log
 (only for call summary), install permission (only for created games).
 
-## 💻 Tablet to computer + 🐻💅 Lilbear Playful voice (v1.2.0, remembered pairing v1.2.1)
+## 📱 Phone to computer — auto-discovery + Allow (v1.5.0)
 
-**Connect tablet → computer (same WiFi only, no cloud):**
-1. Open Jarvis on the computer. At the bottom it shows
-   `Tablet link (same WiFi): IP 192.168.x.x   Pairing code: 123456`.
-2. On the tablet open Jarvis Mobile → **💻 Computer** tab.
-3. Type the computer IP and the 6-number pairing code, tap **Connect to computer**.
-4. Send commands: open YouTube/Twitch/notepad, volume up/down, mute, next song,
+**Connect phone → computer (same WiFi only, no cloud, NO codes):**
+1. Open Jarvis on the computer. Its HUD line tells the truth:
+   phone connected, or phone not found.
+2. On the phone open Jarvis Mobile → **💻 Computer** tab. Your phone
+   **finds your computer by itself** on the WiFi — no IP to type.
+3. Tap **🔗 Connect to my computer** on the phone.
+4. The computer asks **"Allow Solo's phone to connect?"** — tap **Allow** once.
+5. Send commands: open YouTube/Twitch/notepad, volume up/down, mute, next song,
    pause music, screenshot, computer status, or "say hello".
    Lock/screenshot ask you to confirm first; shutdown/delete/buy/pay/login and
-   type/click control are refused from the tablet.
-5. **Connect only once — Jarvis remembers you (v1.2.1):** after pairing, the
-   computer saves a hash of the tablet's token and the tablet saves the
-   connection, so Jarvis Mobile auto-reconnects on the same WiFi with **no
-   code again**, even after Jarvis/the computer restarts. **Disconnect
-   (remember me)** is temporary. **Forget this computer** (tablet) or
-   **Forget tablets** (desktop) unpairs for good; the desktop **New pairing
-   code** button only changes the code for pairing new tablets.
+   type/click control are refused from the phone.
+6. **Connect only once — Jarvis remembers your phone:** after that first
+   Allow, the computer saves a hash of the phone's token and the phone
+   saves the connection, so Jarvis Mobile auto-reconnects on the same WiFi
+   with **no code and no Allow tap again**, even after restarts.
+   **Disconnect (remember me)** is temporary. **Forget this computer**
+   (phone) or **Forget phone** (desktop) unpairs for good.
+7. Buried fallback only: if discovery is blocked (some guest WiFi), the
+   Computer tab's **Advanced — trouble connecting** section still has the
+   old type-the-IP + 6-number-code flow. It is never the first thing shown.
 
 **Voice style:** pick **🐻💅 Lilbear Playful — warm, upbeat, sassy** in the
 voice-style list (or say "voice style lilbear"). Original pitch/speed preset
@@ -137,7 +141,7 @@ the same preset via the **Voice style** button (Bear → Anime → Lilbear Playf
   anywhere. Desktop pointing/driving need OCR/pyautogui installed.
 
 - **Standalone PC app (no browser):** `standalone.py` is the Jarvis.exe
-  entry — native window, all features inside, tablet server quiet in the
+  entry — native window, all features inside, phone-link server quiet in the
   background, tray icon (close = minimize to tray), **⏰ Start with
   Windows** toggle, global **Ctrl+Alt+J**. Build the exe from
   `standalone.py` (PyInstaller) — no browser tab ever opens.

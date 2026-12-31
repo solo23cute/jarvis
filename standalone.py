@@ -2,8 +2,9 @@
 
 Double-click Jarvis.exe (built from this file) and Jarvis opens as its own
 native window with every feature: Call, cursor buddy, teach/drive, dictation,
-read-screen, human game creator, tablet link (remembered pairing).
-The tablet-link server runs quietly in the background for Jarvis Mobile;
+read-screen, human game creator, phone link (auto-discovery + Allow tap,
+remembered pairing).
+The phone-link server runs quietly in the background for Jarvis Mobile;
 no web page is opened. Optional: system tray (pystray), start-with-Windows,
 global Ctrl+Alt+J hotkey (keyboard) — each degrades gracefully if missing.
 """
@@ -13,7 +14,7 @@ import threading
 
 
 def start_tablet_server():
-    """Background tablet-link server (for Jarvis Mobile). No browser."""
+    """Background phone-link server (for Jarvis Mobile). No browser."""
     try:
         import server
         sys.argv = [sys.argv[0], "--lan"]

@@ -31,6 +31,7 @@ import desktop_remote
 import discord_bot
 import pc_call
 import phone
+import phone_link
 import tablet_link
 import tools
 import desktop_agent
@@ -109,10 +110,12 @@ def discovery_reply():
         host = socket.gethostname()
     except Exception:
         host = "PC"
-    # Never broadcast the token: tablet/phone pairing needs the code shown
-    # on the computer screen (tablet_link), local WiFi only, no cloud.
-    return {"app": "jarvis", "name": host, "port": _discovery_web_port,
-            "pcNumber": jarvis_numbers.pc_number(), "tabletPairing": True}
+    # Never broadcast any token or code: discovery only says "a Jarvis PC
+    # is here". Connecting still needs Solo's Allow tap on this PC
+    # (phone_link), local WiFi only, no cloud.
+    payload = phone_link.discovery_payload(host, _discovery_web_port)
+    payload["pcNumber"] = jarvis_numbers.pc_number()
+    return payload
 
 
 def _broadcast_targets():
@@ -257,6 +260,16 @@ class Handler(BaseHTTPRequestHandler):
             if not target.exists():
                 return self._send(404, b"Not found", "text/plain")
             return self._send(200, target.read_bytes(), ctype)
+        if path == "/api/phone-link/request-status":
+            return self._json(200, phone_link.request_status(
+                self.client_address[0], (query.get("id") or [""])[0]))
+        if path == "/api/phone-link/pending":
+            # PC side only: this computer itself (loopback) with its token.
+            if self.client_address[0] not in ("127.0.0.1", "::1") or not self._authorised(query):
+                return self._json(401, {"error": "PC only."})
+            return self._json(200, {"pending": phone_link.pending_requests(),
+                                    "link": phone_link.link_status(
+                                        self.client_address[0], "")})
         if path == "/api/tablet/status":
             return self._json(200, tablet_link.status(
                 self.client_address[0], self.headers.get("X-Jarvis-Session", "")))
@@ -268,7 +281,7 @@ class Handler(BaseHTTPRequestHandler):
             sess = tablet_link._session(self.client_address[0],
                                         self.headers.get("X-Jarvis-Session", ""))
             if not sess:
-                return self._json(401, {"error": "Not connected. Pair once with the code on your computer."})
+                return self._json(401, {"error": "Not connected. Tap Connect on your phone and Allow on your computer first."})
             base = project_dir((query.get("project") or [""])[0])
             if base is None:
                 return self._send(404, b"No such project.", "text/plain")
@@ -340,8 +353,30 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path in ("/api/phone-link/request", "/api/phone-link/approve", "/api/phone-link/deny"):
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 8000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            ip = self.client_address[0]
+            if path == "/api/phone-link/request":
+                # Phone tapped Connect after discovering this PC. No code.
+                result = phone_link.request_pair(ip, data.get("device", "Solo's phone"))
+                return self._json(200 if result.get("ok") else 403, result)
+            # Approve / deny happen on the PC itself: loopback + PC token.
+            if ip not in ("127.0.0.1", "::1") or not self._authorised():
+                return self._json(401, {"error": "Allow taps happen on the computer itself."})
+            if path == "/api/phone-link/approve":
+                return self._json(200, phone_link.approve(data.get("requestId", "")))
+            return self._json(200, phone_link.deny(data.get("requestId", "")))
         if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget"):
-            # Tablet link: same WiFi only + pairing code / session token.
+            # Fallback link only: same WiFi + pairing code / session token.
+            # The normal flow is /api/phone-link/* above (discovery + Allow).
             length = int(self.headers.get("Content-Length", 0))
             if length > 8000:
                 return self._json(413, {"error": "message too long"})
@@ -353,7 +388,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "bad request"})
             ip = self.client_address[0]
             if path == "/api/tablet/pair":
-                result = tablet_link.pair(ip, data.get("code", ""), data.get("device", "Tablet"))
+                result = tablet_link.pair(ip, data.get("code", ""), data.get("device", "Phone"))
                 return self._json(200 if result.get("ok") else 401, result)
             token = self.headers.get("X-Jarvis-Session", "") or str(data.get("session", ""))
             if path == "/api/tablet/disconnect":
@@ -562,8 +597,9 @@ def main():
     if args.lan and scheme == "http":
         print("Note: phone microphone and 'Add to Home Screen' need HTTPS. See README for Tailscale.")
     print("Keep this token private. Press Ctrl+C to stop.")
-    print(f"Tablet link (same WiFi): enter IP {shown_host} and pairing code "
-          f"{tablet_link.pairing_code()} in Jarvis Mobile > Computer tab (once — Jarvis remembers your tablet).")
+    print("Phone link (same WiFi): Jarvis Mobile on your phone finds this computer "
+          "by itself — tap Connect on the phone, then Allow here. No codes. "
+          "Jarvis remembers your phone after that first Allow.")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

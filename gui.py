@@ -865,6 +865,7 @@ class JarvisWindow:
         self.call_pending = False
         self.call_reply = ""
         self.link_url = ""
+        self._link_prompted = set()
         self.link_var = tk.StringVar(value="Phone link: starting...")
         self.status_var = tk.StringVar(value="Ready")
         self.clock_var = tk.StringVar(value="")
@@ -1124,7 +1125,7 @@ class JarvisWindow:
         linkrow.pack(fill="x", padx=10, pady=(0, 10))
         tk.Label(linkrow, textvariable=self.link_var, bg=BG, fg=MUTE, font=("Consolas", 9), anchor="w").pack(
             side="left", fill="x", expand=True)
-        self._button(linkrow, "Forget tablets", self.forget_tablets).pack(side="right")
+        self._button(linkrow, "Forget phone", self.forget_tablets).pack(side="right")
         callrow = tk.Frame(self.root, bg=BG)
         callrow.pack(fill="x", padx=10, pady=(0, 10))
         self.call_var = tk.StringVar(value="Phone-call style: tap Call Jarvis, then just talk.")
@@ -1147,7 +1148,6 @@ class JarvisWindow:
         self._button(buddyrow, "🧭 Walk me through", self.walkthrough_start).pack(side="right")
         self._button(buddyrow, "🐻 Cursor buddy", self.toggle_buddy).pack(side="right")
         self._button(buddyrow, "⏰ Start with Windows", self.toggle_autostart).pack(side="right")
-        self._button(linkrow, "New pairing code", self.new_pairing_code).pack(side="right")
         ghrow = tk.Frame(self.root, bg=BG)
         ghrow.pack(fill="x", padx=10, pady=(0, 10))
         self.github_var = tk.StringVar(value="🐙 GitHub: not connected — connect once, Jarvis remembers you")
@@ -1833,43 +1833,70 @@ class JarvisWindow:
                 url = "http://%s:%d/?token=%s" % (host, config.WEB_PORT, token)
                 self.link_url = url
                 try:
-                    import tablet_link
-                    devices = tablet_link.connected_devices()
-                    remembered = tablet_link.remembered_devices()
-                    note = ("Connected: " + ", ".join(devices)) if devices else (
-                        ("Remembered: " + ", ".join(remembered) +
-                         " (auto-reconnects, no code)") if remembered
-                        else "Jarvis Mobile > Computer tab (pair once)")
-                    self.link_var.set(
-                        "Tablet link (same WiFi): IP %s   Pairing code: %s   %s"
-                        % (host, tablet_link.pairing_code(), note))
+                    import phone_link
+                    status = phone_link.link_status(host, "")
+                    self.link_var.set("Phone link (same WiFi): " + status["text"])
+                    for req in status["pending"]:
+                        if req["requestId"] not in self._link_prompted:
+                            self._link_prompted.add(req["requestId"])
+                            self._prompt_phone_allow(req)
                 except Exception:
                     self.link_var.set("Phone link: " + url)
         except Exception:
             pass
         self.root.after(2000, self._poll_link)
 
+    def _prompt_phone_allow(self, req):
+        """PC-side Allow prompt: Solo's one tap lets the phone in.
+
+        Runs on the Tk thread (called from _poll_link). Approving issues
+        the remembered session (phone_link -> tablet_link store); denying
+        issues nothing. This is the ONLY pairing step on the PC — there
+        is no code to read or type anywhere.
+        """
+        try:
+            from tkinter import messagebox
+            import phone_link
+            allow = messagebox.askyesno(
+                "Jarvis — phone connecting",
+                (req.get("device") or "Solo's phone") +
+                " wants to connect to Jarvis on this computer.\n\n"
+                "Allow it? Jarvis will remember this phone, so this is "
+                "the only time you tap this (until you Forget it).")
+            if allow:
+                result = phone_link.approve(req["requestId"])
+                msg = result.get("message") or "Phone connected."
+            else:
+                phone_link.deny(req["requestId"])
+                msg = "Okay — that phone was not let in."
+            self.status_var.set(msg)
+            self._append("Jarvis", msg)
+        except Exception:
+            pass
+
     def new_pairing_code(self):
-        """New code for pairing new tablets; remembered tablets stay paired."""
+        """Buried fallback only (not shown as a button): a fresh code for
+        hand-pairing when discovery is blocked. Remembered phones stay."""
         try:
             import tablet_link
             code = tablet_link.reset_pairing_code()
-            self.status_var.set("New tablet pairing code: " + code)
-            self._append("Jarvis", "New tablet pairing code: " + code +
-                         ". Tablets Jarvis already remembers stay connected. "
-                         "Use Forget tablets to unpair them. Same WiFi only.")
+            self.status_var.set("New fallback pairing code: " + code)
+            self._append("Jarvis", "New fallback pairing code: " + code +
+                         ". Phones Jarvis already remembers stay connected. "
+                         "Use Forget phone to unpair them. Same WiFi only.")
         except Exception:
             pass
         self._poll_link()
 
     def forget_tablets(self):
-        """Revoke every remembered tablet pairing (unpair for good)."""
+        """Revoke every remembered phone pairing (unpair for good)."""
         try:
             import tablet_link
             count = tablet_link.forget_all()
-            self.status_var.set("Forgot %d remembered tablet(s)." % count)
-            self._append("Jarvis", "Forgot %d remembered tablet(s). "
-                         "They will need the pairing code to connect again." % count)
+            self.status_var.set("Forgot %d remembered phone(s)." % count)
+            self._append("Jarvis", "Forgot %d remembered phone(s). "
+                         "They will need to tap Connect and get your Allow "
+                         "tap to connect again." % count)
         except Exception:
             pass
         self._poll_link()
@@ -2359,7 +2386,14 @@ class JarvisWindow:
             self.cpu_var.set(gauge_text("CPU", stats["cpu"]))
             self.ram_var.set(gauge_text("RAM", stats["ram"]))
             self.disk_var.set(gauge_text("DISK", stats["disk"]))
-            self.phone_state_var.set("●  PHONE LINK  " + ("ONLINE" if self.link_url else "STARTING"))
+            try:
+                import tablet_link as _tl
+                _phones = _tl.connected_devices()
+            except Exception:
+                _phones = []
+            self.phone_state_var.set("●  PHONE LINK  " + (
+                "CONNECTED: " + ", ".join(_phones) if _phones else
+                ("LOOKING — NO PHONE FOUND" if self.link_url else "STARTING")))
         c = self.canvas
         W = max(c.winfo_width(), 380)
         H = max(c.winfo_height(), 320)

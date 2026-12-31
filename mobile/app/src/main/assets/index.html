@@ -282,20 +282,28 @@ It answers as whichever brain is active — Jarvis or Lilbear — using that bra
 <div class="small" id="modelOut"></div>
 </div></section>
 
-<section class="view" id="view-computer"><div class="panel"><h2>// 💻 TABLET TO COMPUTER</h2>
-<div class="small">Control Jarvis on your computer from this tablet. <b>Same WiFi only, no cloud.</b>
-Pair <b>once</b> with the code — Jarvis remembers this tablet and auto-reconnects
-on the same WiFi with no code again. Risky commands ask you first.</div>
-<label>1. Computer IP address (shown at the bottom of Jarvis on your computer)</label>
-<input id="pcIp" placeholder="e.g. 192.168.1.20" inputmode="decimal">
-<label>2. Pairing code (6 numbers shown on your computer)</label>
-<input id="pcCode" placeholder="e.g. 123456" inputmode="numeric" maxlength="6">
+<section class="view" id="view-computer"><div class="panel"><h2>// 💻 PHONE TO COMPUTER</h2>
+<div class="small">Control Jarvis on your computer from this <b>phone</b>. <b>Same WiFi only, no cloud.</b>
+Your phone finds your computer <b>by itself</b> — no IP to type, no code.
+Tap <b>Connect</b> once, then tap <b>Allow</b> once on your computer.
+After that Jarvis remembers your phone and reconnects by itself.</div>
+<div class="small" id="pcFound" style="margin-top:8px">Looking for your computer on this WiFi…</div>
 <div class="btns" style="margin-top:8px">
-<button class="primary" onclick="pcPair()">🔗 Connect to computer</button>
+<button class="primary" id="pcConnectBtn" onclick="pcConnect()">🔗 Connect to my computer</button>
+<button onclick="pcFind()">🔍 Look again</button>
 <button onclick="pcStatus()">Check connection</button>
 <button onclick="pcDisconnect()">Disconnect (remember me)</button>
 <button onclick="pcForget()" style="background:#7a1010">Forget this computer</button></div>
 <div class="small" id="pcOut" style="margin-top:8px">Not connected yet.</div>
+<details style="margin-top:10px"><summary class="small">Advanced — trouble connecting? Connect by hand</summary>
+<div class="small" style="margin-top:6px">Only if your phone cannot find your computer by itself
+(some guest WiFi blocks finding). Type the computer IP and the pairing code shown on your computer.</div>
+<label>Computer IP address</label>
+<input id="pcIp" placeholder="e.g. 192.168.1.20" inputmode="decimal">
+<label>Pairing code (6 numbers shown on your computer)</label>
+<input id="pcCode" placeholder="e.g. 123456" inputmode="numeric" maxlength="6">
+<div class="btns" style="margin-top:8px">
+<button onclick="pcPair()">Connect by hand</button></div></details>
 <label>Command for your computer</label>
 <div class="inputRow"><input id="pcCmd" placeholder="e.g. open youtube / volume up / say hello">
 <button class="primary" onclick="pcSend()">SEND TO PC</button></div>
@@ -312,12 +320,12 @@ on the same WiFi with no code again. Risky commands ask you first.</div>
 <button onclick="pcQuick('say hello Solo, Jarvis is connected')">🗣 Speak on PC</button>
 </div>
 <div class="small" style="margin-top:8px">Jarvis will not shut down, delete, buy, pay, log in, or type/click
-for you from the tablet. Lock and screenshot ask you to confirm first.</div>
+for you from your phone. Lock and screenshot ask you to confirm first.</div>
 </div></section>
 
 <section class="view" id="view-github"><div class="panel"><h2>// 🐙 GITHUB — YOUR REPOS</h2>
 <div class="small">Connect <b>once</b>, Jarvis remembers you on this device. Your token is
-encrypted on this phone/tablet only — never in the app, never shown.
+encrypted on this phone only — never in the app, never shown.
 Jarvis asks before merge or delete, always.</div>
 <div class="small" id="ghStatus" style="margin-top:6px">Not connected yet.</div>
 <label>1. Paste your GitHub token (masked)</label>
@@ -1107,46 +1115,85 @@ function claimRewards(){const app=prompt('Which reward app, Solo? e.g. Fetch, Mi
   ||'Claiming needs Accessibility permission on.');
   say('If a cash out, redeem, or pay screen appears, Jarvis stops and asks you, Solo.');},3500);}
 
-/* ---------- tablet to computer (same WiFi, pairing code, no cloud) ---------- */
-store.pc=store.pc||{ip:'',session:''};
-let pcPending={},pcSeq=0;
+/* ---------- phone to computer: auto-discovery + one-tap Connect + PC Allow ----------
+   No codes, no typing an IP. This phone finds the PC by itself (UDP
+   discovery in the native bridge), Solo taps Connect here, then taps
+   Allow once on the PC. The remembered session is saved on the phone,
+   so it reconnects by itself. The IP+code pair flow below is a buried
+   fallback inside the Advanced <details> only. */
+store.pc=store.pc||{ip:'',session:'',name:''};
+let pcPending={},pcSeq=0,pcRequestId='';
 function pcOut(m){$('pcOut').textContent=m;log('Jarvis',m);}
-function pcRestore(){$('pcIp').value=store.pc.ip||'';
+function pcRestore(){
+ if(store.pc.ip)$('pcIp').value=store.pc.ip;
  if(store.pc.session&&store.pc.ip){pcOut('Jarvis remembers your computer — reconnecting, no code needed…');pcStatus(true);}
- else pcOut('Not connected yet. Enter the IP and pairing code once — Jarvis will remember this tablet.');}
+ else{pcOut('Not connected yet. Your phone finds your computer by itself — tap Connect, then Allow on the computer. No codes.');pcFind();}}
 function pcCall(path,body,cb){
  if(!window.JarvisNative||!JarvisNative.pcRequest){cb({ok:false,error:'Computer link needs the Jarvis Android app.'});return;}
  const id='pc'+(++pcSeq);pcPending[id]=cb;
  JarvisNative.pcRequest(id,$('pcIp').value.trim()||store.pc.ip,path,store.pc.session||'',
   body?JSON.stringify(body):'');
  setTimeout(()=>{if(pcPending[id]){delete pcPending[id];
-  cb({ok:false,error:'No answer from your computer. Same WiFi? Jarvis open on the computer? IP right?'});}},20000);}
+  cb({ok:false,error:'No answer from your computer. Same WiFi? Jarvis open on the computer?'});}},20000);}
 window.jarvisPcResult=function(id,jsonText){const cb=pcPending[id];if(!cb)return;delete pcPending[id];
  let j;try{j=JSON.parse(jsonText);}catch(e){j={ok:false,error:'Bad answer from your computer.'};}cb(j);};
+function pcFind(){
+ const el=$('pcFound');if(el)el.textContent='Looking for your computer on this WiFi…';
+ if(!window.JarvisNative||!JarvisNative.discoverPc){if(el)el.textContent='Finding your computer needs the Jarvis Android app.';return;}
+ const id='pc'+(++pcSeq);
+ pcPending[id]=j=>{
+  if(j.ok&&j.ip){store.pc.ip=j.ip;store.pc.name=j.name||'your computer';save();
+   $('pcIp').value=j.ip;
+   if(el)el.textContent='Found: Jarvis on '+store.pc.name+' ('+j.ip+'). Tap Connect!';
+   if(store.pc.session)pcStatus(true);}
+  else if(el)el.textContent='No computer found yet. Same WiFi? Jarvis open on the computer? Tap Look again.';};
+ JarvisNative.discoverPc(id);
+ setTimeout(()=>{if(pcPending[id]){delete pcPending[id];
+  if(el)el.textContent='No computer found yet. Same WiFi? Jarvis open on the computer? Tap Look again.';}},9000);}
+function pcConnect(){
+ if(store.pc.session&&store.pc.ip){pcStatus(true);return;}
+ const go=()=>{pcOut('Asking your computer… now tap Allow on the computer — just once.');
+  pcCall('/api/phone-link/request',{device:"Solo's phone"},j=>{
+   if(!j.ok||!j.requestId){pcOut(j.error||'Your computer did not answer. Same WiFi? Jarvis open on the computer?');return;}
+   pcRequestId=j.requestId;pcPollAllow(0);});};
+ if(store.pc.ip){go();}
+ else{pcOut('Looking for your computer first…');pcFind();
+  setTimeout(()=>{if(store.pc.ip)go();else pcOut('No computer found yet. Same WiFi? Jarvis open on the computer? Or use Advanced below.');},6000);}}
+function pcPollAllow(n){
+ if(!pcRequestId)return;
+ pcCall('/api/phone-link/request-status?id='+encodeURIComponent(pcRequestId),null,j=>{
+  if(j.ok&&j.status==='approved'&&j.session){store.pc.session=j.session;save();pcRequestId='';
+   pcOut('Connected! Jarvis remembers this phone — next time it reconnects by itself, no code and no Allow tap. Try: open youtube');
+   say('Connected to your computer, Solo. I will remember your phone.');return;}
+  if(j.status==='denied'){pcRequestId='';pcOut('The computer said no this time. Tap Connect and Allow when you are ready.');return;}
+  if(j.status==='expired'||n>40){pcRequestId='';pcOut('That took too long — tap Connect again, then Allow on the computer.');return;}
+  pcOut('Waiting… tap Allow on your computer (it is asking you now).');
+  setTimeout(()=>pcPollAllow(n+1),3000);});}
+/* Buried fallback only (Advanced section): pair by hand with IP + code. */
 function pcPair(){const ip=$('pcIp').value.trim(),code=$('pcCode').value.trim();
  if(!ip||code.length<6){pcOut('Type the computer IP and the 6-number pairing code first.');return;}
  store.pc.ip=ip;store.pc.session='';save();pcOut('Connecting to your computer…');
- pcCall('/api/tablet/pair',{code:code,device:'Solo tablet'},j=>{
+ pcCall('/api/tablet/pair',{code:code,device:"Solo's phone"},j=>{
   if(j.ok&&j.session){store.pc.session=j.session;save();$('pcCode').value='';
-   pcOut('Connected! Jarvis remembers this tablet — next time it reconnects by itself, no code. Try: open youtube');
+   pcOut('Connected! Jarvis remembers this phone — next time it reconnects by itself, no code. Try: open youtube');
    say('Connected to your computer, Solo. I will remember you.');}
   else pcOut(j.error||'Could not connect. Check the IP and code.');});}
-function pcStatus(auto){if(!store.pc.session){pcOut('Not connected yet. Pair once with the code — Jarvis remembers you after that.');return;}
+function pcStatus(auto){if(!store.pc.session){if(!auto)pcOut('Not connected yet. Tap Connect — Jarvis remembers you after the first Allow.');return;}
  pcCall('/api/tablet/status',null,j=>{
-  if(j.ok)pcOut('Connected (remembered, no code needed): '+((j.devices||[]).join(', ')||j.device||'Solo tablet')+'.');
-  else if(/Not connected|Pair once/.test(j.error||'')){store.pc.session='';save();
-   pcOut('Your computer forgot this tablet. Pair once more with the code shown on it.');}
+  if(j.ok)pcOut('Connected (remembered, no code needed): '+((j.devices||[]).join(', ')||j.device||"Solo's phone")+'.');
+  else if(/Not connected/.test(j.error||'')){store.pc.session='';save();
+   pcOut('Your computer forgot this phone. Tap Connect and Allow once more.');}
   else pcOut(auto?'Could not reach your computer yet. Same WiFi? Jarvis open on the computer? I will keep your saved connection.'
    :(j.error||'Could not reach your computer. Same WiFi? Jarvis open on the computer?'));});}
 function pcDisconnect(){pcCall('/api/tablet/disconnect',{},j=>{
- pcOut('Disconnected for now. Jarvis remembers this tablet, so reconnecting needs no code — tap Check connection.');});}
-function pcForget(){if(!confirm('Forget this computer? You will need the pairing code to connect again.'))return;
+ pcOut('Disconnected for now. Jarvis remembers this phone, so reconnecting needs no code — tap Check connection.');});}
+function pcForget(){if(!confirm('Forget this computer? You will tap Connect and Allow again to reconnect.'))return;
  pcCall('/api/tablet/forget',{},j=>{store.pc.session='';store.pc.ip='';save();
-  $('pcIp').value='';$('pcCode').value='';pcOut('Forgotten. Pair with the code again whenever you want.');});}
+  $('pcIp').value='';$('pcCode').value='';pcOut('Forgotten. Tap Connect whenever you want to connect again.');});}
 function pcQuick(cmd){$('pcCmd').value=cmd;pcSend();}
 function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
  if(!cmd){pcOut('Type a command first, like: open youtube');return;}
- if(!store.pc.session){pcOut('Pair once with the IP and code first — Jarvis remembers you after that.');return;}
+ if(!store.pc.session){pcOut('Connect first — tap Connect above, then Allow once on your computer.');return;}
  const risky=/\b(lock|screenshot|capture|brightness)\b/i.test(cmd);
  if(risky&&!confirmed){
   if(!confirm('Run "'+cmd+'" on your computer?')){pcOut('Cancelled. Nothing ran on your computer.');return;}
@@ -1171,7 +1218,7 @@ function engineSlug(desc){
 function engineConcept(redo){
  const desc=$('engineDesc').value.trim();
  if(!desc){engineOut('Describe your game first, Solo.');return;}
- if(!store.pc.session){engineOut('Pair with your computer first (Computer tab) — the engine picture is made on the computer, and this phone shows the same picture.');return;}
+ if(!store.pc.session){engineOut('Connect to your computer first (Computer tab) — the engine picture is made on the computer, and this phone shows the same picture.');return;}
  engineOut(redo?'Making another take of the picture…':'Making the picture of your game…');
  pcCall('/api/tablet/command',{text:'engine concept: '+desc,confirmed:false},j=>{
   if(!j.ok){engineOut(j.error||'Your computer did not answer.');return;}
@@ -1182,7 +1229,7 @@ function engineConcept(redo){
 function engineBuild(){
  const desc=$('engineDesc').value.trim();
  if(!desc){engineOut('Describe your game first, Solo.');return;}
- if(!store.pc.session){engineOut('Pair with your computer first (Computer tab), then tap Build.');return;}
+ if(!store.pc.session){engineOut('Connect to your computer first (Computer tab), then tap Build.');return;}
  const target=$('engineTarget').value;
  const suffix=target==='phone'?' on my phone':target==='computer'?' on the computer':' store only';
  engineOut('Building your game on your computer — picture, world, level, models, the whole game, checked against your words. This can take a little while…');
@@ -1193,12 +1240,12 @@ function engineBuild(){
   engineOut(j.reply||'Build finished.');
   say('Your game build is back, Solo. The checklist on screen says exactly what is in the game — and anything that is missing.');});}
 function engineStatus(){
- if(!store.pc.session){engineOut('Pair with your computer first (Computer tab).');return;}
+ if(!store.pc.session){engineOut('Connect to your computer first (Computer tab).');return;}
  pcCall('/api/tablet/command',{text:'engine status',confirmed:false},j=>{
   engineOut(j.ok?(j.reply||'No build yet.'):('Could not reach your computer. '+(j.error||'')));});}
 function engineGetApk(){
  if(!window.JarvisNative||!JarvisNative.pcDownloadApk){engineOut('Getting the game needs the Jarvis Android app.');return;}
- if(!store.pc.session){engineOut('Pair with your computer first (Computer tab).');return;}
+ if(!store.pc.session){engineOut('Connect to your computer first (Computer tab).');return;}
  const desc=$('engineDesc').value.trim();
  if(!desc){engineOut('Describe the game first — Jarvis uses the same words to find its folder on your computer.');return;}
  const id='pc'+(++pcSeq);pcPending[id]=j=>{
