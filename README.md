@@ -10,7 +10,7 @@
 git clone https://github.com/solo23cute/jarvis.git
 cd jarvis
 pip install -r requirements.txt
-python get_model.py          # downloads the chat model once (about 4.7 GB)
+python get_model.py          # installs the local model once into Jarvis_Data
 python main.py --check
 ```
 No GitHub clone? Use the green **Code > Download ZIP** button, unzip it, and run the same commands.
@@ -147,9 +147,7 @@ Ask Jarvis about the `uncensored_ai_ecosystem` tool to hear what each project
 contributes and which capabilities are actually integrated.
 
 Jarvis can also inspect installed local models with `list_local_models` and switch
-to an already-installed Ollama model or an existing GGUF file with
-`select_local_model`. Model selection is saved for the next launch; these tools
-never download weights automatically. The optional `install_ollama_model` tool can download a model after you approve it, assign it a neutral local name, verify it, and switch Jarvis to it. See [Local Brain Profiles](docs/LOCAL-BRAIN-PROFILES.md).
+to an existing GGUF model file with `select_local_model`. Use `install_local_model` to download a compatible model into Jarvis's own data folder after approval. Jarvis loads it directly through its embedded runtime. See [Local Brain Profiles](docs/LOCAL-BRAIN-PROFILES.md).
 
 ## Merged from Lil-Bear AI Studio + RemakeCraft — take apps apart, re-craft them
 
@@ -280,8 +278,7 @@ local models are less precise than the large cloud models, so expect the marker 
 Jarvis is 100% free: no paid APIs, no API keys, no subscriptions, no trial credits and no required accounts.
 The whole project is open source under the MIT License (`LICENSE`): use it, change it, share it, sell it.
 - **Phone brain:** runs inside the app. No server, no key, no sign-up. Weather uses Open-Meteo (free, no key).
-- **PC brain:** a free local model through Ollama, or the built-in model file from Hugging Face (free download,
-  then offline). No cloud AI bill.
+- **PC brain:** a free local GGUF model loaded directly inside Jarvis (download once, then offline). No separate model server or cloud AI bill.
 - **Internet features:** Wikipedia, Bing RSS news/search and Open-Meteo weather are free and keyless.
   GitHub tools use the free `gh` CLI with your free GitHub account, and only if you choose to use them.
 - **Optional extras:** Home Assistant is self-hosted on your own network; Tailscale (free for personal use) is
@@ -289,7 +286,7 @@ The whole project is open source under the MIT License (`LICENSE`): use it, chan
 - **Privacy:** memory, reminders, to-do, calendar and games stay on your device (phone storage or your PC).
   Nothing is sold or sent to a paid service. The phone's speech recognition may use Google's or Apple's
   built-in service; Jarvis itself needs no key for it.
-- **Downloads:** Ollama models, Vosk models and Piper voices are downloaded once, then run offline.
+- **Downloads:** the Jarvis model file, Vosk model and Piper voice are downloaded once, then run offline.
 
 ## Voice approvals — speak to authorize Jarvis
 
@@ -357,8 +354,8 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   release, not stored in the git repo, so the repo stays small). It is a ready one-file Windows program. It opens
   **Jarvis's own window** with an animated voice orb, chat, a Talk button, Always listen, Voice on/off, Settings,
   a Copy link button for the phone, and status text. It also runs the phone web app in the background, so your
-  phone can connect while the window is open. The Python packages are bundled. The chat model (about 4.7 GB) is
-  optional: Jarvis uses Ollama, the free online brain or the small offline brain without it. Windows may ask to
+  phone can connect while the window is open. The Python packages are bundled. The local model (about 2.5 GB) is
+  optional: Jarvis uses the free online brain or small offline brain if it is not installed. Windows may ask to
   allow it through the firewall, which lets your phone connect. For the old terminal mode use `Jarvis.exe --console`
   (or `python launcher.py --text`). To rebuild it on a Windows PC, run `build_windows.bat`; to try it without
   building, run `python launcher.py`.
@@ -394,9 +391,9 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
   with a router app or smart plug, then use the Tailscale link.
 - **Run Jarvis.exe from any folder or drive:** the exe does not need a fixed install folder. It runs from a
   folder on any drive, a USB stick or the Desktop. It keeps its data (projects, memory, token, models) in a
-  `Jarvis_Data` folder next to the exe. If that folder cannot be written or has less than about 6 GB free,
+  `Jarvis_Data` folder next to the exe. If that folder cannot be written or has less than about 4 GB free,
   Jarvis uses the user's app data folder, or another drive with more free space. It still starts when there is
-  not enough space for the chat model: it skips the 4.7 GB download and uses Ollama or the built-in answers.
+  not enough space for the local model: it skips the download and uses the free online or small offline fallback.
   To pick the folder yourself, set `JARVIS_DATA_DIR` (for example `set JARVIS_DATA_DIR=D:\Jarvis_Data`) before
   you start the exe. The Windows installer lets you choose any folder or drive too.
 - **Android (Jarvis Mobile, for phones and tablets):** scan [Jarvis-Mobile-QR.png](Jarvis-Mobile-QR.png) with your phone camera, or download [Jarvis.apk](https://github.com/solo23cute/jarvis/releases/download/v5.2/Jarvis.apk) from the
@@ -515,11 +512,7 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 
 ## 17. Without Ollama or free disk space
 
-Jarvis's chat brain works without Ollama and without the big model file. In order it tries:
-- **Ollama** (if it is running on this PC), then
-- **the local model file** through `llama-cpp-python`: `python get_model.py` downloads Qwen2.5-Coder 7B
-  (free, about 4.7 GB) into `jarvis_models`. `pip install -r requirements.txt` installs `llama-cpp-python`.
-  On Windows, install Visual Studio Build Tools (C++ workload) if the install needs compiling.
+Jarvis's PC brain runs directly inside the application through `llama-cpp-python` and a local GGUF model. `python get_model.py` installs the model into Jarvis's own `jarvis_models` folder. No separate model server is required. If the local model is not installed, Jarvis uses the free online brain when internet is available, then its small offline fallback.
 - **the free online brain** (`free_brain.py`): the same free keyless AI services as the phone app, with no
   key, no account and no disk space needed. It keeps answers and rate limits in memory only. If the model
   file is missing, the disk is full, or the model cannot start, Jarvis uses this online brain by itself.
@@ -528,14 +521,12 @@ Jarvis's chat brain works without Ollama and without the big model file. In orde
   jobs with no model and no disk space: time and date, reminders, to-do list, shopping list, calendar, memory,
   weather (when internet is on), and small apps it builds offline (calculator, notes, to-do list, stopwatch,
   quiz or a simple web page via `craft_app`). For other requests it says what offline mode can do.
-- `JARVIS_LLM=auto` (default) tries Ollama, then the model file, then the free online brain.
-  `JARVIS_LLM=llamacpp` skips Ollama. `JARVIS_LLM=ollama` uses Ollama then the free online brain.
+- `JARVIS_LLM=llamacpp` is the default and loads the local model directly in Jarvis. `JARVIS_LLM=ollama` remains an optional legacy setting, but is not required.
 - **Phone and tablet:** the app already uses its built-in offline brain first and the free online brain for
   coding, writing and questions. It needs no model file and no PC. If phone storage is full or blocked, the
   app keeps working and only keeps that session's settings in memory.
 
-**Still needs a vision model (Ollama):** the screen helper (`jarvis_vision.py`) and the desktop agent
-(`desktop_agent.py`) need a model that can see images. Without Ollama, those two features are off for now.
+**Separate vision feature:** screen inspection (`jarvis_vision.py`) and desktop image understanding (`desktop_agent.py`) still have their own optional vision-model setup. This does not affect Jarvis's built-in text brain.
 Voice, chat, coding, games, graphics, the phone app, and the Windows and Android builds all work without Ollama.
 
 ## 18. Personal assistant features
@@ -613,7 +604,7 @@ at a time. Full details: [docs/SECOND-BRAIN.md](docs/SECOND-BRAIN.md).
 | "Is Lilbear live?" | `brain_status` (her live engine right now, plus the active brain) |
 
 **Live, just like Jarvis:** Lilbear answers through the very same live connection Jarvis's own brain
-uses — the same Ollama, the same local model file, the same free keyless online brain, the same settings
+uses — the same embedded local model file, the same free keyless online brain, the same settings
 in `config.py`. There is no second provider and no API key anywhere. When Jarvis's brain is connected,
 she is connected. Her status is stated in every brain reply (`brain_status`, `which_brain`,
 `switch_brain`, `ask_lilbear`) and on the PC window's **LILBEAR BRAIN** line (`LIVE · OLLAMA`,
