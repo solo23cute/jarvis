@@ -52,6 +52,11 @@ def answer_in_background(text, call_back=True):
         if not reply:
             reply = "Done."
         try:
+            import call_on_finish
+            call_on_finish._record("in", text, reply, "answered (no window open)")
+        except Exception:
+            pass
+        try:
             from voice import speak
             speak(reply)
         except Exception:

@@ -202,6 +202,22 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <div id="panels">
   <div class="panel" id="p-memory"></div>
   <div class="panel" id="p-brains">
+    <h4>Switch Jarvis — brain, persona, look</h4>
+    <p style="font-size:12px;color:var(--mute)">One place to switch who Jarvis is, what he thinks with, and how he looks — the holographic face is one look setting among many. The same switches work in the PC app window and here through the PC link, and every switch applies right away and is remembered per persona.</p>
+    <div id="switcherStatus" style="font-size:12px;color:var(--mute);margin:6px 0 10px">Loading the switcher…</div>
+    <div class="field"><label for="swPersona">Persona — who you are talking to</label><select id="swPersona"><option value="">Connect to Jarvis PC to load personas</option></select></div>
+    <div class="rrow"><button class="act" id="swPersonaGo">Switch persona</button></div>
+    <div class="field"><label for="swBrain">Brain — what they think with</label><select id="swBrain"></select></div>
+    <div class="field"><label for="swBrainModel">Own-brain model file (only for Jarvis's own brain)</label><select id="swBrainModel"><option value="">The picker's choice</option></select></div>
+    <div class="rrow"><button class="act" id="swBrainGo">Switch brain</button></div>
+    <div id="swBrainDetail" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
+    <div class="field"><label for="swShelf">Brain shelf — a downloadable brain for this persona</label><select id="swShelf"></select></div>
+    <div class="rrow"><button class="qb" id="swShelfPick">Give this brain to the persona</button><button class="qb" id="swShelfDownload">Download selected brain</button></div>
+    <div class="field"><label for="swStyle">Look — colours</label><select id="swStyle"></select></div>
+    <div class="field"><label for="swDesign">Look — design</label><select id="swDesign"></select></div>
+    <div class="field"><label for="swHologram">Look — holographic face</label><select id="swHologram"></select></div>
+    <div class="rrow"><button class="act" id="swLookGo">Switch look</button><button class="qb" id="swRefresh">Refresh switcher</button></div>
+    <div id="swSpecialists" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
     <h4>Jarvis specialist brains</h4>
     <p style="font-size:12px;color:var(--mute)">Distinct specialist personalities using Jarvis's configured brain. No separate public model download or paid unlock. A PC link is required to use these Python-backed specialist profiles from the phone.</p>
     <div class="field"><label for="specialistSelect">Choose a brain</label><select id="specialistSelect"><option value="">Connect to Jarvis PC to load brains</option></select></div>
@@ -295,6 +311,34 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <button class="qbtn" data-make="3d">3D maze</button>
     <div id="gameList"></div>
     <div id="pcGameList"></div>
+    <h4>Level designs — see the actual level Jarvis designed</h4>
+    <p style="font-size:12px;color:var(--mute)">This picture is drawn from the design itself — the real lanes, blocked lanes, obstacles, places and the theme's own colors. Not a stock picture.</p>
+    <div class="rrow" style="margin-top:0">
+      <select id="designGame"><option>Candy Rush</option><option>Puffle Rush</option><option>Armyverse</option><option>SpriteHollow</option></select>
+      <select id="designTheme"><option value="candy">Candy Kingdom</option><option value="snow">Snowy Hills</option><option value="galaxy">Gumdrop Galaxy</option><option value="haunted">Haunted Carnival</option><option value="underwater">Coral Reef</option><option value="volcano">Lava Volcano</option><option value="jungle">Mushroom Forest</option><option value="neon">Neon City Night</option><option value="medieval">Castle Kingdom</option><option value="future">San Aurelio 2099</option></select>
+      <select id="designDifficulty"><option>easy</option><option selected>normal</option><option>hard</option><option>expert</option></select>
+      <button class="qb" id="designMake">Design it &amp; show me</button>
+      <button class="qb" id="designLatest">Show latest design</button>
+    </div>
+    <div id="designPicture" style="max-width:100%;overflow-x:auto;margin:8px 0"></div>
+    <div id="designOut" style="white-space:pre-wrap;font-size:13px">No design shown yet. Ask Jarvis to design a level, or design one here — the picture IS the level he designed.</div>
+    <h4>Game engine — watch Jarvis build your game</h4>
+    <p style="font-size:12px;color:var(--mute)">Describe a game and watch the build stages happen here. The design picture below is drawn from the game's own design data — the same data inside the finished game. Sending to the Bear Den Store happens only when you tap that button.</p>
+    <div class="field"><label for="engineDesc">Describe your game</label><input id="engineDesc" placeholder="e.g. a candy runner where a bear collects coins in a pine forest" autocomplete="off"></div>
+    <div class="rrow" style="margin-top:0">
+      <select id="engineGenre"><option value="">Genre: auto</option><option>runner</option><option>platformer</option><option>shooter</option><option>openworld</option><option>3d</option><option>human3d</option><option>builder</option></select>
+      <select id="engineTarget"><option value="store">Keep on this PC</option><option value="phone">Wrap APK for my phone</option><option value="computer">Install on this PC</option></select>
+      <button class="qb" id="engineBuild">Build my game</button>
+      <button class="qb" id="engineRefresh">Refresh</button>
+    </div>
+    <div id="engineStages" style="font-size:13px;margin:6px 0"></div>
+    <div id="enginePicture" style="max-width:100%;overflow-x:auto;margin:8px 0"></div>
+    <div id="engineOut" style="white-space:pre-wrap;font-size:13px;margin-bottom:8px">No build yet.</div>
+    <div class="rrow" style="margin-top:0">
+      <button class="qb" id="engineInstallPc">Install on this PC</button>
+      <button class="qb" id="engineSendStore">Send to my Store</button>
+    </div>
+    <div id="engineDeliverOut" style="white-space:pre-wrap;font-size:13px"></div>
   </div>
   <div class="panel" id="p-phone">
     <div id="phoneStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">Checking phone...</div>
@@ -384,6 +428,19 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="clickerHead"><img src="clicker-icon.png" alt="Clicker icon"><div><b>Clicker</b><small>Jarvis voice colors - red, purple and blue</small></div></div>
     <div id="pcStatus" style="font-size:13px;color:var(--mute);margin-bottom:8px">No PC connected.</div>
     <div id="pcPanelNums" style="font-size:13px;color:var(--text);font-weight:600;margin-bottom:10px"></div>
+    <h4>My computer — storage, graphics card, email</h4>
+    <div class="rrow" style="margin-top:0">
+      <button class="qb" id="computerCheck">Check my computer</button>
+    </div>
+    <div id="computerOut" style="white-space:pre-wrap;font-size:13px;margin-bottom:10px">Jarvis can check this PC for you: free storage, the graphics card and its memory, CPU and RAM, and your newest email (read-only).</div>
+    <h4>Calling — Jarvis rings your phone (free, in the Jarvis app)</h4>
+    <div class="rrow" style="margin-top:0">
+      <label style="font-size:13px">Call me when a task finishes <input type="checkbox" id="callEnabled"></label>
+      <label style="font-size:13px">when it takes at least <input type="number" id="callMinSeconds" min="0" step="10" style="width:64px"> seconds</label>
+      <button class="qb" id="callSave">Save</button>
+      <button class="qb" id="callNow">Call my phone now (test)</button>
+    </div>
+    <div id="callingOut" style="white-space:pre-wrap;font-size:13px;margin-bottom:10px">When a task finishes, Jarvis can call your phone inside the Jarvis app and speak the result. Calls are free — app to app, no phone company. Quick tasks don't ring unless you say "call me when it's done".</div>
     <div class="rrow" style="margin-top:0">
       <button class="qb" id="pcFind2">Find PC on Wi-Fi</button>
     </div>
@@ -2112,6 +2169,259 @@ $("specialistAsk").onclick = async () => {
     : "The specialist request failed. Check the PC link and Jarvis status, then try again.";
 };
 
+// ---------------------------------------------------------------- switcher
+// One switchboard for brain, persona and look, backed by the PC's
+// /api/switcher (switcher.py). The same panel renders in the PC app
+// window and on the phone through the PC link, so the switching is
+// the same everywhere. Every control applies through the PC and the
+// returned state re-renders the panel, so what you see is the truth.
+let switcherState = null;
+function swFill(id, items, value, textFn) {
+  const select = $(id);
+  if (!select) return;
+  select.innerHTML = "";
+  for (const item of items) {
+    const option = document.createElement("option");
+    option.value = item.value;
+    option.textContent = textFn(item);
+    select.appendChild(option);
+  }
+  if (value) select.value = value;
+}
+function renderSwitcher(state) {
+  if (!state) return;
+  switcherState = state;
+  const status = $("switcherStatus");
+  const per = state.persona || {};
+  if (per.error) { status.textContent = "Personas could not be read: " + per.error; }
+  else {
+    swFill("swPersona", per.list.map(p => ({ value: p.id, name: p.name, tagline: p.tagline })), per.active,
+      p => p.name + (p.tagline ? " — " + p.tagline : ""));
+  }
+  const brain = state.brain || {};
+  if (brain.error) { $("swBrainDetail").textContent = "Brains could not be read: " + brain.error; }
+  else {
+    swFill("swBrain", brain.choices.map(c => ({ value: c.id, name: c.name, available: c.available, def: c.default })), brain.choice.choice,
+      c => c.name + (c.def ? " (default)" : "") + (c.available ? "" : " (not available)"));
+    const models = [{ value: "", name: "The picker's choice" }];
+    for (const name of brain.installed_models || []) models.push({ value: name, name });
+    if (brain.choice.model && !models.some(m => m.value === brain.choice.model)) models.push({ value: brain.choice.model, name: brain.choice.model });
+    swFill("swBrainModel", models, brain.choice.model, m => m.name);
+    const rec = brain.recommendation || {};
+    $("swBrainDetail").textContent = "This PC: " + (rec.ram_gb ? "about " + Math.round(rec.ram_gb) + " GB of RAM" : "RAM unread") +
+      ", " + (rec.tier || "") + " tier. Picker's model: " + (rec.model || "none") + " (" + (rec.source || "") + ").";
+  }
+  const shelf = state.shelf || {};
+  if (!shelf.error) {
+    const rows = [];
+    for (const e of shelf.desktop || []) rows.push({ value: e.id, name: e.name + " — PC brain, " + e.size_gb + " GB, " + e.fits + " on this PC" + (e.downloaded ? ", downloaded" : ", not downloaded") + (e.download_state === "downloading" ? ", downloading…" : "") });
+    for (const e of shelf.phone || []) rows.push({ value: e.id, name: e.name + " — phone brain, " + e.size_gb + " GB, " + e.fits + " on the phone" + (e.downloaded ? ", downloaded" : ", not downloaded") + (e.download_state === "downloading" ? ", downloading…" : "") });
+    swFill("swShelf", rows, "", r => r.name);
+    const picks = shelf.picks || {};
+    const pickLines = Object.keys(picks).map(pid => pid + " carries " + picks[pid]);
+    if (pickLines.length) $("swBrainDetail").textContent += " Shelf picks: " + pickLines.join("; ") + ".";
+  }
+  const look = state.look || {};
+  if (!look.error) {
+    swFill("swStyle", look.styles, look.current.style, s => s.label);
+    swFill("swDesign", look.designs, look.current.design, s => s.label);
+    swFill("swHologram", look.holograms, look.current.hologram, s => s.label);
+    status.textContent = "Talking to " + state.persona_id + ". Look now: " + look.current.label + ", " + look.current.design_label + ", " + look.current.hologram_label + " face.";
+  }
+  const spec = state.specialists || {};
+  if (!spec.error && spec.list) {
+    $("swSpecialists").textContent = "Also in this panel: " + spec.count + " specialist brains (" +
+      spec.list.map(b => b.name).join(", ") + ") — ask or activate one in the Specialist brains section below. They are brains, not personas.";
+  }
+}
+async function loadSwitcher() {
+  const status = $("switcherStatus");
+  if (!status) return;
+  if (!pcBase()) { status.textContent = "Connect to Jarvis PC (Settings > PC link) to use the switcher. In the PC app window it is already connected."; return; }
+  status.textContent = "Loading the switcher…";
+  const result = await pcRequest("GET", "/api/switcher");
+  if (!result || !result.ok || !result.data) { status.textContent = "Could not load the switcher. Check that Jarvis is running on your PC."; return; }
+  renderSwitcher(result.data);
+}
+async function switcherPost(payload, silent) {
+  const status = $("switcherStatus");
+  if (!silent) status.textContent = "Working…";
+  const result = await pcRequest("POST", "/api/switcher", payload);
+  if (result && result.data) {
+    if (result.data.state) renderSwitcher(result.data.state);
+    status.textContent = result.data.message || status.textContent;
+    if (result.data.message) add("jarvis", result.data.message, "joy");
+    return result.data;
+  }
+  status.textContent = "That switch failed. Check the PC link and Jarvis status, then try again.";
+  return null;
+}
+if ($("swPersonaGo")) $("swPersonaGo").onclick = () => {
+  const id = $("swPersona").value;
+  if (!id) { $("switcherStatus").textContent = "Choose a persona first."; return; }
+  switcherPost({ action: "persona", persona: id });
+};
+if ($("swBrainGo")) $("swBrainGo").onclick = () => {
+  const choice = $("swBrain").value;
+  if (!choice) { $("switcherStatus").textContent = "Choose a brain first."; return; }
+  switcherPost({ action: "brain", persona: (switcherState && switcherState.persona_id) || "", choice, model: $("swBrainModel").value || "" });
+};
+if ($("swShelfPick")) $("swShelfPick").onclick = () => {
+  const id = $("swShelf").value;
+  if (!id) { $("switcherStatus").textContent = "Choose a shelf brain first."; return; }
+  switcherPost({ action: "shelf_pick", persona: (switcherState && switcherState.persona_id) || "", model: id });
+};
+if ($("swShelfDownload")) $("swShelfDownload").onclick = () => {
+  const id = $("swShelf").value;
+  if (!id) { $("switcherStatus").textContent = "Choose a shelf brain first."; return; }
+  switcherPost({ action: "shelf_download", model: id });
+};
+if ($("swLookGo")) $("swLookGo").onclick = async () => {
+  const persona = (switcherState && switcherState.persona_id) || "";
+  await switcherPost({ action: "look", kind: "style", name: $("swStyle").value, persona }, true);
+  await switcherPost({ action: "look", kind: "design", name: $("swDesign").value, persona }, true);
+  const done = await switcherPost({ action: "look", kind: "hologram", name: $("swHologram").value, persona }, true);
+  if (done) $("switcherStatus").textContent = "Look switched: colours, design and holographic face all applied.";
+  if (typeof loadUiStyles === "function") loadUiStyles();
+};
+if ($("swRefresh")) $("swRefresh").onclick = loadSwitcher;
+
+// ---------------------------------------------------------------- my computer
+async function loadComputer() {
+  const out = $("computerOut");
+  if (!out) return;
+  if (!pcBase()) { out.textContent = "Connect to Jarvis PC (Settings > PC link) so Jarvis can check the computer for you."; return; }
+  out.textContent = "Checking your computer…";
+  const result = await pcRequest("GET", "/api/computer");
+  if (!result || !result.ok || !result.data) { out.textContent = "The computer check failed. Check that Jarvis is running on your PC."; return; }
+  const d = result.data;
+  const lines = ["Computer: " + d.computer + " — " + d.cpu_ram.processor + ", " + d.cpu_ram.cores + " cores, " +
+    (d.cpu_ram.ram_gb ? "about " + Math.round(d.cpu_ram.ram_gb) + " GB of RAM." : "RAM could not be read.")];
+  for (const row of d.storage || []) lines.push("Storage (" + row.label + "): " + row.free_gb + " GB free of " + row.total_gb + " GB (" + row.used_pct + "% used).");
+  if (d.gpu && d.gpu.name) lines.push("GPU: " + d.gpu.name + (d.gpu.vram_gb ? " — " + d.gpu.vram_gb + " GB of video memory, " + (d.gpu.used_gb || 0) + " GB in use." : "."));
+  else if (d.gpu) lines.push("GPU: " + (d.gpu.note || "could not be read."));
+  const mail = d.email || {};
+  if (mail.connected && mail.emails && mail.emails.length) {
+    lines.push("Email: connected. Newest first:");
+    for (const e of mail.emails) lines.push("- " + (e.from || "Unknown sender") + " — " + (e.subject || "(no subject)") + (e.unread ? " (unread)" : ""));
+  } else lines.push("Email: " + (mail.note || "not checked."));
+  out.textContent = lines.join("\n");
+}
+if ($("computerCheck")) $("computerCheck").onclick = loadComputer;
+
+// ---------------------------------------------------------------- calling (item G)
+async function loadCalling() {
+  const out = $("callingOut");
+  if (!out) return;
+  const result = await pcRequest("GET", "/api/calling");
+  if (!result || !result.ok || !result.data) { out.textContent = "Calling settings could not be loaded. Check that Jarvis is running on your PC."; return; }
+  const s = result.data.settings || {};
+  if ($("callEnabled")) $("callEnabled").checked = !!s.enabled;
+  if ($("callMinSeconds")) $("callMinSeconds").value = s.min_seconds != null ? s.min_seconds : 60;
+  const hist = result.data.history || [];
+  out.textContent = hist.length
+    ? "Recent calls:\n" + hist.slice(0, 6).map(h => "- " + h.status + " — " + String(h.message || "").slice(0, 110)).join("\n")
+    : "No calls yet. When a task finishes, Jarvis can call your phone inside the Jarvis app and speak the result.";
+}
+async function callingPost(body) {
+  const out = $("callingOut");
+  const result = await pcRequest("POST", "/api/calling", body);
+  if (!result || !result.ok) { if (out) out.textContent = "That did not work: " + (result && result.data && result.data.error ? result.data.error : "check the PC link."); return null; }
+  return result.data;
+}
+if ($("callSave")) $("callSave").onclick = async () => {
+  const data = await callingPost({ enabled: $("callEnabled").checked, min_seconds: parseInt($("callMinSeconds").value || "60", 10) });
+  if (data) { $("callingOut").textContent = "Saved. Call-on-finish is " + (data.settings.enabled ? "on" : "off") + " (tasks of " + data.settings.min_seconds + "+ seconds)."; }
+};
+if ($("callNow")) $("callNow").onclick = async () => {
+  $("callingOut").textContent = "Calling your phone now — answer in the Jarvis app…";
+  const data = await callingPost({ action: "call_now" });
+  if (data) $("callingOut").textContent = data.ok ? "Your phone is ringing in the Jarvis app." : ("The call did not go through: " + data.message);
+};
+
+// ---------------------------------------------------------------- level designs (item H)
+function showDesign(data) {
+  const pic = $("designPicture"), out = $("designOut");
+  if (!data || !data.svg) { if (out) out.textContent = "No design picture came back. " + (data && data.error ? data.error : ""); return; }
+  pic.innerHTML = data.svg;
+  const svg = pic.querySelector("svg");
+  if (svg) { svg.style.maxWidth = "100%"; svg.style.height = "auto"; }
+  out.textContent = (data.description || "") + "\n\nPicture file: " + (data.file || data.name || "");
+}
+if ($("designMake")) $("designMake").onclick = async () => {
+  const out = $("designOut");
+  out.textContent = "Designing…";
+  const result = await pcRequest("POST", "/api/design", {
+    game: $("designGame").value, theme: $("designTheme").value, difficulty: $("designDifficulty").value });
+  if (!result || !result.ok || !result.data) { out.textContent = "The design did not come back. Check that Jarvis is running on your PC."; return; }
+  showDesign(result.data);
+};
+if ($("designLatest")) $("designLatest").onclick = async () => {
+  const out = $("designOut");
+  const result = await pcRequest("GET", "/api/design");
+  if (!result || !result.ok || !result.data) { out.textContent = "No level design yet. Ask Jarvis to design a level, or design one here."; return; }
+  showDesign(result.data);
+};
+
+// ---------------------------------------------------------------- game engine view (item I)
+let enginePoll = null;
+function renderEngine(state) {
+  const stagesEl = $("engineStages"), out = $("engineOut"), pic = $("enginePicture");
+  if (!state) { out.textContent = "The engine did not answer. Check that Jarvis is running on your PC."; return; }
+  const marks = { done: "✓", working: "⏳", waiting: "·", failed: "✗" };
+  stagesEl.innerHTML = (state.stages || []).map(s =>
+    "<div>" + (marks[s.status] || "·") + " " + s.label + "</div>").join("");
+  if (state.design_svg) {
+    pic.innerHTML = state.design_svg;
+    const svg = pic.querySelector("svg");
+    if (svg) { svg.style.maxWidth = "100%"; svg.style.height = "auto"; }
+  }
+  const bits = [];
+  if (state.title) bits.push("Game: " + state.title + (state.genre ? " (" + state.genre + ")" : ""));
+  if (state.running) bits.push("Building now — stages update live.");
+  if (state.error) bits.push("Build problem: " + state.error);
+  if (state.has_concept_art) bits.push("Concept/title art: made and inside the game as its title picture.");
+  if (state.playable) bits.push("Playable page: built (play/index.html in the project).");
+  if (state.apk) bits.push("Phone APK: " + state.apk.name + " (" + state.apk.size_kb + " KB) — on your phone, Jarvis > Game Engine > 'Get my game on this phone'.");
+  if (state.store_entry) bits.push("Store entry: " + state.store_entry.name + " — " + state.store_entry.status + ", FREE.");
+  bits.push(state.store_shared ? "Store: sent to your store package on your tap." : "Store: not sent — sending happens only when you tap 'Send to my Store'.");
+  if (state.report) bits.push("\nBuild report:\n" + state.report);
+  out.textContent = bits.join("\n");
+  if (!state.running && enginePoll) { clearInterval(enginePoll); enginePoll = null; }
+}
+async function loadEngine() {
+  const result = await pcRequest("GET", "/api/engine");
+  renderEngine(result && result.ok ? result.data : null);
+}
+async function enginePost(body) {
+  const result = await pcRequest("POST", "/api/engine", body);
+  if (!result || !result.ok) {
+    $("engineDeliverOut").textContent = "That did not work: " + (result && result.data && (result.data.message || result.data.error) ? (result.data.message || result.data.error) : "check the PC link.");
+    return null;
+  }
+  if (result.data.state) renderEngine(result.data.state);
+  return result.data;
+}
+if ($("engineBuild")) $("engineBuild").onclick = async () => {
+  const desc = $("engineDesc").value.trim();
+  if (!desc) { $("engineOut").textContent = "Describe your game first."; return; }
+  const data = await enginePost({ action: "build", description: desc, genre: $("engineGenre").value, target: $("engineTarget").value });
+  if (data) {
+    $("engineDeliverOut").textContent = data.message;
+    if (enginePoll) clearInterval(enginePoll);
+    enginePoll = setInterval(loadEngine, 2000);
+  }
+};
+if ($("engineRefresh")) $("engineRefresh").onclick = loadEngine;
+if ($("engineInstallPc")) $("engineInstallPc").onclick = async () => {
+  const data = await enginePost({ action: "install_pc" });
+  if (data) $("engineDeliverOut").textContent = data.message;
+};
+if ($("engineSendStore")) $("engineSendStore").onclick = async () => {
+  const data = await enginePost({ action: "send_store" });
+  if (data) $("engineDeliverOut").textContent = data.message;
+};
+
 // ---------------------------------------------------------------- panels
 const PANELS = ["memory", "brains", "settings", "code", "github", "games", "phone", "stream", "pc"];
 let openPanel = "";
@@ -2125,13 +2435,13 @@ function togglePanel(name) {
   el.style.display = "block";
   const btn = document.querySelector('.tools button[data-panel="' + name + '"]'); if (btn) btn.classList.add("on");
   if (name === "memory") renderMemory();
-  else if (name === "brains") loadSpecialistBrains();
+  else if (name === "brains") { loadSpecialistBrains(); loadSwitcher(); }
   else if (name === "code") renderCode();
-  else if (name === "games") renderGames();
+  else if (name === "games") { renderGames(); if ($("designLatest")) $("designLatest").click(); loadEngine(); }
   else if (name === "github") renderGithub();
   else if (name === "settings") fillSettings();
   else if (name === "phone") { updatePhonePanel(); phoneWordsRefresh(); }
-  else if (name === "pc") { refreshTask(); remoteView(); }
+  else if (name === "pc") { refreshTask(); remoteView(); loadCalling(); }
   if (name === "pc") clearInterval(drivePoll), drivePoll = setInterval(refreshTask, 2000);
   else { clearInterval(drivePoll); remoteStop(); if (name !== "phone") phoneRemoteStop(); }
 }

@@ -13,15 +13,147 @@ If no audio packages are installed, Jarvis falls back to typing.
 import json
 import os
 import platform
+import queue
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 
 from config import ANIME_PITCH, PIPER_MODEL, VOICE_STYLE, VOSK_MODEL
 
 _engine = None
 _vosk_model = None
+
+# ------------------------------------------------------------ speech thread
+#
+# pyttsx3 on Windows talks to SAPI5 through COM, and COM objects
+# belong to the thread that created them: the old code kept one
+# global engine and used it from whichever random thread spoke
+# first, so speech failed with wrong-thread COM errors — silently,
+# because every caller swallowed the exception and the windowed exe
+# throws its printed output away. Now all pyttsx3 work runs on ONE
+# dedicated speech thread that initialises COM (STA) itself, owns
+# its engine, and reports every failure back to the caller: speak()
+# returns whether anything was actually heard, and
+# last_speech_error() says why not when it wasn't.
+
+_last_error = ""
+_speech_queue = None
+_speech_thread = None
+_speech_lock = threading.Lock()
+_stop_requested = threading.Event()
+_engine_reset = threading.Event()
+
+
+def last_speech_error():
+    """Why the last speak() could not be heard, or "" when it spoke."""
+    return _last_error
+
+
+def _record_error(message):
+    global _last_error
+    _last_error = str(message or "")
+
+
+class _SpeechJob:
+    __slots__ = ("segments", "done", "error")
+
+    def __init__(self, segments):
+        self.segments = segments
+        self.done = threading.Event()
+        self.error = None
+
+
+def _worker_engine():
+    """The speech thread's own pyttsx3 engine (created on that thread)."""
+    global _engine
+    import pyttsx3
+    if _engine is None or _engine_reset.is_set():
+        _engine_reset.clear()
+        try:
+            if _engine is not None:
+                _engine.stop()
+        except Exception:
+            pass
+        _engine = pyttsx3.init()
+        _engine.setProperty("rate", VOICE_STYLES[voice_style()]["rate"])
+        if voice_style() == "lilbear":
+            # Prefer a feminine system voice when one is installed.
+            for v in _engine.getProperty("voices") or []:
+                name = (getattr(v, "name", "") + " " + getattr(v, "id", "")).lower()
+                if any(h in name for h in ("zira", "female", "woman", "aria",
+                                           "jenny", "samantha", "amy", "lessac")):
+                    _engine.setProperty("voice", v.id)
+                    break
+    return _engine
+
+
+def _worker_speak(segments):
+    """Speak segments with pyttsx3. Runs ONLY on the speech thread."""
+    engine = _worker_engine()
+    for segment in segments:
+        if _stop_requested.is_set():
+            break
+        if segment["pause_ms"]:
+            time.sleep(min(segment["pause_ms"], 1000) / 1000.0)
+        if segment["text"]:
+            engine.setProperty("rate", int(round(segment["rate"])))
+            engine.say(segment["text"])
+            engine.runAndWait()
+
+
+def _speech_worker():
+    try:  # COM apartment for this thread: STA, as SAPI5 expects.
+        import comtypes
+        comtypes.CoInitialize()
+    except Exception:
+        pass
+    while True:
+        job = _speech_queue.get()
+        if job == "stop":
+            try:
+                if _engine is not None:
+                    _engine.stop()
+            except Exception:
+                pass
+            continue
+        try:
+            _worker_speak(job.segments)
+        except Exception as exc:
+            job.error = str(exc)
+        job.done.set()
+
+
+def _ensure_speech_thread():
+    global _speech_queue, _speech_thread
+    with _speech_lock:
+        if _speech_thread is None or not _speech_thread.is_alive():
+            _speech_queue = queue.Queue()
+            _speech_thread = threading.Thread(
+                target=_speech_worker, daemon=True, name="jarvis-speech")
+            _speech_thread.start()
+    return _speech_queue
+
+
+def _speak_pyttsx3(segments, timeout=180.0):
+    """Speak via the dedicated speech thread; wait for it to finish.
+
+    Returns (spoken, error). The wait keeps speak() honest for its
+    callers (the HUD shows 'Speaking...' until the line is done).
+    """
+    try:
+        import pyttsx3  # noqa: F401 - presence check before queueing
+    except Exception as exc:
+        return False, "pyttsx3 is not installed: %s" % exc
+    _stop_requested.clear()
+    job = _SpeechJob(segments)
+    _ensure_speech_thread().put(job)
+    if not job.done.wait(timeout):
+        return False, "Speech took too long and was left running in the background."
+    if job.error:
+        return False, job.error
+    return True, ""
 
 # Selectable voice styles (original presets: pitch + speed + reply flavour).
 # "lilbear" is warm, upbeat, playful and a little sassy, like lilbear —
@@ -50,6 +182,13 @@ VOICE_STYLES = {
     "wren": {"label": "Wren Warm", "pitch": 1.04, "rate": 168},
     "sage": {"label": "Sage Clear", "pitch": 1.0, "rate": 150},
     "nona": {"label": "Nona Gentle", "pitch": 1.05, "rate": 165},
+    # Blip (2027-01-01): the tiny drone companion — bright and quick.
+    # Pitch/speed only, like every preset here.
+    "blip": {"label": "Blip Bright", "pitch": 1.18, "rate": 208},
+    # Ada & Maya (2027-01-01, persona sweep): the programming companion
+    # (clear, steady) and the writing companion (warm, unhurried).
+    "ada": {"label": "Ada Clear", "pitch": 1.02, "rate": 182},
+    "maya": {"label": "Maya Warm", "pitch": 1.06, "rate": 172},
 }
 _style = None
 
@@ -76,12 +215,12 @@ def voice_style():
 
 def set_voice_style(name):
     """Select + remember a voice style. Returns its label, or None if unknown."""
-    global _style, _engine
+    global _style
     name = str(name or "").strip().lower()
     if name not in VOICE_STYLES:
         return None
     _style = name
-    _engine = None  # re-init TTS so rate/voice changes apply
+    _engine_reset.set()  # the speech thread re-creates its engine with the new style
     try:
         path = _style_file()
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -359,13 +498,17 @@ def speak(text):
     [sigh] / [laugh] / [whisper] beats when the line carries them.
     With no delivery settings and no beats it is exactly the old
     single-shot speak.
+
+    Returns True when a speech engine actually spoke the line, and
+    False when nothing could be heard — with the reason kept in
+    last_speech_error(), so the app can SAY it could not speak
+    instead of failing in silence like it used to.
     """
-    global _engine
     if voice_style() == "lilbear":
         text = playful_reply(text)
     print(f"Jarvis: {text}")
     if not text.strip():
-        return
+        return False
     segments = _delivery_segments(text)
     base_rate = VOICE_STYLES[voice_style()]["rate"]
     if os.path.exists(PIPER_MODEL) and shutil.which("piper"):
@@ -377,7 +520,8 @@ def speak(text):
                 spoken = False
                 break
         if spoken:
-            return
+            _record_error("")
+            return True
         # Piper failed mid-line: fall through and read the whole line flat.
     if tts_engine() == "edge":
         try:
@@ -387,36 +531,70 @@ def speak(text):
                 if segment["text"]:
                     pct = (segment["rate"] / base_rate - 1.0) * 100 if base_rate else 0
                     _edge_speak(segment["text"], rate_pct=pct)
-            return
+            _record_error("")
+            return True
         except Exception as exc:  # edge-tts missing or offline: fall back to local voices
+            _record_error("edge-tts unavailable: %s" % exc)
             print(f"(edge-tts unavailable, using local voice: {exc})")
+    spoken, error = _speak_pyttsx3(segments)
+    if spoken:
+        _record_error("")
+        return True
+    _record_error("Speech output unavailable: %s" % error)
+    print(f"(Speech output unavailable: {error})")
+    return False
+
+
+def self_test():
+    """Speak one test line through the real speech chain.
+
+    Honest by construction: it reports success only when speak()
+    actually spoke, and otherwise returns the recorded reason.
+    """
+    line = "Hello Solo, this is Jarvis. This is my voice, testing out loud."
+    if speak(line):
+        return ("Jarvis spoke the test line out loud in his %s voice. "
+                "If you heard it, his voice works."
+                % VOICE_STYLES[voice_style()]["label"])
+    return ("Jarvis could not speak out loud: %s"
+            % (last_speech_error() or "no speech engine answered."))
+
+
+def speech_status():
+    """What speech-out this computer actually has, for status panels.
+
+    Engines are listed only when present — never faked. Includes the
+    last speech error ("" when the last line spoke fine) and whether
+    the house speech server is answering.
+    """
+    status = {"style": VOICE_STYLES[voice_style()]["label"],
+              "engine_preference": tts_engine(),
+              "piper": bool(os.path.exists(PIPER_MODEL)
+                            and shutil.which("piper")),
+              "last_error": _last_error,
+              "server_running": False}
     try:
-        import pyttsx3
-        if _engine is None:
-            _engine = pyttsx3.init()
-            _engine.setProperty("rate", VOICE_STYLES[voice_style()]["rate"])
-            if voice_style() == "lilbear":
-                # Prefer a feminine system voice when one is installed.
-                for v in _engine.getProperty("voices") or []:
-                    name = (getattr(v, "name", "") + " " + getattr(v, "id", "")).lower()
-                    if any(h in name for h in ("zira", "female", "woman", "aria",
-                                               "jenny", "samantha", "amy", "lessac")):
-                        _engine.setProperty("voice", v.id)
-                        break
-        for segment in segments:
-            if segment["pause_ms"]:
-                time.sleep(min(segment["pause_ms"], 1000) / 1000.0)
-            if segment["text"]:
-                _engine.setProperty("rate", int(round(segment["rate"])))
-                _engine.say(segment["text"])
-                _engine.runAndWait()
-    except Exception as exc:  # no TTS engine available: text only
-        print(f"(Speech output unavailable: {exc})")
+        import pyttsx3  # noqa: F401
+        status["pyttsx3"] = True
+    except Exception:
+        status["pyttsx3"] = False
+    try:
+        import speech_server
+        _models, error = speech_server.server_models(timeout=1)
+        status["server_running"] = not error
+    except Exception:
+        pass
+    return status
 
 
 def stop_speaking():
     """Interrupt Jarvis mid-sentence (call Interrupt / End call)."""
-    global _engine
+    _stop_requested.set()
+    try:
+        if _speech_thread is not None and _speech_thread.is_alive():
+            _speech_queue.put("stop")
+    except Exception:
+        pass
     try:
         if _engine is not None:
             _engine.stop()

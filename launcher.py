@@ -3,13 +3,18 @@
 Run it directly with `python launcher.py`, or build Jarvis.exe with build_windows.bat.
 The phone web app listens on your Wi-Fi, so Windows may ask to allow it through the firewall.
 
-By default Jarvis.exe opens its own desktop window with the voice orb, chat, voice and a phone link.
-The same program also starts the screen helper:
+By default Jarvis.exe opens the FULL Jarvis app in its own application
+window (app_window.py, pywebview) — never in a web browser. The Tk
+control panel (gui.py) is only a fallback for when the app window
+cannot open, and the terminal assistant is the last resort. The same
+program also starts its house speech server as its own invisible
+child (speech_server.py) and stops it on exit, and the screen helper:
     Jarvis.exe --vision           hold Ctrl+Shift+Space and ask about your screen
     Jarvis.exe --vision --text    type questions about your screen
 (or type 'vision' inside Jarvis)
 Terminal mode without the window: Jarvis.exe --console (or python launcher.py --text)
 """
+import atexit
 import os
 import shutil
 import sys
@@ -24,6 +29,70 @@ import server
 def start_web_app():
     sys.argv = ["server.py", "--lan"]
     server.main()
+
+
+def _app_url(timeout=15.0):
+    """The full app's local URL, waiting briefly for its token file."""
+    import time
+    from config import TOKEN_FILE, WEB_PORT
+    deadline = time.monotonic() + timeout
+    tok = ""
+    while True:
+        try:
+            if TOKEN_FILE.exists():
+                tok = TOKEN_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            tok = ""
+        if tok or time.monotonic() >= deadline:
+            break
+        time.sleep(0.2)
+    return f"http://127.0.0.1:{WEB_PORT}/" + (f"?token={tok}" if tok else "")
+
+
+def _note_startup_problem(text):
+    """Record a startup problem where it can be found, not swallowed.
+
+    The windowed exe has no terminal, so a printed error would go to
+    devnull and vanish — the old silent-failure trap. Problems are
+    appended to jarvis-startup.log in Jarvis's data folder, where
+    Solo (or lilbear, helping her) can actually read them.
+    """
+    print(text)
+    try:
+        from config import DATA_ROOT
+        log = Path(DATA_ROOT) / "jarvis-startup.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        import datetime
+        with open(log, "a", encoding="utf-8") as f:
+            f.write("%s  %s\n" % (datetime.datetime.now().isoformat(
+                timespec="seconds"), text))
+    except Exception:
+        pass
+
+
+def _start_speech_server():
+    """Start the house speech server as Jarvis's own invisible child."""
+    try:
+        import speech_server
+        result = speech_server.start_child()
+        if result.startswith("failed"):
+            _note_startup_problem(
+                "The speech server did not start (%s). Jarvis can still "
+                "talk with his own voice; the house voice is off until "
+                "this is fixed." % result)
+        else:
+            atexit.register(_stop_speech_server)
+    except Exception as exc:
+        _note_startup_problem("The speech server could not be started "
+                              "(%s)." % exc)
+
+
+def _stop_speech_server():
+    try:
+        import speech_server
+        speech_server.stop_child()
+    except Exception:
+        pass
 
 
 def ensure_model():
@@ -73,6 +142,12 @@ def run():
         sys.stdout = open(os.devnull, "w", encoding="utf-8")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    # Speech-server mode: Jarvis.exe --speech-server. This child process
+    # is the house speech server the app starts for itself (invisible).
+    if len(sys.argv) > 1 and sys.argv[1] == "--speech-server":
+        import speech_server
+        speech_server.serve()
+        return
     # Full-app window mode: Jarvis.exe --full-app-window <url>. This child process owns the main thread.
     if len(sys.argv) > 2 and sys.argv[1] == "--full-app-window":
         import app_window
@@ -92,31 +167,44 @@ def run():
     if console_mode:
         ensure_model()
         threading.Thread(target=start_web_app, daemon=True).start()
+        _start_speech_server()
         sys.argv = ["main.py"] + (["--text"] if "--text" in args else [])
         jarvis_voice.main()
+        _stop_speech_server()
         return
-    # Default: Jarvis runs in its own window, with the phone web app running in the background.
+    # Default: the FULL Jarvis app in its own application window, on the
+    # main thread, with the phone web app running in the background.
+    # Jarvis never opens a web browser for his own interface. The Tk
+    # control panel is the fallback when the app window cannot open,
+    # and the terminal assistant is the last resort — each fallback is
+    # recorded in jarvis-startup.log instead of failing silently.
     threading.Thread(target=start_web_app, daemon=True).start()
+    _start_speech_server()
+    url = _app_url()
+    try:
+        import app_window
+        app_window.show_url(url)
+        _stop_speech_server()
+        return
+    except Exception as exc:
+        _note_startup_problem(
+            "The Jarvis app window could not open (%s: %s). Falling "
+            "back to the Jarvis control panel."
+            % (type(exc).__name__, exc))
     try:
         import gui
         gui.run()
-    except Exception:
-        # No Tk HUD (for example a server without a display). Try the full Jarvis
-        # application window on the main thread; fall back to the terminal assistant.
-        try:
-            import time
-            from config import TOKEN_FILE, WEB_PORT
-            tok = TOKEN_FILE.read_text(encoding="utf-8").strip() if TOKEN_FILE.exists() else ""
-            time.sleep(1.5)
-            url = f"http://127.0.0.1:{WEB_PORT}/" + (f"?token={tok}" if tok else "")
-            import app_window
-            app_window.show_url(url)
-            return
-        except Exception:
-            pass
-        ensure_model()
-        sys.argv = ["main.py"]
-        jarvis_voice.main()
+        _stop_speech_server()
+        return
+    except Exception as exc:
+        _note_startup_problem(
+            "The Jarvis control panel could not open either (%s: %s). "
+            "Falling back to the terminal assistant."
+            % (type(exc).__name__, exc))
+    ensure_model()
+    sys.argv = ["main.py"]
+    jarvis_voice.main()
+    _stop_speech_server()
 
 
 if __name__ == "__main__":

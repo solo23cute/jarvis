@@ -43,8 +43,9 @@ safety rules**. A persona changes character, tone and focus only.
 
 Solo asked for **every persona the open-source research found** that
 her Jarvis did not already have (2026-12-30). Each one below is a JSON
-file in this repo's `personas/` folder — copy them into
-`~/.jarvis/personas/` and they join the registry like Jocasta did.
+file in this repo's `personas/` folder, which ships with the app and
+loads automatically as the registry's base layer (Solo's own files in
+`~/.jarvis/personas/` layer on top and can override any of them).
 Only the **name and the role idea** come from the source projects;
 every character text is written originally for Solo's Jarvis, and the
 same safety invariant is appended to every one of them.
@@ -77,9 +78,8 @@ Solo's life actually calls for, so these three were written for her
 from scratch — original characters, names hers to change. Solo
 approved all four free research builds on 2026-12-31 ("We can do
 them. Let's do them now"). Like the found roster, each is one JSON
-file in `personas/`; copy it into `~/.jarvis/personas/` and it joins
-the registry, with its own memory partition and the same safety
-invariant appended. Their voice-delivery defaults (emotion dial,
+file in `personas/` and loads with the app, with its own memory
+partition and the same safety invariant appended. Their voice-delivery defaults (emotion dial,
 rate, pitch) live in `voice_delivery.py` — see
 docs/VOICE-DELIVERY.md.
 
@@ -92,6 +92,63 @@ docs/VOICE-DELIVERY.md.
 Say **"become the Narrator"**, **"become the Reader"** or **"become
 the Care-keeper"** — the aliases are wired into `personas.py` next to
 the names themselves.
+
+## One more companion (2027-01-01)
+
+| Persona | Role (idea from) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Blip** | The tiny drone companion in AnaaySampat/jarvis (JARVIS for Android, Tauri-built, MIT) | Blip Bright | `blip` + shared | off | gold / soft / particle |
+
+Only the name and the companion idea come from the source app;
+Blip's character text is written originally for Solo's Jarvis, like
+the rest of the roster: a small, bright, eager hovering helper who
+keeps Solo company, narrates status in short cheerful lines,
+celebrates only real successes, and quiets down when she is busy.
+Say **"become the companion"** (or "the drone") to switch to Blip.
+
+## The full persona sweep (2027-01-01)
+
+Solo asked for every Jarvis persona anywhere in the open-source Jarvis
+ecosystem to be added as its own brain. The sweep researched the
+projects behind the found roster (LakshyaBadjatya/Friday,
+ashwinsingh2007, PatchiPup, AGATA-JARVIS-V2, SymbioDeck/OpenUltron) and
+the newer Jarvis projects: AnaaySampat/jarvis (Blip, above),
+judejulius/jarvis, naveen-anon/JarvisAI, AbuZar-Ansarii/Jarvis
+(PrivateAgent), h4harshill/Shilex, Skill2Cochon/C.L.O.V.I.S, and
+VibE-CodeR-KRK's PALM. Most of those ship ONE assistant, not a roster —
+the only new multi-persona team genuinely found was a university
+J.A.R.V.I.S. multi-agent project (three agents: a head agent, a
+programming expert, a writing expert). Its two specialists join the
+roster here, written originally like everyone else:
+
+| Persona | Role (idea from) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Ada** | The programming expert agent in a university J.A.R.V.I.S. multi-agent project write-up (UMBC independent study, 2026) | Ada Clear | `ada` + shared | on | violet / workbench / waveform |
+| **Maya** | The writing expert agent in the same project write-up | Maya Warm | `maya` + shared | off | emerald (declared accent word: teal) / soft / waveform |
+
+Say **"become Ada"** (or "the programmer" / "the coder"), and
+**"become Maya"** (or "the writer").
+
+### Found in the sweep, not added — and why
+
+- **Butler** — the head agent of that same university project: it IS
+  that system's Jarvis (the one who talks to the user and delegates),
+  so it is a duplicate of Jarvis under another name, not a roster
+  member.
+- **Shilex** (h4harshill, GPL-3.0) and **Clovis** (Skill2Cochon/
+  C.L.O.V.I.S, Apache-2.0) and **PALM** (VibE-CodeR-KRK, Apache-2.0) —
+  each is a whole standalone assistant's name (like Amara), not a
+  persona inside a roster.
+- **Jarvis Casual** and **J-7 Robotic** (jarvis-harness, PyPI) —
+  voicing variants of the one Jarvis character, not separate personas
+  with their own roles (same call as JayDev-27's unnamed variants).
+- **Daniel, Eldrin, George, Brian, Adam, Chris, Antoni, Josh**
+  (naveen-anon/JarvisAI) — ElevenLabs text-to-speech voice presets of a
+  paid service, not personas; nothing paid is a source here.
+- **Hermes** (AbuZar-Ansarii/Jarvis, MIT) — the name of that app's
+  self-evolution engine, not a persona. The same author's separate
+  **Ultron** project is Ultron himself, already in the roster.
+- judejulius/jarvis (GPL-3.0) ships Jarvis alone — no roster to add.
 
 ## Ultron, honestly
 

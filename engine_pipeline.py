@@ -541,9 +541,21 @@ def _ensure_project(title, description):
     return base
 
 
-def build_game(description, target="store", genre_override="", project=""):
+def _progress(progress, stage, label):
+    """Item I: report a build stage to the engine view (never breaks a build)."""
+    if progress is None:
+        return
+    try:
+        progress(stage, label)
+    except Exception:
+        pass
+
+
+def build_game(description, target="store", genre_override="", project="", progress=None):
     """Run the whole engine chain. Returns the plain-words report (also
-    saved as build-report.txt in the project)."""
+    saved as build-report.txt in the project). `progress(stage, label)`,
+    when given, is called as each stage starts — the engine view (item I)
+    uses it to SHOW the build happening."""
     spec = parse_description(description)
     if genre_override in SUPPORTED_GENRES:
         spec["genre"] = genre_override
@@ -554,6 +566,7 @@ def build_game(description, target="store", genre_override="", project=""):
     report.append(f"You said: {description}")
 
     # 1) concept picture (approved picture when the project already has one)
+    _progress(progress, "concept", "Concept picture")
     seed = _seed_for(description)
     palette, image_rel = [], ""
     record_path = base / "art" / "concept.json"
@@ -580,6 +593,7 @@ def build_game(description, target="store", genre_override="", project=""):
         palette = concept_art.expand_palette(concept_art.palette_from_description(description))
 
     # 2) design from the picture's palette (or the words' palette)
+    _progress(progress, "design", "Designing the level")
     level, design_spec = designer_upgrade.design_from_spec(
         description, game=title, palette_hex=palette, image_rel=image_rel, seed=seed,
         target="phone" if target == "phone" else "pc")
@@ -588,6 +602,7 @@ def build_game(description, target="store", genre_override="", project=""):
                   f"mood {level['mood']}, layered scenery (background, middle, foreground).")
 
     # 3) forged models for the named things (+ skin set when one was named)
+    _progress(progress, "models", "Forging models")
     models_built = set()
     for recipe in spec["models"]:
         blueprint = polyforge.blueprint_from_description(f"a {recipe}")
@@ -609,6 +624,7 @@ def build_game(description, target="store", genre_override="", project=""):
             skin_made = True
 
     # 4) assemble the playable game — the real project Solo will test
+    _progress(progress, "assemble", "Assembling the playable game")
     facts = {"design": level, "palette_hex": level.get("palette_hex") or palette,
              "models_built": models_built, "skin_made": skin_made, "page": "",
              "genre_built": "", "map_pieces": {}}
@@ -651,6 +667,7 @@ def build_game(description, target="store", genre_override="", project=""):
                       "is missing.")
 
     # 5) checklist — the description, verified against the built game
+    _progress(progress, "checklist", "Checking the game against your description")
     checklist = build_checklist(spec)
     verified = verify_checklist(spec, checklist, facts)
     missing = [v for v in verified if v["status"] == "missing"]
@@ -663,6 +680,7 @@ def build_game(description, target="store", genre_override="", project=""):
         report.append(line)
 
     # 6) whole-game gate + store entry
+    _progress(progress, "storepack", "Whole-game check + store entry")
     gate = completeness_gate(base, genre, title)
     for label, ok in gate["checks"]:
         report.append(f"  {'✓' if ok else '✗'} whole game: {label}")
@@ -674,6 +692,7 @@ def build_game(description, target="store", genre_override="", project=""):
                   "copy-paste that lists it in the standalone Bear Den Store.")
 
     # 7) delivery
+    _progress(progress, "deliver", "Packaging and delivery")
     report += deliver(base, spec, target)
 
     if complete:

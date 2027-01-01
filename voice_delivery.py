@@ -72,6 +72,23 @@ DEFAULT_DELIVERY = {
     "wren": {"emotion": "warm", "intensity": 0.5, "rate": 1.0, "pitch": 1.0},
     "sage": {"emotion": "calm", "intensity": 0.3, "rate": 1.0, "pitch": 1.0},
     "nona": {"emotion": "gentle", "intensity": 0.5, "rate": 1.0, "pitch": 1.0},
+    "blip": {"emotion": "cheerful", "intensity": 0.6, "rate": 1.05, "pitch": 1.05},
+    "ada": {"emotion": "serious", "intensity": 0.4, "rate": 1.0, "pitch": 1.0},
+    "maya": {"emotion": "warm", "intensity": 0.5, "rate": 0.98, "pitch": 1.02},
+    # The rest of the roster (2027-01-01 completion): every persona gets
+    # its own performance out of the box, as this module promises —
+    # before this, these eleven silently fell back to NEUTRAL.
+    "lilbear": {"emotion": "cheerful", "intensity": 0.6, "rate": 1.03, "pitch": 1.05},
+    "jocasta": {"emotion": "calm", "intensity": 0.3, "rate": 1.0, "pitch": 1.0},
+    "edith": {"emotion": "serious", "intensity": 0.4, "rate": 1.0, "pitch": 1.0},
+    "vision": {"emotion": "calm", "intensity": 0.35, "rate": 1.0, "pitch": 1.0},
+    "karen": {"emotion": "bright", "intensity": 0.5, "rate": 1.05, "pitch": 1.0},
+    "oracle": {"emotion": "calm", "intensity": 0.4, "rate": 1.0, "pitch": 1.0},
+    "gecko": {"emotion": "serious", "intensity": 0.4, "rate": 1.0, "pitch": 1.0},
+    "veronica": {"emotion": "cheerful", "intensity": 0.6, "rate": 1.03, "pitch": 1.03},
+    "forge": {"emotion": "dry", "intensity": 0.4, "rate": 1.0, "pitch": 1.0},
+    "heimdall": {"emotion": "serious", "intensity": 0.5, "rate": 0.95, "pitch": 1.0},
+    "agata": {"emotion": "warm", "intensity": 0.5, "rate": 0.98, "pitch": 1.02},
 }
 NEUTRAL = {"emotion": "warm", "intensity": 0.4, "rate": 1.0, "pitch": 1.0}
 

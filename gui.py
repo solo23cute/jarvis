@@ -766,11 +766,15 @@ def _draw_orb_word(d, W, H, cx, SS, state, ImageFont, colour=(234, 250, 255)):
            font=font, fill=colour + (255,))
 
 
+_GPU_CACHE = {"at": None, "info": None}
+
+
 def system_stats():
     """Real CPU/RAM/disk percentages for the HUD gauges (stdlib only).
 
     Returns dict with 0-100 floats or None when a value is unavailable,
-    so the HUD shows a dash instead of inventing a number.
+    so the HUD shows a dash instead of inventing a number. Also carries
+    the GPU name and video-memory share (computer_check, cached).
     """
     import os
     import shutil
@@ -821,6 +825,24 @@ def system_stats():
         stats["cpu"] = min(100.0, 100.0 * load / max(1, os.cpu_count() or 1))
     except Exception:
         pass
+    # GPU name + memory share, cached: nvidia-smi is too heavy to poll
+    # every second, and the card does not change while Jarvis runs.
+    global _GPU_CACHE
+    now = time.monotonic()
+    if _GPU_CACHE["at"] is None or now - _GPU_CACHE["at"] > 60:
+        _GPU_CACHE["at"] = now
+        try:
+            import computer_check
+            _GPU_CACHE["info"] = computer_check._gpu()
+        except Exception:
+            _GPU_CACHE["info"] = None
+    info = _GPU_CACHE.get("info") or {}
+    stats["gpu"] = info.get("name") or None
+    if info.get("vram_gb"):
+        stats["gpu_pct"] = round(
+            100.0 * (info.get("used_gb") or 0) / info["vram_gb"], 1)
+    else:
+        stats["gpu_pct"] = None
     return stats
 
 
@@ -874,6 +896,7 @@ class JarvisWindow:
         self.cpu_var = tk.StringVar(value=gauge_text("CPU", None))
         self.ram_var = tk.StringVar(value=gauge_text("RAM", None))
         self.disk_var = tk.StringVar(value=gauge_text("DISK", None))
+        self.gpu_var = tk.StringVar(value="GPU  —")
         self._tick = 0
         set_active_theme(load_saved_theme())
         self.theme_name = active_theme_name()
@@ -1008,6 +1031,7 @@ class JarvisWindow:
             header, "Voice style: " + _label, self.cycle_voice_style)
         self.voice_style_btn.pack(side="right", padx=(3, 12), pady=8)
         self._button(header, "Full app", self.open_app).pack(side="right", padx=3, pady=8)
+        self._button(header, "Switch", self.open_switcher).pack(side="right", padx=3, pady=8)
         self._button(header, "Settings", self.open_settings).pack(side="right", padx=3, pady=8)
         self._button(header, "Call phone", self.call_phone_dialog).pack(side="right", padx=3, pady=8)
         tk.Label(header, textvariable=self.clock_var, bg=BG, fg=self._t("accent2"),
@@ -1032,6 +1056,7 @@ class JarvisWindow:
         self._hud_label(sys_panel, var=self.cpu_var, fg=self._t("bright"))
         self._hud_label(sys_panel, var=self.ram_var, fg=self._t("bright"))
         self._hud_label(sys_panel, var=self.disk_var, fg=self._t("bright"))
+        self._hud_label(sys_panel, var=self.gpu_var, fg=self._t("bright"), size=9)
         self._hud_label(sys_panel, text="", pady=2)
         sub_panel = self._panel(left, "// SUBSYSTEMS")
         sub_panel.pack(fill="x", pady=(0, 6))
@@ -1280,19 +1305,32 @@ class JarvisWindow:
         self.status_var.set("Speaking...")
 
         def work():
+            problem = ""
             try:
                 import voice
-                voice.speak(str(text)[:2000])
-            except Exception:
-                pass
-            self.root.after(0, self._speak_done)
+                spoken = voice.speak(str(text)[:2000])
+                if not spoken:
+                    problem = voice.last_speech_error() or \
+                        "no speech engine answered"
+            except Exception as exc:
+                problem = str(exc)
+            self.root.after(0, self._speak_done, problem)
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _speak_done(self):
+    def _speak_done(self, problem=""):
         if self.state == "speaking":
             self.state = "calm"
             self.status_var.set("Ready")
+        if problem:
+            # Speech used to fail in total silence (the exception was
+            # swallowed and the exe discards its printed output). Say
+            # so, in the HUD and in the chat, so it can be fixed.
+            self.status_var.set("Voice problem — Jarvis could not speak")
+            self._append("Jarvis", "I could not speak that out loud: "
+                         + problem + ". My voice settings are in the "
+                         "Switch panel; the speech server starts with "
+                         "the app.")
 
     def cycle_voice_style(self):
         """Bear Jarvis -> Anime Bright -> Lilbear Playful (warm, upbeat, sassy).
@@ -2293,6 +2331,153 @@ class JarvisWindow:
         self.status_var.set("Ready")
         self._append("Jarvis", text)
 
+    def open_switcher(self):
+        """The Switch panel: brain, persona and look, in one window.
+
+        The HUD is the fallback window now (the full app window is
+        primary), but Solo's switching must exist here too — the same
+        switcher.py state and setters the web panel uses, so both
+        surfaces agree. Lists load on a thread; every Apply reports
+        its result in the status line, never silently.
+        """
+        tk = self.tk
+        win = tk.Toplevel(self.root)
+        win.title("Switch — brain, persona, look")
+        win.configure(bg=BG)
+        status = tk.StringVar(value="Loading the switcher…")
+        tk.Label(win, textvariable=status, bg=BG, fg=MUTE,
+                 font=("Consolas", 10), wraplength=520, justify="left").pack(
+                     fill="x", padx=10, pady=(10, 4))
+        body = tk.Frame(win, bg=BG)
+        body.pack(fill="both", expand=True, padx=10, pady=6)
+        boxes = {}
+        for col, (key, title) in enumerate((
+                ("persona", "PERSONA"), ("brain", "BRAIN"),
+                ("style", "LOOK · COLOURS"), ("design", "LOOK · DESIGN"),
+                ("hologram", "LOOK · FACE"))):
+            frame = tk.Frame(body, bg=BG)
+            frame.grid(row=0, column=col, sticky="nsew", padx=3)
+            tk.Label(frame, text=title, bg=BG, fg=self._t("accent2"),
+                     font=("Consolas", 9, "bold")).pack(anchor="w")
+            lb = tk.Listbox(frame, height=12, width=18, bg=PANEL, fg=TEXT,
+                            selectbackground=self._t("active"),
+                            font=("Consolas", 9), exportselection=False)
+            lb.pack(fill="both", expand=True)
+            boxes[key] = lb
+        row = tk.Frame(win, bg=BG)
+        row.pack(fill="x", padx=10, pady=(2, 4))
+        note = tk.StringVar(value="")
+        tk.Label(win, textvariable=note, bg=BG, fg=MUTE,
+                 font=("Consolas", 9), wraplength=520, justify="left").pack(
+                     fill="x", padx=10, pady=(0, 8))
+        state_holder = {}
+
+        def pick(lb, ids):
+            sel = lb.curselection()
+            return ids[sel[0]] if sel and sel[0] < len(ids) else ""
+
+        def apply_result(text):
+            status.set(text)
+            self.status_var.set(text)
+            load()
+
+        def do_persona():
+            pid = pick(boxes["persona"], state_holder.get("persona_ids", []))
+            if pid:
+                import switcher
+                apply_result(switcher.set_persona(pid))
+
+        def do_brain():
+            cid = pick(boxes["brain"], state_holder.get("brain_ids", []))
+            if cid:
+                import switcher
+                apply_result(switcher.set_brain(
+                    state_holder.get("persona_id", ""), cid, ""))
+
+        def do_look():
+            import switcher
+            msgs = []
+            for kind, key in (("style", "style"), ("design", "design"),
+                              ("hologram", "hologram")):
+                name = pick(boxes[key], state_holder.get(key + "_ids", []))
+                if name:
+                    msgs.append(switcher.set_look(kind, name))
+            if msgs:
+                apply_result(" · ".join(msgs))
+
+        def do_voice_test():
+            status.set("Jarvis is saying a test line…")
+
+            def work():
+                try:
+                    import voice
+                    result = voice.self_test()
+                except Exception as exc:
+                    result = "Voice test failed: %s" % exc
+                win.after(0, status.set, result)
+
+            threading.Thread(target=work, daemon=True).start()
+
+        self._button(row, "Switch persona", do_persona).pack(side="left", padx=2)
+        self._button(row, "Switch brain", do_brain).pack(side="left", padx=2)
+        self._button(row, "Switch look", do_look).pack(side="left", padx=2)
+        self._button(row, "Hear Jarvis", do_voice_test).pack(side="left", padx=2)
+        self._button(row, "Close", win.destroy).pack(side="right", padx=2)
+
+        def load():
+            def work():
+                try:
+                    import switcher
+                    state = switcher.panel_state()
+                except Exception as exc:
+                    win.after(0, status.set,
+                              "The switcher could not load: %s" % exc)
+                    return
+
+                def fill():
+                    state_holder["persona_id"] = state.get("persona_id", "")
+                    per = state.get("persona") or {}
+                    ids = [p["id"] for p in per.get("list", [])]
+                    state_holder["persona_ids"] = ids
+                    boxes["persona"].delete(0, "end")
+                    for p in per.get("list", []):
+                        boxes["persona"].insert(
+                            "end", p["name"] + (" ●" if p["id"] == per.get("active") else ""))
+                    brain = state.get("brain") or {}
+                    bids = [c["id"] for c in brain.get("choices", [])]
+                    state_holder["brain_ids"] = bids
+                    boxes["brain"].delete(0, "end")
+                    for c in brain.get("choices", []):
+                        boxes["brain"].insert(
+                            "end", c["name"][:24] + ("" if c["available"] else " (off)"))
+                    look = state.get("look") or {}
+                    cur = look.get("current") or {}
+                    for key, field in (("style", "styles"),
+                                       ("design", "designs"),
+                                       ("hologram", "holograms")):
+                        items = look.get(field, [])
+                        state_holder[key + "_ids"] = [i["id"] for i in items]
+                        boxes[key].delete(0, "end")
+                        for i in items:
+                            boxes[key].insert(
+                                "end", i["label"][:24] + (" ●" if i["id"] == cur.get(key) else ""))
+                    shelf = state.get("shelf") or {}
+                    picks = shelf.get("picks") or {}
+                    status.set("Talking to %s. Brain: %s. Shelf picks: %s."
+                               % (state.get("persona_id", "?"),
+                                  (brain.get("choice") or {}).get("choice", "?"),
+                                  ", ".join("%s→%s" % kv for kv in
+                                            sorted(picks.items())) or "none"))
+                    note.set("Shelf brains and downloads live in the full "
+                             "app's Brains panel. Every persona keeps its "
+                             "own brain choice, voice and memory.")
+
+                win.after(0, fill)
+
+            threading.Thread(target=work, daemon=True).start()
+
+        load()
+
     def open_app(self):
         url = self.link_url
         if not url:
@@ -2306,7 +2491,28 @@ class JarvisWindow:
             launched = app_window.spawn_full_app(url)
         except Exception:
             launched = None
-        self.status_var.set("Opened the full Jarvis app in the Jarvis window" if launched else "Could not start the Jarvis app window")
+        if not launched:
+            self.status_var.set("Could not start the Jarvis app window")
+            return
+        self.status_var.set("Opened the full Jarvis app in the Jarvis window")
+
+        def watch():
+            # A child that dies at once used to fail in total silence:
+            # the button said "opened" and no window ever came. Watch
+            # for the quick-death case and say so, out loud in the HUD.
+            import time
+            time.sleep(2.0)
+            try:
+                code = launched.poll()
+            except Exception:
+                code = None
+            if code is not None:
+                self.root.after(
+                    0, self.status_var.set,
+                    "The Jarvis app window closed right away (exit %s) — "
+                    "it could not start on this PC" % code)
+
+        threading.Thread(target=watch, daemon=True).start()
 
     def copy_link(self):
         if not self.link_url:
@@ -2368,6 +2574,12 @@ class JarvisWindow:
             self.cpu_var.set(gauge_text("CPU", stats["cpu"]))
             self.ram_var.set(gauge_text("RAM", stats["ram"]))
             self.disk_var.set(gauge_text("DISK", stats["disk"]))
+            if stats.get("gpu"):
+                self.gpu_var.set("GPU  " + stats["gpu"][:26] + (
+                    "  %.0f%% VRAM" % stats["gpu_pct"]
+                    if stats.get("gpu_pct") is not None else ""))
+            else:
+                self.gpu_var.set("GPU  —")
             try:
                 import tablet_link as _tl
                 _phones = _tl.connected_devices()

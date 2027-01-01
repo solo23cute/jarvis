@@ -273,6 +273,48 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/tablet/status":
             return self._json(200, tablet_link.status(
                 self.client_address[0], self.headers.get("X-Jarvis-Session", "")))
+        if path == "/api/tablet/switcher":
+            # The phone app's Switch panel (persona / brain / look),
+            # checked with the tablet session like /api/tablet/apk —
+            # paired devices on the same WiFi only.
+            sess = tablet_link._session(self.client_address[0],
+                                        self.headers.get("X-Jarvis-Session", ""))
+            if not sess:
+                return self._json(401, {"error": "Not connected. Tap Connect on your phone and Allow on your computer first."})
+            import switcher
+            return self._json(200, switcher.panel_state())
+        if path == "/api/tablet/computer":
+            sess = tablet_link._session(self.client_address[0],
+                                        self.headers.get("X-Jarvis-Session", ""))
+            if not sess:
+                return self._json(401, {"error": "Not connected. Tap Connect on your phone and Allow on your computer first."})
+            import computer_check
+            return self._json(200, computer_check.status())
+        if path == "/api/tablet/calling":
+            sess = tablet_link._session(self.client_address[0],
+                                        self.headers.get("X-Jarvis-Session", ""))
+            if not sess:
+                return self._json(401, {"error": "Not connected. Tap Connect on your phone and Allow on your computer first."})
+            import call_on_finish
+            return self._json(200, {"settings": call_on_finish.settings(),
+                                    "history": call_on_finish.history()})
+        if path == "/api/tablet/design":
+            sess = tablet_link._session(self.client_address[0],
+                                        self.headers.get("X-Jarvis-Session", ""))
+            if not sess:
+                return self._json(401, {"error": "Not connected. Tap Connect on your phone and Allow on your computer first."})
+            import level_render
+            latest = level_render.latest_design()
+            if not latest:
+                return self._json(404, {"error": "No level design yet. Ask Jarvis to design a level first."})
+            return self._json(200, latest)
+        if path == "/api/tablet/engine":
+            sess = tablet_link._session(self.client_address[0],
+                                        self.headers.get("X-Jarvis-Session", ""))
+            if not sess:
+                return self._json(401, {"error": "Not connected. Tap Connect on your phone and Allow on your computer first."})
+            import engine_view
+            return self._json(200, engine_view.status())
         if path == "/api/tablet/apk":
             # Engine delivery: a paired tablet downloads a built game's APK.
             # Checked with the tablet session (not the phone-page token) —
@@ -294,6 +336,25 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
         if path == "/api/specialist-brains":
             return self._json(200, tools.specialist_brains.list_specialist_brains())
+        if path == "/api/switcher":
+            import switcher
+            return self._json(200, switcher.panel_state())
+        if path == "/api/computer":
+            import computer_check
+            return self._json(200, computer_check.status())
+        if path == "/api/calling":
+            import call_on_finish
+            return self._json(200, {"settings": call_on_finish.settings(),
+                                    "history": call_on_finish.history()})
+        if path == "/api/design":
+            import level_render
+            latest = level_render.latest_design()
+            if not latest:
+                return self._json(404, {"error": "No level design yet. Ask Jarvis to design a level, or design one in Games."})
+            return self._json(200, latest)
+        if path == "/api/engine":
+            import engine_view
+            return self._json(200, engine_view.status())
         if path == "/api/remote/info":
             return self._json(200, desktop_remote.info())
         if path == "/api/github/repos":
@@ -377,6 +438,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, phone_link.approve(data.get("requestId", "")))
             return self._json(200, phone_link.deny(data.get("requestId", "")))
         if path in ("/api/tablet/pair", "/api/tablet/command", "/api/tablet/disconnect", "/api/tablet/forget",
+                    "/api/tablet/switcher", "/api/tablet/calling", "/api/tablet/call-task", "/api/tablet/design", "/api/tablet/engine",
                     "/api/tablet/wingman/start", "/api/tablet/wingman/stop", "/api/tablet/wingman/status"):
             # Fallback link only: same WiFi + pairing code / session token.
             # The normal flow is /api/phone-link/* above (discovery + Allow).
@@ -411,6 +473,68 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, tablet_link.disconnect(ip, token))
             if path == "/api/tablet/forget":
                 return self._json(200, tablet_link.forget(ip, token))
+            if path == "/api/tablet/switcher":
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this phone with Jarvis first."})
+                import switcher
+                if data.get("action"):
+                    ok, message = switcher.apply_action(data)
+                    return self._json(200 if ok else 400,
+                                      {"ok": ok, "message": message,
+                                       "state": switcher.panel_state()})
+                return self._json(200, switcher.panel_state())
+            if path == "/api/tablet/calling":
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this phone with Jarvis first."})
+                import call_on_finish
+                if "enabled" in data or "min_seconds" in data:
+                    cfg = call_on_finish.set_settings(
+                        enabled=data.get("enabled"),
+                        min_seconds=data.get("min_seconds"))
+                    return self._json(200, {"settings": cfg,
+                                            "history": call_on_finish.history()})
+                return self._json(200, {"settings": call_on_finish.settings(),
+                                        "history": call_on_finish.history()})
+            if path == "/api/tablet/design":
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this phone with Jarvis first."})
+                import level_render
+                if data.get("latest"):
+                    latest = level_render.latest_design()
+                    if not latest:
+                        return self._json(404, {"error": "No level design yet. Ask Jarvis to design a level first."})
+                    return self._json(200, latest)
+                level, description, rendered = level_render.design_and_render(
+                    data.get("game") or "Candy Rush", data.get("theme") or "candy",
+                    data.get("difficulty") or "normal")
+                return self._json(200, {"svg": rendered["svg"], "name": rendered["name"],
+                                        "file": rendered["file"],
+                                        "description": description,
+                                        "theme": level["theme"], "game": level["game"],
+                                        "palette": level["palette"]})
+            if path == "/api/tablet/engine":
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this phone with Jarvis first."})
+                import engine_view
+                if data.get("action"):
+                    ok, message = engine_view.apply_action(data)
+                    return self._json(200 if ok else 400,
+                                      {"ok": ok, "message": message,
+                                       "state": engine_view.status()})
+                return self._json(200, engine_view.status())
+            if path == "/api/tablet/call-task":
+                # Call-in tasking: she gives Jarvis a task from the phone
+                # while away; the PC runs it and calls her phone back with
+                # the result when it's done.
+                if not tablet_link._session(ip, token):
+                    return self._json(401, {"error": "Pair this phone with Jarvis first."})
+                import call_on_finish
+                text = str(data.get("text", "")).strip()
+                if not text:
+                    return self._json(400, {"error": "Say or type the task first."})
+                call_on_finish.start_agent_task(text, call_me=True, source="mobile")
+                return self._json(200, {"ok": True,
+                                        "message": "On it — Jarvis will call your phone with the result when it's done."})
             result = tablet_link.execute(ip, token, data.get("text", ""),
                                          confirmed=bool(data.get("confirmed")))
             code = 200 if result.get("ok") or result.get("needsConfirmation") else 401
@@ -522,6 +646,85 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Choose a brain and enter a question."})
             result = tools.run_tool("ask_specialist_brain", {"name": brain_id, "question": question})
             return self._json(200, {"brain": brain_id, "answer": result})
+        if path == "/api/switcher":
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 12000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            import switcher
+            ok, message = switcher.apply_action(data)
+            return self._json(200 if ok else 400,
+                              {"ok": ok, "message": message,
+                               "state": switcher.panel_state()})
+        if path == "/api/calling":
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 12000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            import call_on_finish
+            if data.get("action") == "call_now":
+                ok, detail = call_on_finish.call_me_now(
+                    data.get("message") or "Hi, it's Jarvis calling from your computer. The calling link works.")
+                return self._json(200 if ok else 502,
+                                  {"ok": ok, "message": detail,
+                                   "settings": call_on_finish.settings(),
+                                   "history": call_on_finish.history()})
+            cfg = call_on_finish.set_settings(enabled=data.get("enabled"),
+                                              min_seconds=data.get("min_seconds"))
+            return self._json(200, {"settings": cfg,
+                                    "history": call_on_finish.history()})
+        if path == "/api/design":
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 12000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            import level_render
+            level, description, rendered = level_render.design_and_render(
+                data.get("game") or "Candy Rush", data.get("theme") or "candy",
+                data.get("difficulty") or "normal")
+            return self._json(200, {"svg": rendered["svg"], "name": rendered["name"],
+                                    "file": rendered["file"],
+                                    "description": description,
+                                    "theme": level["theme"], "game": level["game"],
+                                    "palette": level["palette"]})
+        if path == "/api/engine":
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 12000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            import engine_view
+            ok, message = engine_view.apply_action(data)
+            return self._json(200 if ok else 400,
+                              {"ok": ok, "message": message,
+                               "state": engine_view.status()})
         if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
@@ -575,13 +778,21 @@ class Handler(BaseHTTPRequestHandler):
         if length > 10000:
             return self._json(413, {"error": "message too long"})
         try:
-            text = str(json.loads(self.rfile.read(length)).get("text", "")).strip()
+            body = json.loads(self.rfile.read(length))
+            text = str(body.get("text", "")).strip()
         except (json.JSONDecodeError, ValueError):
             return self._json(400, {"error": "bad request"})
         if not text:
             return self._json(400, {"error": "empty message"})
         if path == "/api/task":
             started = desktop_agent.start_background(text, dry_run=DESKTOP_DRY_RUN)
+            if started and isinstance(body, dict) and "call_me" in body:
+                # Item G: she asked (or declined) to be called when this
+                # desktop task finishes — watch for the finish and ring
+                # her phone through the Jarvis app if it qualifies.
+                import call_on_finish
+                call_on_finish.watch_desktop_task(
+                    text, call_me=bool(body.get("call_me")))
             return self._json(200, {"started": started, "running": desktop_agent.is_running()})
         events = []
         with lock:

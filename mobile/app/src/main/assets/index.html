@@ -162,6 +162,18 @@ and the finished game comes back to this phone.</div>
 <div class="small">Getting the game downloads its APK from your computer over your WiFi, then
 Android shows its own Install prompt — that tap is always yours.</div>
 <div class="small" id="engineOut" style="margin-top:6px">No engine build yet. Describe your game and make its picture first.</div>
+<h2 style="margin-top:14px">// 👀 WATCH IT BUILD — ENGINE VIEW</h2>
+<div class="small">Watch the build stages happen, and see the game's design picture — drawn from
+the game's own design data, the same data inside the finished game. Sending to the Bear Den
+Store happens only when you tap that button.</div>
+<div class="btns" style="margin-top:8px">
+<button class="primary" onclick="mEngineBuildWatch()">🏗 Build &amp; watch it here</button>
+<button onclick="mEngineWatch()">👀 Watch the build</button>
+<button onclick="mEngineInstallPc()">💻 Install on my PC</button>
+<button onclick="mEngineSendStore()">🐻 Send to my Store</button></div>
+<div class="small" id="mEngineStages" style="margin-top:8px;white-space:pre-wrap"></div>
+<div id="mEnginePicture" style="margin-top:8px;max-width:100%;overflow-x:auto"></div>
+<div class="small" id="mEngineOut" style="margin-top:6px;white-space:pre-wrap"></div>
 </div></section>
 
 <section class="view" id="view-levels"><div class="panel"><h2>// LEVEL DESIGNER</h2>
@@ -175,6 +187,17 @@ Android shows its own Install prompt — that tap is always yours.</div>
 <pre id="lvlOut" class="small" style="white-space:pre-wrap"></pre></div></section>
 
 <section class="view" id="view-games"><div class="panel"><h2>// GAME AUTOPLAY — SINGLE-PLAYER ONLY</h2>
+<h2 style="margin-top:4px">// 🎨 LEVEL DESIGNS — SEE THE ACTUAL LEVEL</h2>
+<div class="small">When Jarvis designs a level, this is the picture OF the design itself — the real
+lanes, blocked lanes, obstacles, places and the theme's own colors, drawn from the same
+data that gets exported. Not a stock picture.</div>
+<label>Game</label><select id="mDesignGame"><option>Candy Rush</option><option>Puffle Rush</option><option>Armyverse</option><option>SpriteHollow</option></select>
+<label>Theme</label><select id="mDesignTheme"><option value="candy">Candy Kingdom</option><option value="snow">Snowy Hills</option><option value="galaxy">Gumdrop Galaxy</option><option value="haunted">Haunted Carnival</option><option value="underwater">Coral Reef</option><option value="volcano">Lava Volcano</option><option value="jungle">Mushroom Forest</option><option value="neon">Neon City Night</option><option value="medieval">Castle Kingdom</option><option value="future">San Aurelio 2099</option></select>
+<label>Difficulty</label><select id="mDesignDifficulty"><option>easy</option><option selected>normal</option><option>hard</option><option>expert</option></select>
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="mDesignMake()">Design it &amp; show me</button><button onclick="mDesignLatest()">Show latest design</button></div>
+<div id="mDesignPicture" style="margin-top:10px;max-width:100%;overflow-x:auto"></div>
+<div class="small" id="mDesignOut" style="margin-top:8px;white-space:pre-wrap"></div>
+<h2 style="margin-top:14px">// GAME AUTOPLAY</h2>
 <div class="small">Jarvis learns each game as it plays: it reads visible words, remembers which buttons worked,
 and saves a profile per game. Sessions run <b>over 45 seconds, up to 2 hours — you choose</b>.
 A red <b>STOP</b> button stays on screen the whole session. Jarvis will <b>not</b> autoplay online,
@@ -341,6 +364,40 @@ After that Jarvis remembers your phone and reconnects by itself.</div>
 </div>
 <div class="small" style="margin-top:8px">Jarvis will not shut down, delete, buy, pay, log in, or type/click
 for you from your phone. Lock and screenshot ask you to confirm first.</div>
+<h2 style="margin-top:14px">// 🔀 SWITCH — PERSONA · BRAIN · LOOK</h2>
+<div class="small">The same switcher as the PC app window, working through this computer link:
+switch who Jarvis is, what brain he thinks with, and how he looks — the holographic face is
+one look setting among many. Every switch applies on the computer right away and is
+remembered per persona. Each persona keeps its own brain choice, voice and memory.</div>
+<label>Persona — who you are talking to</label><select id="mswPersona"><option value="">Load the switcher first</option></select>
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="mswPersonaGo()">Switch persona</button>
+<button onclick="mswLoad()">Load / refresh the switcher</button></div>
+<label>Brain — what they think with</label><select id="mswBrain"></select>
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="mswBrainGo()">Switch brain</button></div>
+<label>Brain shelf — a downloadable brain for this persona</label><select id="mswShelf"></select>
+<div class="btns" style="margin-top:8px"><button onclick="mswShelfPick()">Give this brain to the persona</button>
+<button onclick="mswShelfDownload()">Download selected brain</button></div>
+<label>Look — colours</label><select id="mswStyle"></select>
+<label>Look — design</label><select id="mswDesign"></select>
+<label>Look — holographic face</label><select id="mswHologram"></select>
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="mswLookGo()">Switch look</button></div>
+<div class="small" id="mswOut" style="margin-top:8px">Not loaded yet. Connect to your computer above, then tap Load.</div>
+<h2 style="margin-top:14px">// 💻 MY COMPUTER — STORAGE · GPU · EMAIL</h2>
+<div class="small">Jarvis checks the computer for you: free storage, the graphics card and its
+memory, CPU and RAM, and your newest email (read-only — nothing is sent or changed).</div>
+<div class="btns" style="margin-top:8px"><button onclick="mComputer()">Check my computer</button></div>
+<div class="small" id="mComputerOut" style="margin-top:8px"></div>
+<h2 style="margin-top:14px">// 📞 CALLING — JARVIS RINGS THIS PHONE</h2>
+<div class="small">Free, app to app: when a task finishes on your computer, Jarvis can call
+this phone right here in the app and speak the result. You can also give Jarvis a task
+below while you're away — it does the task on the PC and calls you back with the result.</div>
+<label>Call me when a task finishes</label><select id="mCallEnabled"><option value="true">On</option><option value="false">Off</option></select>
+<label>Only when the task takes at least (seconds)</label><input id="mCallMin" type="number" min="0" step="10" value="60">
+<div class="btns" style="margin-top:8px"><button onclick="mCallLoad()">Load calling settings</button><button class="primary" onclick="mCallSave()">Save</button></div>
+<label style="margin-top:10px">Give Jarvis a task — it calls back with the result</label>
+<input id="mCallTask" type="text" placeholder="e.g. Check my computer storage and email">
+<div class="btns" style="margin-top:8px"><button class="primary" onclick="mCallTaskGo()">Start task — call me when done</button></div>
+<div class="small" id="mCallOut" style="margin-top:8px"></div>
 </div></section>
 
 <section class="view" id="view-github"><div class="panel"><h2>// 🐙 GITHUB — YOUR REPOS</h2>
@@ -1336,6 +1393,155 @@ function pcSend(confirmed){const cmd=$('pcCmd').value.trim();
    if(confirm(j.error))pcSend(true);else pcOut('Cancelled. Nothing ran on your computer.');}
   else if(j.ok){pcOut(j.reply||'Done on your computer.');}
   else pcOut(j.error||'That did not work on your computer.');});}
+
+/* ---------- switcher on the PC, from the phone (persona · brain · look) ----------
+   The same switchboard as the PC app window (switcher.py on the PC),
+   reached through the remembered computer link. The PC does the
+   switching and sends back the full state; this phone only renders
+   it, so both surfaces always agree. */
+let mswState=null;
+function mswOut(m){$('mswOut').textContent=m;log('Jarvis',m);}
+function mswFill(id,items,value,textFn){const sel=$(id);if(!sel)return;sel.innerHTML='';
+ for(const it of items){const o=document.createElement('option');o.value=it.value;o.textContent=textFn(it);sel.appendChild(o);}
+ if(value)sel.value=value;}
+function mswRender(state){
+ if(!state||!state.persona){mswOut('The switcher did not answer. Same WiFi? Jarvis open on the computer?');return;}
+ mswState=state;const per=state.persona||{};
+ if(!per.error)mswFill('mswPersona',(per.list||[]).map(p=>({value:p.id,name:p.name,tagline:p.tagline})),per.active,
+  p=>p.name+(p.tagline?' — '+p.tagline:''));
+ const brain=state.brain||{};
+ if(!brain.error){
+  mswFill('mswBrain',(brain.choices||[]).map(c=>({value:c.id,name:c.name,available:c.available,def:c.default})),(brain.choice||{}).choice,
+   c=>c.name+(c.def?' (default)':'')+(c.available?'':' (not available)'));}
+ const shelf=state.shelf||{};
+ if(!shelf.error){const rows=[];
+  for(const e of shelf.desktop||[])rows.push({value:e.id,name:e.name+' — PC brain, '+e.size_gb+' GB, '+e.fits+(e.downloaded?', downloaded':', not downloaded')});
+  for(const e of shelf.phone||[])rows.push({value:e.id,name:e.name+' — phone brain, '+e.size_gb+' GB, '+e.fits+(e.downloaded?', downloaded':', not downloaded')});
+  mswFill('mswShelf',rows,'',r=>r.name);}
+ const look=state.look||{};
+ if(!look.error){mswFill('mswStyle',look.styles||[],(look.current||{}).style,s=>s.label);
+  mswFill('mswDesign',look.designs||[],(look.current||{}).design,s=>s.label);
+  mswFill('mswHologram',look.holograms||[],(look.current||{}).hologram,s=>s.label);}
+ mswOut('Talking to '+state.persona_id+' on your computer. '+(per.list?per.list.length+' personas on the switcher.':'')
+  +' Look: '+((look.current||{}).label||'')+', '+((look.current||{}).design_label||'')+', '+((look.current||{}).hologram_label||'')+' face.');}
+function mswLoad(){
+ if(!store.pc.session){mswOut('Connect to your computer first — tap Connect above, then Allow once on the computer.');return;}
+ mswOut('Loading the switcher from your computer…');
+ pcCall('/api/tablet/switcher',{},j=>{if(j&&(j.persona||j.state))mswRender(j.state||j);
+  else mswOut((j&&j.error)||'The switcher did not answer. Same WiFi? Jarvis open on the computer?');});}
+function mswPost(payload){
+ if(!store.pc.session){mswOut('Connect to your computer first.');return;}
+ pcCall('/api/tablet/switcher',payload,j=>{
+  if(j&&j.state){mswRender(j.state);if(j.message)mswOut(j.message);}
+  else mswOut((j&&j.error)||'That switch failed. Check the computer link.');});}
+function mswPersonaGo(){const id=$('mswPersona').value;
+ if(!id){mswOut('Load the switcher and choose a persona first.');return;}
+ mswPost({action:'persona',persona:id});}
+function mswBrainGo(){const choice=$('mswBrain').value;
+ if(!choice){mswOut('Load the switcher and choose a brain first.');return;}
+ mswPost({action:'brain',persona:(mswState&&mswState.persona_id)||'',choice:choice,model:''});}
+function mswShelfPick(){const id=$('mswShelf').value;
+ if(!id){mswOut('Load the switcher and choose a shelf brain first.');return;}
+ mswPost({action:'shelf_pick',persona:(mswState&&mswState.persona_id)||'',model:id});}
+function mswShelfDownload(){const id=$('mswShelf').value;
+ if(!id){mswOut('Load the switcher and choose a shelf brain first.');return;}
+ mswPost({action:'shelf_download',model:id});}
+function mswLookGo(){
+ if(!mswState){mswOut('Load the switcher first.');return;}
+ mswPost({action:'look',kind:'style',name:$('mswStyle').value});
+ setTimeout(()=>mswPost({action:'look',kind:'design',name:$('mswDesign').value}),400);
+ setTimeout(()=>mswPost({action:'look',kind:'hologram',name:$('mswHologram').value}),800);}
+function mComputer(){
+ const out=$('mComputerOut');
+ if(!store.pc.session){out.textContent='Connect to your computer first — tap Connect above, then Allow once on the computer.';return;}
+ out.textContent='Checking your computer…';
+ pcCall('/api/tablet/computer',{},j=>{
+  if(!j||j.error||!j.cpu_ram){out.textContent=(j&&j.error)||'The computer check did not answer.';return;}
+  const lines=['Computer: '+j.computer+' — '+j.cpu_ram.processor+', '+j.cpu_ram.cores+' cores, '
+   +(j.cpu_ram.ram_gb?'about '+Math.round(j.cpu_ram.ram_gb)+' GB of RAM.':'RAM could not be read.')];
+  for(const row of j.storage||[])lines.push('Storage ('+row.label+'): '+row.free_gb+' GB free of '+row.total_gb+' GB ('+row.used_pct+'% used).');
+  if(j.gpu&&j.gpu.name)lines.push('GPU: '+j.gpu.name+(j.gpu.vram_gb?' — '+j.gpu.vram_gb+' GB of video memory, '+(j.gpu.used_gb||0)+' GB in use.':'.'));
+  else if(j.gpu)lines.push('GPU: '+(j.gpu.note||'could not be read.'));
+  const mail=j.email||{};
+  if(mail.connected&&mail.emails&&mail.emails.length){lines.push('Email: connected. Newest first:');
+   for(const e of mail.emails)lines.push('- '+(e.from||'Unknown sender')+' — '+(e.subject||'(no subject)')+(e.unread?' (unread)':''));}
+  else lines.push('Email: '+(mail.note||'not checked.'));
+  out.textContent=lines.join('\n');});}
+function mCallOut(m){$('mCallOut').textContent=m;}
+function mCallLoad(){
+ if(!store.pc.session){mCallOut('Connect to your computer first — tap Connect above, then Allow once on the computer.');return;}
+ pcCall('/api/tablet/calling',{},j=>{
+  if(!j||j.error||!j.settings){mCallOut((j&&j.error)||'Calling settings did not answer.');return;}
+  $('mCallEnabled').value=String(!!j.settings.enabled);
+  $('mCallMin').value=j.settings.min_seconds;
+  const hist=j.history||[];
+  mCallOut(hist.length?('Recent calls:\n'+hist.slice(0,5).map(h=>'- '+h.status+' — '+String(h.message||'').slice(0,100)).join('\n')):'No calls yet.');});}
+function mCallSave(){
+ if(!store.pc.session){mCallOut('Connect to your computer first.');return;}
+ pcCall('/api/tablet/calling',{enabled:$('mCallEnabled').value==='true',min_seconds:parseInt($('mCallMin').value||'60',10)},j=>{
+  if(!j||j.error||!j.settings){mCallOut((j&&j.error)||'Save did not answer.');return;}
+  mCallOut('Saved. Call-on-finish is '+(j.settings.enabled?'on':'off')+' (tasks of '+j.settings.min_seconds+'+ seconds).');});}
+function mCallTaskGo(){
+ const text=$('mCallTask').value.trim();
+ if(!text){mCallOut('Type or say the task first.');return;}
+ if(!store.pc.session){mCallOut('Connect to your computer first.');return;}
+ mCallOut('Sending the task to your computer…');
+ pcCall('/api/tablet/call-task',{text:text},j=>{
+  if(!j||j.error){mCallOut((j&&j.error)||'The computer did not answer.');return;}
+  mCallOut(j.message||"On it — Jarvis will call this phone with the result when it's done.");});}
+function mDesignShow(j){
+ const pic=$('mDesignPicture'),out=$('mDesignOut');
+ if(!j||j.error||!j.svg){out.textContent=(j&&j.error)||'No design picture came back.';return;}
+ pic.innerHTML=j.svg;
+ const svg=pic.querySelector('svg');
+ if(svg){svg.style.maxWidth='100%';svg.style.height='auto';}
+ out.textContent=(j.description||'')+'\n\nPicture file: '+(j.file||j.name||'');}
+function mDesignMake(){
+ if(!store.pc.session){$('mDesignOut').textContent='Connect to your computer first — the design is made on the PC and shown here.';return;}
+ $('mDesignOut').textContent='Designing…';
+ pcCall('/api/tablet/design',{game:$('mDesignGame').value,theme:$('mDesignTheme').value,difficulty:$('mDesignDifficulty').value},mDesignShow);}
+function mDesignLatest(){
+ if(!store.pc.session){$('mDesignOut').textContent='Connect to your computer first.';return;}
+ pcCall('/api/tablet/design',{latest:true},mDesignShow);}
+let mEngineTimer=null;
+function mEngineRender(j){
+ if(!j||j.error){$('mEngineOut').textContent=(j&&j.error)||'The engine did not answer.';if(mEngineTimer){clearInterval(mEngineTimer);mEngineTimer=null;}return;}
+ const marks={done:'✓',working:'⏳',waiting:'·',failed:'✗'};
+ $('mEngineStages').textContent=(j.stages||[]).map(s=>(marks[s.status]||'·')+' '+s.label).join('\n');
+ if(j.design_svg){const pic=$('mEnginePicture');pic.innerHTML=j.design_svg;
+  const svg=pic.querySelector('svg');if(svg){svg.style.maxWidth='100%';svg.style.height='auto';}}
+ const bits=[];
+ if(j.title)bits.push('Game: '+j.title+(j.genre?' ('+j.genre+')':''));
+ if(j.running)bits.push('Building now — stages update live.');
+ if(j.error)bits.push('Build problem: '+j.error);
+ if(j.has_concept_art)bits.push('Concept/title art: made and inside the game as its title picture.');
+ if(j.playable)bits.push('Playable game page: built.');
+ if(j.apk)bits.push('Phone APK: '+j.apk.name+' ('+j.apk.size_kb+' KB) — tap "Get my game on this phone" above to install it.');
+ if(j.store_entry)bits.push('Store entry: '+j.store_entry.name+' — '+j.store_entry.status+', FREE.');
+ bits.push(j.store_shared?'Store: sent to your store package on your tap.':'Store: not sent — sending happens only when you tap "Send to my Store".');
+ if(j.report)bits.push('\nBuild report:\n'+j.report);
+ $('mEngineOut').textContent=bits.join('\n');
+ if(!j.running&&mEngineTimer){clearInterval(mEngineTimer);mEngineTimer=null;}}
+function mEngineBuildWatch(){
+ const desc=($('engineDesc').value||'').trim();
+ if(!desc){$('mEngineOut').textContent='Describe your game above first.';return;}
+ if(!store.pc.session){$('mEngineOut').textContent='Connect to your computer first (Computer tab).';return;}
+ pcCall('/api/tablet/engine',{action:'build',description:desc,target:$('engineTarget').value},j=>{
+  $('mEngineOut').textContent=(j&&j.message)||'Build started.';
+  if(j&&j.state)mEngineRender(j.state);mEngineWatch();});}
+function mEngineWatch(){
+ if(!store.pc.session){$('mEngineOut').textContent='Connect to your computer first (Computer tab).';return;}
+ pcCall('/api/tablet/engine',{},mEngineRender);
+ if(mEngineTimer)clearInterval(mEngineTimer);
+ mEngineTimer=setInterval(()=>pcCall('/api/tablet/engine',{},mEngineRender),2500);}
+function mEngineInstallPc(){
+ if(!store.pc.session){$('mEngineOut').textContent='Connect to your computer first.';return;}
+ pcCall('/api/tablet/engine',{action:'install_pc'},j=>{
+  $('mEngineOut').textContent=(j&&j.message)||'Install did not answer.';if(j&&j.state)mEngineRender(j.state);});}
+function mEngineSendStore(){
+ if(!store.pc.session){$('mEngineOut').textContent='Connect to your computer first.';return;}
+ pcCall('/api/tablet/engine',{action:'send_store'},j=>{
+  $('mEngineOut').textContent=(j&&j.message)||'Store send did not answer.';if(j&&j.state)mEngineRender(j.state);});}
 
 
 /* ---------- game engine: describe -> picture -> build -> install ---------- */
