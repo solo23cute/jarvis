@@ -48,7 +48,7 @@ These are original Jarvis profiles, not cloned upstream agents. Each has a dedic
 |---|---|
 | Research Brain | Source evaluation, web research, fact checking and evidence summaries |
 | Engineering Brain | Architecture, coding, debugging, tests and code review |
-| Creative Brain | Original ideation, writing, visual direction and prototyping |
+| Idea Brain | Original ideation, writing, visual direction and prototyping (separate from the existing Creative Brain) |
 | Planning Brain | Roadmaps, dependencies, priorities, scheduling and truthful progress recaps |
 | Knowledge Brain | Personal knowledge organization, recall and learning explanations |
 | Automation Brain | Routines, event triggers, workflows, integrations and reliability |
