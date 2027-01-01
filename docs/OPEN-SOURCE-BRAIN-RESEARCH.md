@@ -31,6 +31,15 @@ All specialist brains below are free features inside Jarvis. They reuse the conf
 | [MiMo Code](https://github.com/XiaomiMiMo/MiMo-Code) | Terminal-native coding agent with long-horizon task workflows | Study task-state preservation and multi-step engineering; verify exact source/license before reuse. |
 | [Nod](https://github.com/n8n-io/nod) | Isolated computer environment, browser/file/app actions and persistent memory (new project; inspect maturity carefully) | Study sandboxing and app connectors. Do not adopt experimental credential vault behavior without security review. |
 
+## Additional recent feature findings
+
+The latest repository documentation reinforces several useful design patterns:
+
+- PersonalJarvis describes agent workspaces, persistent per-agent instructions/tools/schedules/memory, side-by-side coding agents, wake-word voice, dictation, offline speech options, plugin/MCP discovery, and explicit risk levels for actions. Jarvis should adapt these as native modules rather than requiring users to install another Jarvis distribution.
+- MIRA documents opt-in proactive briefings, quiet hours, editable wiki memory, atomic fact retrieval, per-user/channel policy, sandboxed code execution, audit trails, and backup/restore. Jarvis should add the user-controlled policy and audit surfaces while reusing its current memory and tools.
+- Linger highlights cross-agent wiki retrieval, nightly knowledge filing, proactive follow-ups, task delegation and end-to-end evaluation on everyday tasks. Jarvis should adopt explicit evaluation scenarios and user-approved proactive follow-ups rather than unattended account actions.
+- Nod's recent computer-agent direction highlights isolated workspaces, browser/app connectors and local speech options. Treat it as experimental; never store payment credentials or secrets in an unreviewed vault, and keep computer actions permissioned.
+
 ## Specialist brains added to Jarvis
 
 These are original Jarvis profiles, not cloned upstream agents. Each has a dedicated identity, domain instructions and private memory partition while sharing Jarvis's configured reasoning engine and existing tools.
@@ -55,6 +64,16 @@ Existing Jarvis, Lilbear, Creative Brain, Ultron, Friday, Edith, Vision, Karen, 
 ## Existing Jarvis capability overlap
 
 Jarvis already has substantial foundations: agent.py and agent_workflow.py; brain.py, free_brain.py, offline_brain.py and brain_connector.py; personas.py, lilbear_brain.py, creative_brain.py, named_agents.py; learning_memory.py and memory_engine.py; research.py, knowledge_base.py, mcp_tools.py; computer_use.py, desktop_agent.py, walkthrough.py, screen_watch.py; voice.py and dictation.py; routines.py, timers.py, integrations.py, notifications_aloud.py; plus game/design/build systems. Specialist profiles should call these existing capabilities instead of creating competing subsystems.
+
+## Next integration priorities
+
+1. A native brain directory/selector in Jarvis's existing interface, with role, status, memory scope and active engine visible.
+2. Agent workspace sessions: named tasks, saved plans, resumable state, branch/worktree isolation and reviewable output.
+3. A risk-policy and action audit layer shared by voice, browser, desktop, coding and automation tools.
+4. Optional, opt-in proactive briefings with quiet hours and clear pause/stop controls.
+5. Personal wiki and source-linked memory editing, export, backup and restore.
+6. Voice pipeline settings with local STT/TTS options only when the user chooses to install/configure them; no silent model downloads.
+7. A regression evaluation suite of representative personal-assistant and coding tasks, measuring completion and safety rather than relying on demos.
 
 ## Licensing and cost policy
 
