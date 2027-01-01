@@ -2006,6 +2006,59 @@ if ($("phAgentStop")) $("phAgentStop").onclick = () => {
   if (consentResolve) { const r = consentResolve; consentResolve = null; const b = $("consent"); if (b) b.style.display = "none"; r(false); }
 };
 
+// Specialist brain directory and direct ask controls.
+let specialistCatalog = [];
+async function loadSpecialistBrains() {
+  const select = $("specialistSelect");
+  const desc = $("specialistDescription");
+  if (!select) return;
+  select.innerHTML = "";
+  if (!pcBase()) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Connect to Jarvis PC to load brains";
+    select.appendChild(option);
+    if (desc) desc.textContent = "Add your Jarvis PC link in Settings. These specialist profiles run on the PC's Jarvis engine.";
+    return;
+  }
+  if (desc) desc.textContent = "Loading specialist brains…";
+  const result = await pcRequest("GET", "/api/specialist-brains");
+  if (!result || !result.ok || !Array.isArray(result.data)) {
+    if (desc) desc.textContent = "Could not load the brain directory. Check that Jarvis is running on your PC and refresh.";
+    return;
+  }
+  specialistCatalog = result.data;
+  for (const item of specialistCatalog) {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.name;
+    select.appendChild(option);
+  }
+  describeSpecialistBrain();
+}
+function describeSpecialistBrain() {
+  const item = specialistCatalog.find(x => x.id === $("specialistSelect").value);
+  $("specialistDescription").textContent = item
+    ? item.tagline + " Focus: " + item.focus.join(", ") + ". Free Jarvis feature; uses the configured shared engine."
+    : "Choose a specialist brain.";
+}
+$("specialistSelect").onchange = describeSpecialistBrain;
+$("specialistRefresh").onclick = loadSpecialistBrains;
+$("specialistAsk").onclick = async () => {
+  const brainId = $("specialistSelect").value;
+  const question = $("specialistQuestion").value.trim();
+  const answer = $("specialistAnswer");
+  if (!brainId) { answer.textContent = "Choose a brain first."; return; }
+  if (!question) { answer.textContent = "Enter a question or task first."; return; }
+  answer.textContent = "Working…";
+  $("specialistAsk").disabled = true;
+  const result = await pcRequest("POST", "/api/specialist-brain/ask", { brain: brainId, text: question });
+  $("specialistAsk").disabled = false;
+  answer.textContent = result && result.ok
+    ? String(result.data && result.data.answer || "The specialist returned no text.")
+    : "The specialist request failed. Check the PC link and Jarvis status, then try again.";
+};
+
 // ---------------------------------------------------------------- panels
 const PANELS = ["memory", "brains", "settings", "code", "github", "games", "phone", "stream", "pc"];
 let openPanel = "";
