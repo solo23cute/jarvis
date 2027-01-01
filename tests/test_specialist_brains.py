@@ -13,6 +13,8 @@ class SpecialistBrainsTests(unittest.TestCase):
         self.assertIn("engineering", ids)
         self.assertIn("security", ids)
         self.assertIn("game_design", ids)
+        for brain_id in ("general", "art", "three_d", "animation", "education", "streaming", "app_development", "media_production", "katana", "cortana"):
+            self.assertIn(brain_id, ids)
 
     def test_each_brain_has_distinct_prompt(self):
         prompts = {
@@ -22,6 +24,13 @@ class SpecialistBrainsTests(unittest.TestCase):
         self.assertEqual(len(set(prompts.values())), len(prompts))
         self.assertIn("Engineering Brain", prompts["engineering"])
         self.assertIn("Research Brain", prompts["research"])
+        self.assertIn("General Knowledge Brain", prompts["general"])
+        self.assertIn("Art Brain", prompts["art"])
+        self.assertIn("Streaming and Media Brain", prompts["streaming"])
+        self.assertIn("Katana", prompts["katana"])
+        self.assertIn("Cortana", prompts["cortana"])
+        self.assertIn("disciplined", prompts["katana"])
+        self.assertIn("dry humor", prompts["cortana"])
 
     def test_unknown_brain_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -44,7 +53,10 @@ class SpecialistBrainsTests(unittest.TestCase):
         status = specialist_brains.specialist_brain_status()
         self.assertFalse(status["separate_model_download_required"])
         self.assertFalse(status["paid_unlock_required"])
-        self.assertGreaterEqual(status["count"], 10)
+        self.assertGreaterEqual(status["count"], 20)
+        catalog = {item["id"]: item for item in specialist_brains.list_specialist_brains()}
+        self.assertIn("voice_style", catalog["katana"])
+        self.assertIn("voice_style", catalog["cortana"])
 
 
     def test_engineering_brain_includes_shared_autonomous_workflow(self):
@@ -61,7 +73,7 @@ class SpecialistBrainsTests(unittest.TestCase):
         self.assertEqual(recall.call_args.kwargs["partition"], "specialist_engineering")
         with patch.object(specialist_brains.learning_memory, "forget", return_value=1) as forget:
             specialist_brains.forget_for_specialist("ideation", "old note")
-        self.assertEqual(forget.call_args.kwargs["partition"], "specialist_creative")
+        self.assertEqual(forget.call_args.kwargs["partition"], "specialist_ideation")
 
     def test_specialist_memory_does_not_accept_unknown_brain(self):
         for fn, args in (
