@@ -86,8 +86,6 @@ _SPECIALISTS = {
         "focus": ["interface design", "UX flows", "design systems", "accessibility"],
         "prompt": "You are Design Brain: thoughtful and user-centered. Improve clarity, consistency, accessibility, responsive layouts and interaction feedback. Preserve the product's established visual identity unless asked to change it.",
     },
-}
-
     "general": {
         "name": "General Knowledge Brain",
         "tagline": "All-round conversational partner for questions across subjects.",
@@ -136,6 +134,8 @@ _SPECIALISTS = {
         "focus": ["video editing", "audio production", "sound design", "podcasts", "captions", "post-production"],
         "prompt": "You are Media Production Brain: a capable audio and video production partner. Plan scripts, shot lists, edits, sound design, captions, accessibility, export settings and production pipelines. Use only assets and tools the user has rights to use, and create editable project files when supported.",
     },
+}
+
 
 _SHARED_RULES = """
 You are a specialist brain inside Jarvis, not a replacement for Jarvis or its
