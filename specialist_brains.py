@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import datetime
 
 import brain
+import learning_memory
+from agent_workflow import AGENT_WORKFLOW_PROMPT
 
 
 _SPECIALISTS = {
@@ -120,7 +122,7 @@ def specialist_prompt(name):
     except Exception:
         pass
     return (
-        item["prompt"] + "\n\n" + _SHARED_RULES
+        item["prompt"] + "\n\n" + _SHARED_RULES + "\n\n" + AGENT_WORKFLOW_PROMPT
         + "\nSpecialist: " + item["name"]
         + "\nSpecialist focus: " + ", ".join(item["focus"])
         + "\nCurrent local time: " + datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -148,6 +150,36 @@ def ask_specialist_brain(name, question):
         )
 
 
+
+def remember_for_specialist(name, fact, kind="fact"):
+    """Save a fact, preference or lesson in one specialist's private memory."""
+    key = str(name or "").strip().lower().replace(" ", "_").replace("-", "_")
+    if key not in _SPECIALISTS:
+        raise ValueError("Unknown specialist brain: " + key)
+    saved = learning_memory.remember(
+        fact, kind=kind, partition="specialist_" + key, source="specialist_brain"
+    )
+    return saved or "Nothing was saved because the memory text was empty."
+
+
+def recall_for_specialist(name, query="", limit=20):
+    """Recall only one specialist's private memory; shared memory is not included."""
+    key = str(name or "").strip().lower().replace(" ", "_").replace("-", "_")
+    if key not in _SPECIALISTS:
+        raise ValueError("Unknown specialist brain: " + key)
+    return learning_memory.recall(
+        query=query, partition="specialist_" + key, limit=max(1, min(int(limit), 100))
+    )
+
+
+def forget_for_specialist(name, match):
+    """Forget matching entries only from one specialist's private memory."""
+    key = str(name or "").strip().lower().replace(" ", "_").replace("-", "_")
+    if key not in _SPECIALISTS:
+        raise ValueError("Unknown specialist brain: " + key)
+    return learning_memory.forget(match, partition="specialist_" + key)
+
+
 def specialist_brain_status():
     return {
         "count": len(_SPECIALISTS),
@@ -156,6 +188,7 @@ def specialist_brain_status():
         "separate_model_download_required": False,
         "paid_unlock_required": False,
         "memory_partitions": True,
+        "memory_controls": ["remember_for_specialist", "recall_for_specialist", "forget_for_specialist"],
     }
 
 
@@ -163,4 +196,7 @@ TOOLS = {
     "list_specialist_brains": list_specialist_brains,
     "ask_specialist_brain": ask_specialist_brain,
     "specialist_brain_status": specialist_brain_status,
+    "remember_for_specialist": remember_for_specialist,
+    "recall_for_specialist": recall_for_specialist,
+    "forget_for_specialist": forget_for_specialist,
 }
