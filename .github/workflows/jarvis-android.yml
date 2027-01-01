@@ -1,4 +1,4 @@
-name: Jarvis Android debug build and mobile checks
+name: Jarvis Android debug build and mobile checks (integrated main)
 
 on:
   pull_request:
