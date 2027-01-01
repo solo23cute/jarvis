@@ -1,15 +1,15 @@
 """Creative Brain: an independent Jarvis brain using the shared configured engine.
 
 It adds its own identity, planning brief, and memory while reusing Jarvis's
-already configured inference transport. It installs no model, runtime, server,
-API key, or public model package of its own. If the shared engine is offline,
-it falls back to the transparent local symbolic reasoning core.
+already configured inference transport. It installs no separate model,
+runtime, server, API key, or public model package.
 """
 import json
 from datetime import datetime
 
 import brain
 import creative_cognition
+from agent_workflow import AGENT_WORKFLOW_PROMPT
 
 
 def system_prompt():
@@ -30,7 +30,8 @@ def system_prompt():
         "Your local symbolic cognition is an explainable planning/fallback layer, "
         "not a trained language model. "
         "Personality profile: " + json.dumps(profile, ensure_ascii=False) +
-        "\nCurrent local time: " + datetime.now().strftime("%A %d %B %Y, %H:%M") + "."
+        "\nCurrent local time: " + datetime.now().strftime("%A %d %B %Y, %H:%M") +
+        ".\n\n" + AGENT_WORKFLOW_PROMPT
     )
 
 
