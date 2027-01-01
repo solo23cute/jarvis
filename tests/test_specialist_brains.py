@@ -47,5 +47,31 @@ class SpecialistBrainsTests(unittest.TestCase):
         self.assertGreaterEqual(status["count"], 10)
 
 
+    def test_engineering_brain_includes_shared_autonomous_workflow(self):
+        prompt = specialist_brains.specialist_prompt("engineering")
+        self.assertIn("REPOSITORY AGENT WORKFLOW", prompt)
+        self.assertIn("Run focused tests", prompt)
+
+    def test_private_memory_controls_use_isolated_partition(self):
+        with patch.object(specialist_brains.learning_memory, "remember", return_value={"text": "note"}) as remember:
+            specialist_brains.remember_for_specialist("research", "note")
+        self.assertEqual(remember.call_args.kwargs["partition"], "specialist_research")
+        with patch.object(specialist_brains.learning_memory, "recall", return_value=[]) as recall:
+            specialist_brains.recall_for_specialist("engineering", "build")
+        self.assertEqual(recall.call_args.kwargs["partition"], "specialist_engineering")
+        with patch.object(specialist_brains.learning_memory, "forget", return_value=1) as forget:
+            specialist_brains.forget_for_specialist("creative", "old note")
+        self.assertEqual(forget.call_args.kwargs["partition"], "specialist_creative")
+
+    def test_specialist_memory_does_not_accept_unknown_brain(self):
+        for fn, args in (
+            (specialist_brains.remember_for_specialist, ("unknown", "x")),
+            (specialist_brains.recall_for_specialist, ("unknown", "")),
+            (specialist_brains.forget_for_specialist, ("unknown", "x")),
+        ):
+            with self.assertRaises(ValueError):
+                fn(*args)
+
+
 if __name__ == "__main__":
     unittest.main()
