@@ -206,6 +206,8 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <p style="font-size:12px;color:var(--mute)">Distinct specialist personalities using Jarvis's configured brain. No separate public model download or paid unlock. A PC link is required to use these Python-backed specialist profiles from the phone.</p>
     <div class="field"><label for="specialistSelect">Choose a brain</label><select id="specialistSelect"><option value="">Connect to Jarvis PC to load brains</option></select></div>
     <div id="specialistDescription" style="font-size:12px;color:var(--mute);margin:6px 0 10px">Each brain has its own purpose and private memory.</div>
+    <div class="rrow"><button class="act" id="specialistActivate">Use selected brain for normal chat</button><button class="qb" id="specialistDeactivate">Return to Jarvis</button></div>
+    <div id="specialistActiveStatus" style="font-size:12px;color:var(--mute);margin:5px 0 10px">Jarvis is the active brain.</div>
     <div class="field"><label for="specialistQuestion">Ask this brain</label><textarea id="specialistQuestion" rows="3" placeholder="What would you like this specialist to do?"></textarea></div>
     <div class="rrow"><button class="act" id="specialistAsk">Ask brain</button><button class="qb" id="specialistRefresh">Refresh brains</button></div>
     <div id="specialistAnswer" style="white-space:pre-wrap;font-size:13px;margin-top:12px"></div>
@@ -981,6 +983,18 @@ async function send(text) {
     add("jarvis", "Here is your PC screen. Tap a spot to click there. Use the buttons for right click, double click, typing and keys.", "joy");
     applyEmotion("calm", false); hfResume();
     return;
+  }
+  // Route ordinary conversation through the selected specialist when one is active.
+  const activeSpecialist = lsGet("jarvisActiveBrain") || "";
+  if (activeSpecialist && pcBase()) {
+    const specialistResult = await pcRequest("POST", "/api/specialist-brain/ask", { brain: activeSpecialist, text });
+    if (specialistResult && specialistResult.ok && specialistResult.data) {
+      const answerText = String(specialistResult.data.answer || "The specialist returned no text.");
+      add("jarvis", answerText, core.classify(answerText));
+      speak(answerText, core.classify(answerText));
+      return;
+    }
+    add("tool", "The selected specialist is not reachable. Continuing with the standard Jarvis chat for this message.");
   }
   // PC clicker from chat: "type hello on my pc", "press enter on my pc", "open notepad on my pc".
   if (pcBase()) {
@@ -2052,7 +2066,10 @@ async function loadSpecialistBrains() {
     option.textContent = item.name;
     select.appendChild(option);
   }
+  const savedBrain = lsGet("jarvisActiveBrain") || "";
+  if (savedBrain && specialistCatalog.some(item => item.id === savedBrain)) select.value = savedBrain;
   describeSpecialistBrain();
+  updateSpecialistActiveStatus();
 }
 function describeSpecialistBrain() {
   const item = specialistCatalog.find(x => x.id === $("specialistSelect").value);
@@ -2060,7 +2077,25 @@ function describeSpecialistBrain() {
     ? item.tagline + " Focus: " + item.focus.join(", ") + ". Free Jarvis feature; uses the configured shared engine."
     : "Choose a specialist brain.";
 }
+function updateSpecialistActiveStatus() {
+  const active = lsGet("jarvisActiveBrain") || "";
+  const item = specialistCatalog.find(x => x.id === active);
+  const status = $("specialistActiveStatus");
+  if (status) status.textContent = item ? item.name + " is active for normal chat on your connected Jarvis PC." : "Jarvis is the active brain. Choose a specialist and activate it to switch normal chat."; 
+}
 $("specialistSelect").onchange = describeSpecialistBrain;
+$("specialistActivate").onclick = () => {
+  const id = $("specialistSelect").value;
+  if (!id || !specialistCatalog.some(x => x.id === id)) { $("specialistActiveStatus").textContent = "Choose a specialist first."; return; }
+  lsSet("jarvisActiveBrain", id);
+  updateSpecialistActiveStatus();
+  add("jarvis", "Switched normal chat to " + specialistCatalog.find(x => x.id === id).name + ". Your Jarvis persona remains available; select Return to Jarvis to switch back.", "joy");
+};
+$("specialistDeactivate").onclick = () => {
+  lsSet("jarvisActiveBrain", "");
+  updateSpecialistActiveStatus();
+  add("jarvis", "Jarvis is back as your active conversational brain.", "joy");
+};
 $("specialistRefresh").onclick = loadSpecialistBrains;
 $("specialistAsk").onclick = async () => {
   const brainId = $("specialistSelect").value;
