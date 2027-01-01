@@ -292,6 +292,14 @@ It answers as whichever brain is active — Jarvis or Lilbear — using that bra
 <div class="btns" style="margin-top:8px"><button onclick="saveModel()">Use my model this session</button>
 <button onclick="clearModel()">Forget key now</button></div>
 <div class="small" id="modelOut"></div>
+
+<h2 style="margin-top:14px">// 🧠 BRAIN SHELF — A BRAIN YOU PICK AND DOWNLOAD</h2>
+<div class="small">Small free brains for this phone, sized for your Galaxy A17. Pick one for each
+brain; it downloads once, then it is ready to think offline — no computer, no signal. Downloads are
+free, from the models' own homes. <b>Honest note:</b> this app build cannot run a downloaded brain
+yet — your pick is saved for real, and the on-device runtime is the next build.</div>
+<div id="shelfList" style="margin-top:8px"></div>
+<div class="small" id="shelfOut"></div>
 </div></section>
 
 <section class="view" id="view-computer"><div class="panel"><h2>// 💻 PHONE TO COMPUTER</h2>
@@ -608,6 +616,34 @@ function jarvisReply(raw){
  if(t.includes('coin'))return 'Coin flip: '+(Math.random()<.5?'Heads':'Tails')+'.';
  if(t.includes('dice')||t.includes('roll'))return 'You rolled a '+(1+Math.floor(Math.random()*6))+'.';
  return null;}
+/* ---------- BRAIN SHELF: a phone brain Solo picks and downloads ----------
+   The PocketPal pattern, built for this app (see docs/BRAIN-SHELF.md):
+   a short shelf of small free brains with plain-words labels, sized
+   for her Galaxy A17. A pick is saved per brain in the store
+   (store.brainShelf = {picks:{jarvis:id,lilbear:id}, downloaded:{}}).
+   HONEST BOUNDARY: this app build has no on-device model runtime, so
+   a pick is a saved choice and a downloaded file is ready for one —
+   the shelf never claims a picked brain is thinking yet. */
+const BRAIN_SHELF=[
+ {id:'swift-cub',name:'Qwen2.5 0.5B',label:'Tiny and quick',size:0.4,url:'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf',blurb:'Answers fast and keeps it simple. Good for quick questions, reminders and small talk.'},
+ {id:'quick-bear',name:'Llama 3.2 1B',label:'Fast and light',size:0.8,url:'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',blurb:'Everyday chat that still feels snappy on the phone.'},
+ {id:'steady-bear',name:'Qwen2.5 1.5B',label:'A step smarter, still light',size:1.0,url:'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',blurb:'Better answers and longer memory for the chat, without slowing the phone down.'},
+ {id:'clever-bear',name:'Qwen2.5 3B',label:'Smarter — bigger download',size:1.9,url:'https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf',blurb:'The best thinking that comfortably fits this phone. Slower to answer, worth it for real questions.'},
+ {id:'big-bear',name:'Phi-3.5 mini 3.8B',label:'Smartest on the shelf — tight on this phone',size:2.4,url:'https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF/resolve/main/Phi-3.5-mini-instruct-Q4_K_M.gguf',blurb:'The strongest brain here, but it crowds a 4 GB phone: it may run slowly or not at all. Pick it only to try.'}];
+function shelfEntry(id){return BRAIN_SHELF.find(e=>e.id===id)||null;}
+function shelfFits(e){/* conservative: fits a 4 GB phone if the file is at most ~55% of it */
+ return e&&e.size<=4*0.55?'fits':'tight';}
+function shelfState(store){const s=(store&&store.brainShelf)||{};return {picks:s.picks||{},downloaded:s.downloaded||{}};}
+function shelfPick(store,brain){const p=shelfState(store).picks;return shelfEntry(p[brain||'jarvis']);}
+function shelfSetPick(store,brain,id){const s=shelfState(store);const e=shelfEntry(id);
+ if(!e)return null;s.picks[brain||'jarvis']=e.id;store.brainShelf=s;return e;}
+function shelfMarkDownloaded(store,id){const s=shelfState(store);if(!shelfEntry(id))return false;
+ s.downloaded[id]=true;store.brainShelf=s;return true;}
+function shelfStatusText(store,brain){const e=shelfPick(store,brain);const who=brain==='lilbear'?'Lilbear':'Jarvis';
+ if(!e)return who+' has no shelf brain yet — the built-in smarts answer. Pick a brain below and it is saved for '+who+'.';
+ const dl=shelfState(store).downloaded[e.id]?'downloaded and ready':'not downloaded yet';
+ return who+' carries '+e.name+' ('+e.label+', about '+e.size+' GB) — '+dl+'. '
+  +'Honest note: this app build cannot run a downloaded brain yet, so the built-in smarts still answer; the pick and the file are ready for the on-device runtime build.';}
 /* === END pure brain core === */
 
 /* ---------- two brains in the app: switch, status, ask by name ---------- */
@@ -1063,6 +1099,26 @@ function saveModel(){store.agent.modelUrl=$('modelUrl').value.trim();
   :'Endpoint/model remembered. Paste a key to use it this session.';}
 function clearModel(){modelKeySession='';$('modelKey').value='';
  $('modelOut').textContent='Key forgotten. Jarvis keeps working without it.';}
+/* ---------- brain shelf UI (catalog + pure logic live in the brain core) ---------- */
+function renderShelf(){const el=$('shelfList');if(!el)return;const st=shelfState(store);
+ el.innerHTML=BRAIN_SHELF.map(e=>{const dl=st.downloaded[e.id];
+  const pj=st.picks.jarvis===e.id,pl=st.picks.lilbear===e.id;
+  return '<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">'
+  +'<b>'+e.name+'</b> — '+e.label+'<br><span class="small">'+e.blurb+' About '+e.size+' GB, '
+  +shelfFits(e)+' on this phone. '+(dl?'Downloaded ✓':'Not downloaded yet.')+'</span>'
+  +'<div class="btns" style="margin-top:6px">'
+  +'<button onclick="shelfPickFor(\'jarvis\',\''+e.id+'\')">'+(pj?'✓ Jarvis carries this':'Give to Jarvis')+'</button>'
+  +'<button onclick="shelfPickFor(\'lilbear\',\''+e.id+'\')">'+(pl?'✓ Lilbear carries this':'Give to Lilbear')+'</button>'
+  +(dl?'':'<button onclick="shelfDownload(\''+e.id+'\')">Download</button>')
+  +'</div></div>';}).join('')
+  +'<div class="small">'+shelfStatusText(store,'jarvis')+'<br>'+shelfStatusText(store,'lilbear')+'</div>';}
+function shelfPickFor(brain,id){const e=shelfSetPick(store,brain,id);if(!e)return;save();renderShelf();
+ say(shelfStatusText(store,brain));}
+function shelfDownload(id){const e=shelfEntry(id);if(!e)return;
+ const r=nativeCall('downloadBrain',e.id,e.url);
+ if(r==='ok'||r==='started'){shelfMarkDownloaded(store,e.id);save();renderShelf();
+  $('shelfOut').textContent=e.name+' is downloading on this phone — about '+e.size+' GB. Keep the app open until it finishes.';return;}
+ $('shelfOut').textContent='This app build cannot download '+e.name+' by itself yet. Your pick is saved — the brain file can be fetched on your computer with the brain shelf tools and copied to this phone.';}
 function askOwnModel(prompt,cb){askOwnModelAs(activeBrain(),prompt,cb);}
 function askOwnModelAs(brain,prompt,cb){if(!modelKeySession||!store.agent.modelUrl)return;
  fetch(store.agent.modelUrl,{method:'POST',
@@ -1470,7 +1526,7 @@ async function ghDeleteFile(){
 
 /* ---------- init ---------- */
 show('home');renderStore();renderLearned();renderPrefs();
-$('modelUrl').value=store.agent.modelUrl||'';$('modelName').value=store.agent.modelName||'';
+$('modelUrl').value=store.agent.modelUrl||'';$('modelName').value=store.agent.modelName||'';renderShelf();
 $('voiceStyle').value=store.voiceStyle;applyVoiceStyle(false);
 $('brainSel').value=store.brain;applyBrain();
 if(store.pc.session&&store.pc.ip)pcStatus(true);

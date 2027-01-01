@@ -61,7 +61,7 @@ next time the store loads its list.
   (the `recraft` / `reengineer` rule).
 - Creating the GitHub repo and sending to the store **ask Solo first**
   (the shared confirm prompt). Nothing is sent automatically.
-- No uncensored mode, no credential vaults — nothing new is stored; the
+- No guardrail-free mode, no credential vaults — nothing new is stored; the
   build rides on the GitHub connection Solo already made.
 
 ## Honest limits

@@ -74,7 +74,8 @@ class RegistryTests(_StateCase):
             "jocasta": "violet", "lilbear": "bear",
             "edith": "emerald", "vision": "classic", "karen": "gold",
             "oracle": "violet", "gecko": "emerald", "veronica": "crimson",
-            "forge": "mono", "heimdall": "gold", "agata": "violet"})
+            "forge": "mono", "heimdall": "gold", "agata": "violet",
+            "wren": "gold", "sage": "emerald", "nona": "violet"})
 
     def test_aliases(self):
         self.assertEqual(ui_styles.resolve_style("crimson"), "crimson")
@@ -259,7 +260,8 @@ class DesignRegistryTests(_StateCase):
             "jocasta": "galaxy", "lilbear": "hologram",
             "edith": "angular", "vision": "workbench", "karen": "hologram",
             "oracle": "workbench", "gecko": "workbench", "veronica": "soft",
-            "forge": "angular", "heimdall": "galaxy", "agata": "soft"})
+            "forge": "angular", "heimdall": "galaxy", "agata": "soft",
+            "wren": "soft", "sage": "hologram", "nona": "soft"})
 
     def test_design_aliases(self):
         self.assertEqual(ui_styles.resolve_design("angular tech"), "angular")
@@ -433,7 +435,8 @@ class HologramRegistryTests(_StateCase):
             "lilbear": "classic",
             "edith": "glyph", "vision": "globe", "karen": "waveform",
             "oracle": "gyroscope", "gecko": "classic", "veronica": "waveform",
-            "forge": "gyroscope", "heimdall": "globe", "agata": "particle"})
+            "forge": "gyroscope", "heimdall": "globe", "agata": "particle",
+            "wren": "waveform", "sage": "classic", "nona": "particle"})
 
     def test_hologram_aliases(self):
         self.assertEqual(ui_styles.resolve_hologram("gyroscope rings"),

@@ -133,7 +133,7 @@ like Jarvis."* Done, by construction:
   changes — ask first.
 - Rebuilds are original work: features and flow only, never copied code,
   art, text, names or assets.
-- No uncensored/jailbreak mode was copied into Lilbear's persona; she
+- No guardrail-free/jailbreak mode was copied into Lilbear's persona; she
   follows the same limits as Jarvis.
 
 ## Tests

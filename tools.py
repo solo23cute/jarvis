@@ -1200,7 +1200,7 @@ import timers  # noqa: E402
 
 # Unified screen/desktop operation and WhisperFlow-style dictation.
 import computer_use  # noqa: E402
-import uncensored_ecosystem  # noqa: E402
+import open_source_ecosystem  # noqa: E402
 import model_profiles  # noqa: E402
 
 # HeyClicky-style extras (see docs/HEYCLICKY-EXTRAS.md).
@@ -1250,7 +1250,7 @@ import skin_recolor  # noqa: E402
 
 for _module in (assistant, coding_help, level_designer, system_control, integrations, phone,
                 timers, research, knowledge_base, mcp_tools, named_agents, suggestions,
-                streamer_coach, bluetooth_audio, desktop_agent, computer_use, uncensored_ecosystem, model_profiles,
+                streamer_coach, bluetooth_audio, desktop_agent, computer_use, open_source_ecosystem, model_profiles,
                 buddy_draw, routines, walkthrough, deep_thought, notifications_aloud, google_read, obs_control, screen_watch,
                 concept_art, designer_upgrade, idea_to_game, model_forge,
                 polyforge, skin_recolor, godot_pack, engine_pipeline,
@@ -1339,6 +1339,50 @@ try:
     import brain_connector  # noqa: E402
 
     TOOLS.update(brain_connector.TOOLS)
+except Exception:
+    pass
+
+# Jarvis's own brain: the local model server on this PC, auto-detected
+# (see own_brain.py and docs/OWN-BRAIN.md). It is the default brain
+# whenever it is awake; the built-in brains remain the fallback.
+# Guarded like the connector: an own-brain problem must never cost
+# Jarvis his other tools.
+try:
+    import own_brain  # noqa: E402
+
+    TOOLS.update(own_brain.TOOLS)
+except Exception:
+    pass
+
+# Voice delivery: voices that can act — per-persona emotion dial, rate
+# and pitch, and performed beats in spoken lines (see
+# docs/VOICE-DELIVERY.md). Guarded like the brain connector: a delivery
+# problem must never cost Jarvis his other tools, and voice.speak
+# itself falls back to flat delivery when this module is unavailable.
+try:
+    import voice_delivery  # noqa: E402
+
+    TOOLS.update(voice_delivery.TOOLS)
+except Exception:
+    pass
+
+# Brain shelf: small downloadable phone brains with plain-words labels
+# and per-persona picks (see docs/BRAIN-SHELF.md). Guarded like the
+# pieces above.
+try:
+    import brain_shelf  # noqa: E402
+
+    TOOLS.update(brain_shelf.TOOLS)
+except Exception:
+    pass
+
+# Speech server: one OpenAI-shaped ears+mouth service for the whole
+# house (see docs/SPEECH-SERVER.md). Guarded like the pieces above;
+# its endpoints answer honestly when no engine is installed.
+try:
+    import speech_server  # noqa: E402
+
+    TOOLS.update(speech_server.TOOLS)
 except Exception:
     pass
 

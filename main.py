@@ -189,6 +189,18 @@ def main():
         self_check()
         return
 
+    # Jarvis's own brain: detect and start loading his embedded model
+    # on a background thread, so startup never waits on it. The brain
+    # lives inside Jarvis (own_brain.py) — no separate program — and
+    # brain.chat uses it whenever it is awake, the built-in brains
+    # whenever it is not.
+    try:
+        import own_brain
+
+        threading.Thread(target=own_brain.warm_up, daemon=True).start()
+    except Exception:
+        pass
+
     use_voice = not args.text and voice.available()
     io = IO(use_voice)
     tools.confirm_callback = io.ask_yes_no

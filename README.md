@@ -107,7 +107,7 @@ background) and speed, Windows Speech and faster-whisper as extra offline
 speech-to-text options, edge-tts voices as an optional extra voice, and
 Clicker's free-chat provider order with plain-language "services busy" errors.
 Full details — including what was deferred and what was deliberately not ported
-(Clicker's uncensored mode and its password vault) and why — are in
+(Clicker's guardrail-free mode and its password vault) and why — are in
 [docs/MERGED-FROM-CLICKER.md](docs/MERGED-FROM-CLICKER.md).
 
 ## Screen-aware computer use and WhisperFlow-style dictation
@@ -132,7 +132,7 @@ OpenSkydive, Opensky and related projects), license notes, integration choices
 and remaining gaps are documented in
 [docs/OPEN-SOURCE-DESKTOP-AGENTS.md](docs/OPEN-SOURCE-DESKTOP-AGENTS.md).
 
-## Uncensored creative mode and open-source Jarvis projects
+## Bold & Creative style and open-source Jarvis projects
 
 Jarvis's brain supports direct, frank lawful creative work, including mature
 fictional themes, dark humor, unconventional art direction, full software/game
@@ -140,10 +140,18 @@ development and authorized security education. It does not add needless
 moralizing to ordinary requests. Execution permissions remain separate: external
 side effects and consequential actions still require the appropriate approval.
 
+That tone is a selectable response style named **Bold & Creative** (Solo's
+pick, 2026-12-31): bold, playful, creative and free-talking, talks to her in
+basically any kind of way, full of personality — while staying safe and
+helpful, with the same safety limits as the rest of Jarvis. It is the Jarvis
+persona's default style in `personas.py`, can be switched by voice ("Bold and
+Creative mode" / "standard style") or the `set_response_style` tool, and has a
+matching switch in the web app's Settings.
+
 The curated review of OpenHoof, Ship-Systems/Jarvis, Jarvis Workshop, OpenJarvis,
-Open.Jarvis, PersonalJarvis and other local/uncensored assistant projects is in
-[docs/UNCENSORED-JARVIS-ECOSYSTEM.md](docs/UNCENSORED-JARVIS-ECOSYSTEM.md).
-Ask Jarvis about the `uncensored_ai_ecosystem` tool to hear what each project
+Open.Jarvis, PersonalJarvis and other local-first assistant projects is in
+[docs/OPEN-SOURCE-JARVIS-ECOSYSTEM.md](docs/OPEN-SOURCE-JARVIS-ECOSYSTEM.md).
+Ask Jarvis about the `open_source_ai_ecosystem` tool to hear what each project
 contributes and which capabilities are actually integrated.
 
 Jarvis can also inspect installed local models with `list_local_models` and switch
@@ -373,10 +381,11 @@ Set `JARVIS_SERVICE_LAN=1` before installing if your phone should reach the PC w
 - **More offline apps on the phone:** calculator, notes, to-do, stopwatch, quiz, dice and coin, unit converter, flashcards and simple web pages work with no internet.
 - **Roomier phone layout:** the Jarvis Mobile screen uses spaced rows, bigger buttons and clear gaps so the
   header buttons, chat bubbles, panels and input bar do not feel squished.
-- **Uncensored mode (on by default):** in Settings, set **Uncensored mode** to On to get direct answers with
-  no lectures or warnings for lawful requests (adult topics, dark humor, fiction, security education, testing
-  systems you own). It still refuses real harm to others, like malware for other people's systems, attacks on
-  systems you do not own, weapon making, or child abuse. Free online AI services can still apply their own rules.
+- **Bold & Creative style (on by default):** in Settings, set **Bold & Creative style** to On for bold, playful,
+  creative, free-talking answers with no needless lectures or boilerplate warnings for lawful requests (adult
+  topics, dark humor, fiction, security education, testing systems you own). The style changes tone only: it
+  still refuses real harm to others, like malware for other people's systems, attacks on systems you do not
+  own, weapon making, or child abuse. Free online AI services can still apply their own rules.
 - **Two-way calls between the phone and the PC:** in the Jarvis Mobile app, open the **PC** panel and tap **Call PC**
   with a message or task, or say "call my pc and tell it to open notepad". The PC window shows an incoming call
   banner, speaks the call, runs your message, then calls the phone back with the answer (the phone rings and speaks it).
@@ -583,7 +592,7 @@ original (`handy_tools.py` and `quick_games.py`):
 | "Tell me a joke" / "Give me a fun fact" | `tell_joke`, `fun_fact` (written fresh for Jarvis) |
 | "Play rock paper scissors: rock" / "Start a guessing game", then "Guess 42" | `play_rock_paper_scissors`, `guess_number` (scores live for the session) |
 
-Deliberately not added, by Solo's standing rules: password generators or vaults, uncensored
+Deliberately not added, by Solo's standing rules: password generators or vaults, guardrail-free
 modes, payment features, and sending email (Jarvis still drafts only). Currency conversion and
 stock prices need live-rate accounts, so they are listed in the gap-fill doc as picks for later,
 not built in.

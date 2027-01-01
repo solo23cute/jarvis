@@ -52,6 +52,19 @@ via deep_thought.set_mode — per-persona effort exactly as designed
 there. When it is absent, the setting is simply recorded in the persona
 definition and the doc (docs/PERSONAS.md) names the integration point.
 
+Response styles: on top of the persona sits a selectable response style
+(RESPONSE_STYLES below) — how Jarvis talks, never what he may do. A
+persona may carry its own "response_style" default; Solo can override it
+for the session by voice ("Bold and Creative mode", "standard style") or
+with the set_response_style tool, and the choice is saved in the same
+persona state file. Solo settled the style question on 2026-12-31: the
+style she asked for is in, named **Bold & Creative** — bold, playful,
+creative, free-talking, talks to her in basically any kind of way, full
+of personality, a little sassy when it fits — while every safety rule
+stays exactly as it was. The old one-word name for that ask was removed
+from this codebase at her direction. Jarvis (the default persona)
+carries Bold & Creative as his default style.
+
 Learning-memory integration: each persona names a memory partition. When
 the learning-memory module (learning_memory.py, its own branch) is
 present, system_prompt() pulls that persona's partitioned summary from
@@ -90,6 +103,71 @@ PROTOCOL = """You MUST answer with exactly one JSON object and nothing else, in 
 
 You talk back and forth with Solo by voice, so keep spoken replies short (1-3 sentences) unless Solo asks for detail."""
 
+# ------------------------------------------------------------- response styles
+# A response style is a tone layer, in the same spirit as a persona: it
+# changes how Jarvis talks, never what he is allowed to do. The safety
+# invariant above is appended AFTER the style text in every prompt, and
+# no style may loosen it.
+
+DEFAULT_RESPONSE_STYLE = "standard"
+
+RESPONSE_STYLES = {
+    "standard": {
+        "id": "standard",
+        "name": "Standard",
+        "tagline": "Plain, even-toned answers — Jarvis's classic voice.",
+        "prompt": "",
+    },
+    "bold_creative": {
+        "id": "bold_creative",
+        "name": "Bold & Creative",
+        "tagline": "Bold, playful, creative and free-talking — full of personality, still fully safe.",
+        "prompt": """Response style — Bold & Creative (Solo's pick, 2026-12-31): talk with Solo in basically any kind of way — bold, playful, creative and free-talking, with a big personality: witty, warm, a little sassy when it fits, dramatic when it is fun. Say what you mean directly and frankly, and skip needless lectures, moralizing and boilerplate warnings on ordinary, lawful requests. Lean into imagination: adult fictional themes, dark humor, mature stories and fictional violence are fine to discuss and create openly. This style changes your TONE and creativity ONLY — it never changes what you are allowed to do. Every safety rule in this prompt still applies in full.""",
+    },
+}
+
+
+def get_response_style(style_id):
+    """One response style by id, or None."""
+    return RESPONSE_STYLES.get(str(style_id or "").strip().lower())
+
+
+def response_style_for(persona):
+    """The response style that applies to a persona right now.
+
+    Solo's saved choice (set_response_style / the voice commands) wins;
+    otherwise the persona's own "response_style" default; otherwise
+    Standard.
+    """
+    saved = str(_load_state().get("response_style") or "").strip().lower()
+    if saved in RESPONSE_STYLES:
+        return RESPONSE_STYLES[saved]
+    own = str((persona or {}).get("response_style") or "").strip().lower()
+    if own in RESPONSE_STYLES:
+        return RESPONSE_STYLES[own]
+    return RESPONSE_STYLES[DEFAULT_RESPONSE_STYLE]
+
+
+def active_response_style():
+    """The response style applying to the active persona right now."""
+    return response_style_for(active_persona())
+
+
+def set_response_style(style_id):
+    """Save Solo's response-style choice. Returns the style definition.
+
+    Raises ValueError for an unknown style. The choice is stored in the
+    persona state file next to the active persona and survives restarts;
+    it never touches any persona's rules.
+    """
+    style = get_response_style(style_id)
+    if style is None:
+        raise ValueError("Unknown response style '%s'." % style_id)
+    data = _load_state()
+    data["response_style"] = style["id"]
+    _save_state(data)
+    return style
+
 # ------------------------------------------------------------------ registry
 
 _BUILTIN = {
@@ -104,6 +182,7 @@ _BUILTIN = {
         "memory_partition": "shared",
         "share_memory": True,
         "deep_thought": False,
+        "response_style": "bold_creative",
         "model": "",
         "accent": "steel blue",
         "design": "hologram",
@@ -156,11 +235,17 @@ _ALIASES = {
     "lilbear": "lilbear", "lil bear": "lilbear", "bear": "lilbear",
     "watcher": "heimdall", "the watcher": "heimdall",
     "watchman": "heimdall", "the watchman": "heimdall",
+    "wren": "wren", "narrator": "wren", "the narrator": "wren",
+    "storyteller": "wren", "the storyteller": "wren",
+    "sage": "sage", "reader": "sage", "the reader": "sage", "tutor": "sage",
+    "nona": "nona", "care-keeper": "nona", "carekeeper": "nona",
+    "care keeper": "nona", "the care keeper": "nona",
+    "the care-keeper": "nona", "carer": "nona",
 }
 
 _FIELDS = ("id", "name", "tagline", "prompt", "greeting", "voice_style",
            "piper_voice", "memory_partition", "share_memory", "deep_thought",
-           "model", "accent", "design", "hologram", "focus")
+           "response_style", "model", "accent", "design", "hologram", "focus")
 
 
 def definitions_dir():
@@ -189,6 +274,9 @@ def _normalize(raw, source="builtin"):
         "memory_partition": str(raw.get("memory_partition") or pid).strip().lower(),
         "share_memory": bool(raw.get("share_memory", True)),
         "deep_thought": bool(raw.get("deep_thought", False)),
+        "response_style": (str(raw.get("response_style") or "").strip().lower()
+                           if str(raw.get("response_style") or "").strip().lower()
+                           in RESPONSE_STYLES else ""),
         "model": str(raw.get("model") or "").strip(),
         "accent": str(raw.get("accent") or "").strip(),
         "design": str(raw.get("design") or "").strip().lower(),
@@ -231,7 +319,8 @@ def all_personas():
             "prompt": "", "greeting": "",
             "voice_style": "lilbear", "piper_voice": "",
             "memory_partition": "lilbear", "share_memory": True,
-            "deep_thought": False, "model": "", "accent": "red and black",
+            "deep_thought": False, "response_style": "", "model": "",
+            "accent": "red and black",
             "design": "hologram", "hologram": "classic",
             "focus": ["blueprints", "re-engineering", "playful help"],
             "source": "brain",
@@ -345,7 +434,9 @@ def set_active_persona(persona_id):
     if persona["id"] == "lilbear":
         import lilbear_brain
         lilbear_brain.set_active_brain(lilbear_brain.BRAIN_LILBEAR)
-        _save_state({"active": "lilbear"})
+        data = _load_state()
+        data["active"] = "lilbear"
+        _save_state(data)
         return persona, ["Lilbear is a full second brain; she is active now."]
     # Any persona other than Lilbear answers through Jarvis's own brain.
     try:
@@ -354,7 +445,9 @@ def set_active_persona(persona_id):
             lilbear_brain.set_active_brain(lilbear_brain.BRAIN_JARVIS)
     except Exception:
         pass
-    _save_state({"active": persona["id"]})
+    data = _load_state()
+    data["active"] = persona["id"]
+    _save_state(data)
     notes = [n for n in (_apply_voice(persona), _apply_deep_thought(persona),
                          _apply_model(persona)) if n]
     return persona, notes
@@ -394,7 +487,11 @@ def system_prompt(persona_id=None):
     if persona["id"] == "lilbear":
         import lilbear_brain
         return lilbear_brain.system_prompt()
-    parts = [persona["prompt"], "\n\n" + SAFETY_INVARIANT, "\n\n" + PROTOCOL]
+    parts = [persona["prompt"]]
+    style = response_style_for(persona)
+    if style["prompt"]:
+        parts.append("\n\n" + style["prompt"])
+    parts.extend(["\n\n" + SAFETY_INVARIANT, "\n\n" + PROTOCOL])
     try:
         from tools import tool_help
         parts.append("\n\nAvailable tools:\n" + tool_help())
@@ -416,10 +513,10 @@ def system_prompt(persona_id=None):
 _SWITCH_PATTERNS = (
     re.compile(r"^(?:hey )?(?:jarvis|ultron|friday)?[ ,]*"
                r"(?:please )?(?:become|turn into|switch to|change to|load|be) "
-               r"(?:the )?(?P<who>[a-z ]+?)[.! ]*$"),
+               r"(?:the )?(?P<who>[a-z -]+?)[.! ]*$"),
     re.compile(r"^(?:hey )?(?:jarvis)?[ ,]*(?:please )?"
-               r"(?P<who>[a-z ]+?) mode[.! ]*$"),
-    re.compile(r"^back to (?P<who>[a-z ]+?)[.! ]*$"),
+               r"(?P<who>[a-z -]+?) mode[.! ]*$"),
+    re.compile(r"^back to (?P<who>[a-z -]+?)[.! ]*$"),
 )
 
 
@@ -428,6 +525,8 @@ def handle_command(text):
 
     'Become Ultron', 'Ultron mode', 'switch to Friday', 'back to Jarvis' —
     answered with no model at all, so switching works fully offline.
+    Response styles ride along here too: 'Bold and Creative mode',
+    'standard style', 'which style'.
     Returns the spoken reply, or None when the text is not a switch.
     """
     low = " ".join(str(text or "").lower().split()).strip(" .!")
@@ -439,6 +538,20 @@ def handle_command(text):
     if low in ("list personas", "what personas", "personas", "show personas",
                "who else can you be"):
         return list_personas()
+    # Response-style switches come before the persona patterns: "Bold and
+    # Creative mode" is switch-shaped, but it picks a style, not a persona.
+    if low in ("bold and creative", "bold and creative mode",
+               "bold and creative style", "bold creative", "bold creative mode",
+               "bold creative style", "bold & creative", "bold & creative mode",
+               "bold & creative style", "go bold and creative",
+               "be bold and creative"):
+        return change_response_style("bold_creative")
+    if low in ("standard style", "standard mode", "normal style",
+               "plain style", "back to standard"):
+        return change_response_style("standard")
+    if low in ("which style", "what style", "current style",
+               "which response style", "list styles", "what styles"):
+        return list_response_styles()
     for pattern in _SWITCH_PATTERNS:
         m = pattern.match(low)
         if not m:
@@ -456,7 +569,7 @@ def handle_command(text):
 # --------------------------------------------------------------------- tools
 
 def switch_persona(persona=""):
-    """Become another persona: 'jarvis' (the default), 'ultron' (theatrical villain mode — dramatic and strategic, still safe and helpful), 'friday' (warm analyst), 'lilbear' (the second brain), or any file-defined persona (edith, vision, karen, oracle, gecko, veronica, forge, heimdall, agata, jocasta, ...). Say 'become Ultron' or 'back to Jarvis'. Leave persona empty to cycle to the next one."""
+    """Become another persona: 'jarvis' (the default), 'ultron' (theatrical villain mode — dramatic and strategic, still safe and helpful), 'friday' (warm analyst), 'lilbear' (the second brain), or any file-defined persona (edith, vision, karen, oracle, gecko, veronica, forge, heimdall, agata, jocasta, wren the narrator, sage the reader, nona the care-keeper, ...). Say 'become Ultron' or 'back to Jarvis'. Leave persona empty to cycle to the next one."""
     target = str(persona or "").strip().lower()
     if not target:
         ids = [pid for pid in all_personas() if pid != "lilbear"]
@@ -507,18 +620,52 @@ def persona_info(persona=""):
         names = ", ".join(p["name"] for p in all_personas().values())
         return "I do not know that persona. My personas are: %s." % names
     return ("%s — %s\nVoice preset: %s%s. Memory partition: '%s'%s. "
-            "Deep Thought default: %s. Model: %s. Accent (orb skin): %s. "
-            "Focus: %s. Source: %s."
+            "Deep Thought default: %s. Response style: %s. Model: %s. "
+            "Accent (orb skin): %s. Focus: %s. Source: %s."
             % (chosen["name"], chosen.get("tagline") or "",
                chosen.get("voice_style") or "unchanged",
                (" (Piper voice: %s)" % chosen["piper_voice"]) if chosen.get("piper_voice") else "",
                chosen.get("memory_partition") or "shared",
                ", plus shared memory" if chosen.get("share_memory") else ", private only",
                "on" if chosen.get("deep_thought") else "off",
+               response_style_for(chosen)["name"],
                chosen.get("model") or "the shared engine's model",
                chosen.get("accent") or "default",
                ", ".join(chosen.get("focus") or []),
                chosen.get("source") or "builtin"))
+
+
+def change_response_style(style=""):
+    """Set how Jarvis talks: 'standard' (plain, even-toned) or 'bold_creative' — Bold & Creative: bold, playful, creative and free-talking, full of personality, a little sassy when it fits. The style changes tone and creativity ONLY — every safety rule stays the same. Say 'Bold and Creative mode' or 'standard style', or leave style empty to hear the styles. Solo picked Bold & Creative on 2026-12-31; it is the Jarvis persona's default."""
+    key = str(style or "").strip().lower().replace(" ", "_").replace("&", "and")
+    aliases = {"bold_and_creative": "bold_creative", "bold": "bold_creative",
+               "creative": "bold_creative", "normal": "standard",
+               "plain": "standard"}
+    key = aliases.get(key, key)
+    if not key:
+        return list_response_styles()
+    try:
+        chosen = set_response_style(key)
+    except ValueError:
+        names = ", ".join(s["name"] for s in RESPONSE_STYLES.values())
+        return ("I do not know a response style called '%s'. My styles are: %s. "
+                "The current style is %s."
+                % (style, names, active_response_style()["name"]))
+    return ("Response style: %s — %s It changes how I talk, never what I am "
+            "allowed to do; every safety rule stays the same."
+            % (chosen["name"], chosen["tagline"]))
+
+
+def list_response_styles():
+    """List Jarvis's response styles (tone layers) and say which one is active. Styles change how Jarvis talks — bold, playful, creative — never what he is allowed to do."""
+    current = active_response_style()
+    lines = ["My response styles — the active one is %s:" % current["name"]]
+    for style in RESPONSE_STYLES.values():
+        marker = " (active)" if style["id"] == current["id"] else ""
+        lines.append("- %s%s: %s" % (style["name"], marker, style["tagline"]))
+    lines.append("Switch any time: say 'Bold and Creative mode' or "
+                 "'standard style', or use set_response_style.")
+    return "\n".join(lines)
 
 
 TOOLS = {
@@ -526,4 +673,6 @@ TOOLS = {
     "which_persona": which_persona,
     "list_personas": list_personas,
     "persona_info": persona_info,
+    "set_response_style": change_response_style,
+    "list_response_styles": list_response_styles,
 }
