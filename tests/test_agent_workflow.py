@@ -1,5 +1,7 @@
 """Tests that the shared autonomous engineering workflow reaches every persona."""
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import agent
 import brain
@@ -21,20 +23,23 @@ class AgentWorkflowTests(unittest.TestCase):
         self.assertIn("REPOSITORY AGENT WORKFLOW", prompt)
 
     def test_every_registered_persona_keeps_identity_and_receives_workflow(self):
-        registry = personas.all_personas()
-        self.assertTrue({
-            "jarvis", "ultron", "friday", "lilbear", "edith", "vision",
-            "karen", "oracle", "gecko", "veronica", "forge", "heimdall", "agata"
-        }.issubset(set(registry)))
-        for persona_id, definition in registry.items():
-            if persona_id == "lilbear":
-                base = lilbear_brain.system_prompt()
-            else:
-                base = personas.system_prompt(persona_id)
-            prompt = agent._system_message(base)["content"]
-            self.assertIn("REPOSITORY AGENT WORKFLOW", prompt, persona_id)
-            if definition.get("prompt"):
-                self.assertIn(definition["prompt"].splitlines()[0], prompt, persona_id)
+        repo_personas = Path(__file__).resolve().parents[1] / "personas"
+        with patch.object(personas, "definitions_dir", return_value=repo_personas):
+            registry = personas.all_personas()
+            expected = {
+                "jarvis", "ultron", "friday", "lilbear", "edith", "vision",
+                "karen", "oracle", "gecko", "veronica", "forge", "heimdall", "agata"
+            }
+            self.assertTrue(expected.issubset(set(registry)))
+            for persona_id, definition in registry.items():
+                if persona_id == "lilbear":
+                    base = lilbear_brain.system_prompt()
+                else:
+                    base = personas.system_prompt(persona_id)
+                prompt = agent._system_message(base)["content"]
+                self.assertIn("REPOSITORY AGENT WORKFLOW", prompt, persona_id)
+                if definition.get("prompt"):
+                    self.assertIn(definition["prompt"].splitlines()[0], prompt, persona_id)
 
     def test_creative_brain_has_its_own_identity_and_shared_workflow(self):
         import creative_brain
