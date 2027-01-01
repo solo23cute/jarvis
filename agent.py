@@ -7,6 +7,7 @@ nothing downstream changes.
 """
 import brain
 import lilbear_brain
+import creative_brain
 import personas
 import tools as tool_registry
 from brain import BrainOffline, parse_reply
@@ -57,7 +58,10 @@ def run_turn(user_text, history, emit):
         pass
     for _ in range(MAX_STEPS):
         try:
-            if lilbear_brain.active_brain() == lilbear_brain.BRAIN_LILBEAR:
+            active_brain = lilbear_brain.active_brain()
+            if active_brain == lilbear_brain.BRAIN_CREATIVE:
+                raw = creative_brain.chat([{"role": "system", "content": creative_brain.system_prompt() + lesson_note}] + history[-30:])
+            elif active_brain == lilbear_brain.BRAIN_LILBEAR:
                 # Lilbear's chat never raises BrainOffline: she answers with
                 # her offline fallback words instead.
                 raw = lilbear_brain.chat([{"role": "system", "content": lilbear_brain.system_prompt() + lesson_note}] + history[-30:])
