@@ -34,6 +34,7 @@ jobs:
         with:
           gradle-version: "8.7"
       - name: Build Jarvis Android debug APK
+        id: build-apk
         working-directory: mobile
         run: gradle --no-daemon :app:assembleDebug
       - name: Run mobile JavaScript tests
@@ -52,6 +53,7 @@ jobs:
           PY
           node --check /tmp/jarvis-mobile.js
       - name: Upload debug APK
+        if: always() && steps.build-apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-mobile-debug
