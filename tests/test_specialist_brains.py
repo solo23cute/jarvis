@@ -60,7 +60,7 @@ class SpecialistBrainsTests(unittest.TestCase):
             specialist_brains.recall_for_specialist("engineering", "build")
         self.assertEqual(recall.call_args.kwargs["partition"], "specialist_engineering")
         with patch.object(specialist_brains.learning_memory, "forget", return_value=1) as forget:
-            specialist_brains.forget_for_specialist("creative", "old note")
+            specialist_brains.forget_for_specialist("ideation", "old note")
         self.assertEqual(forget.call_args.kwargs["partition"], "specialist_creative")
 
     def test_specialist_memory_does_not_accept_unknown_brain(self):
