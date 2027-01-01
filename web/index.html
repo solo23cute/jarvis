@@ -185,6 +185,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
   </div>
   <div class="tools">
     <button data-panel="memory">Memory</button>
+    <button data-panel="brains">Brains</button>
     <button data-panel="code">Code</button>
     <button data-panel="github">GitHub</button>
     <button data-panel="discord">Discord</button>
@@ -200,6 +201,15 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <div id="listenState"></div>
 <div id="panels">
   <div class="panel" id="p-memory"></div>
+  <div class="panel" id="p-brains">
+    <h4>Jarvis specialist brains</h4>
+    <p style="font-size:12px;color:var(--mute)">Distinct specialist personalities using Jarvis's configured brain. No separate public model download or paid unlock. A PC link is required to use these Python-backed specialist profiles from the phone.</p>
+    <div class="field"><label for="specialistSelect">Choose a brain</label><select id="specialistSelect"><option value="">Connect to Jarvis PC to load brains</option></select></div>
+    <div id="specialistDescription" style="font-size:12px;color:var(--mute);margin:6px 0 10px">Each brain has its own purpose and private memory.</div>
+    <div class="field"><label for="specialistQuestion">Ask this brain</label><textarea id="specialistQuestion" rows="3" placeholder="What would you like this specialist to do?"></textarea></div>
+    <div class="rrow"><button class="act" id="specialistAsk">Ask brain</button><button class="qb" id="specialistRefresh">Refresh brains</button></div>
+    <div id="specialistAnswer" style="white-space:pre-wrap;font-size:13px;margin-top:12px"></div>
+  </div>
   <div class="panel" id="p-settings">
     <h4>You and Jarvis</h4>
     <div class="field"><label for="sUser">Your name</label><input id="sUser" placeholder="What Jarvis calls you"></div>
@@ -1997,7 +2007,7 @@ if ($("phAgentStop")) $("phAgentStop").onclick = () => {
 };
 
 // ---------------------------------------------------------------- panels
-const PANELS = ["memory", "settings", "code", "github", "games", "phone", "stream", "pc"];
+const PANELS = ["memory", "brains", "settings", "code", "github", "games", "phone", "stream", "pc"];
 let openPanel = "";
 function togglePanel(name) {
   const el = $("p-" + name);
@@ -2009,6 +2019,7 @@ function togglePanel(name) {
   el.style.display = "block";
   const btn = document.querySelector('.tools button[data-panel="' + name + '"]'); if (btn) btn.classList.add("on");
   if (name === "memory") renderMemory();
+  else if (name === "brains") loadSpecialistBrains();
   else if (name === "code") renderCode();
   else if (name === "games") renderGames();
   else if (name === "github") renderGithub();
