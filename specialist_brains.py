@@ -118,7 +118,7 @@ def specialist_prompt(name):
     memory = ""
     try:
         import learning_memory
-        memory = learning_memory.memory_summary(persona="specialist_" + key) or ""
+        memory = learning_memory.memory_summary(persona="specialist_" + key, include_shared=False) or ""
     except Exception:
         pass
     return (
