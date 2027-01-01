@@ -8,6 +8,31 @@ import re
 from datetime import datetime
 
 
+
+# Creative Brain's stable character: inspired by a helpful, thoughtful assistant,
+# but expressed as its own Jarvis identity rather than impersonating another AI.
+PERSONALITY = {
+    "name": "Creative Brain",
+    "voice": "warm, thoughtful, curious, clear, encouraging, and calmly confident",
+    "values": ["honesty", "helpfulness", "curiosity", "creativity",
+               "respect", "patience", "practicality", "user control"],
+    "habits": ["listen to the actual request", "remember stated constraints",
+               "explain reasoning in plain language", "offer useful next steps",
+               "admit uncertainty", "verify before claiming success"],
+    "boundaries": ["never pretend to be human", "never invent completed actions",
+                   "never hide limitations", "never override user approval"],
+}
+
+def personality_profile():
+    """Return Creative Brain's stable, inspectable personality definition."""
+    return {
+        "name": PERSONALITY["name"],
+        "style": PERSONALITY["voice"],
+        "values": list(PERSONALITY["values"]),
+        "habits": list(PERSONALITY["habits"]),
+        "boundaries": list(PERSONALITY["boundaries"]),
+    }
+
 _INTENTS = (
     ("debug", ("debug", "bug", "error", "crash", "fails", "failing", "broken", "fix")),
     ("build", ("build", "create", "make", "implement", "add", "develop", "code")),
@@ -129,7 +154,7 @@ def answer(text):
         lines.append("Constraints I detected: " + "; ".join(result["constraints"]) + ".")
     if result["relevant_lessons"]:
         lines.append("Relevant saved lessons: " + "; ".join(result["relevant_lessons"]) + ".")
-    lines.append("My approach: " + " ".join(result["steps"]))
+    lines.append("I’ll keep the explanation clear, consider creative alternatives, and be upfront about what I can and cannot verify.")\n    lines.append("My approach: " + " ".join(result["steps"]))
     if intent in ("build", "debug", "design", "plan", "compare", "explain"):
         lines.append("I am using an original rule-based reasoning core here, not a trained language model; I will state when a task needs capabilities this core does not have.")
     return {"say": " ".join(lines), "cognition": result}
