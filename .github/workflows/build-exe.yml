@@ -34,7 +34,7 @@ jobs:
       - name: Build Jarvis.exe
         run: >
           python -m PyInstaller --noconfirm --onefile --windowed --name Jarvis --icon jarvis.ico
-          --add-data "web;web" --add-data "knowledge;knowledge" --add-data "android;android"
+          --add-data "web;web" --add-data "knowledge;knowledge" --add-data "android;android" --add-data "personas;personas"
           --collect-all llama_cpp --collect-all huggingface_hub --collect-all vosk --collect-all speech_recognition
           --collect-all pyttsx3 --collect-all pyautogui --collect-all comtypes
           --collect-all pynput --hidden-import pyaudio
@@ -109,7 +109,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v5.3-preview.1 dist/Jarvis.exe dist/Jarvis-Mac.zip Jarvis-Mobile-QR.png Jarvis-Mobile-QR.svg --title "Jarvis v5.3 Preview 1 (unsigned desktop)" --notes "Preview build from the integrated main branch. Windows executable is unsigned because release signing secrets are not configured. Mac package is a launcher bundle, not a signed native Mac app. Android APK is not included in this preview; see the Android Actions artifact. iOS native app is not available yet." --prerelease
+          gh release create v5.3-preview.2 dist/Jarvis.exe dist/Jarvis-Mac.zip Jarvis-Mobile-QR.png Jarvis-Mobile-QR.svg --title "Jarvis v5.3 Preview 2 (unsigned desktop)" --notes "Preview build from the integrated main branch. Windows executable is unsigned because release signing secrets are not configured. Mac package is a launcher bundle, not a signed native Mac app. Android APK is not included in this preview; see the Android Actions artifact. iOS native app is not available yet." --prerelease
 
       - name: Upload Jarvis.exe, Jarvis.apk and the QR code to the release
         if: steps.signing.outputs.available == 'true'
