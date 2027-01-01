@@ -9,7 +9,8 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from config import ASSISTANT_DIR, DATA_ROOT
+from config import DATA_ROOT
+from brain import BrainOffline
 
 MODEL_PATH = DATA_ROOT / "jarvis_models" / "jarvis-creative-4b-q4_k_m.gguf"
 _LOCK = threading.RLock()
@@ -54,12 +55,15 @@ def _load():
     if _MODEL is not None:
         return _MODEL
     if not MODEL_PATH.is_file():
-        raise RuntimeError("Creative Brain model is not installed. Install its public GGUF model from Jarvis settings/tools first.")
+        raise BrainOffline("Creative Brain model is not installed. Install its public GGUF model from Jarvis settings/tools first.")
     try:
         from llama_cpp import Llama
     except ImportError as exc:
-        raise RuntimeError("Jarvis's embedded llama.cpp runtime is not installed in this build.") from exc
-    _MODEL = Llama(model_path=str(MODEL_PATH), n_ctx=4096, verbose=False)
+        raise BrainOffline("Jarvis's embedded llama.cpp runtime is not installed in this build.") from exc
+    try:
+        _MODEL = Llama(model_path=str(MODEL_PATH), n_ctx=4096, verbose=False)
+    except Exception as exc:
+        raise BrainOffline("Creative Brain could not load its local model: " + str(exc)) from exc
     return _MODEL
 
 
