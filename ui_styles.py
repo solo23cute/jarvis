@@ -322,8 +322,9 @@ PERSONA_STYLES = {
     "blip": "gold",
     # Ada & Maya (2027-01-01, persona sweep): declared accents.
     "ada": "violet",
-    # Maya's declared accent is the word "teal"; the style registry has
-    # no teal style, so she wears emerald (and "teal" is an alias for it).
+    # Maya declares emerald, a style the registry really has. (Her first
+    # sweep entry declared the word "teal", which is only an alias for
+    # emerald — the re-grounded persona declares the real style.)
     "maya": "emerald",
 }
 
