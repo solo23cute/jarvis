@@ -41,7 +41,7 @@ class CreativeBrainTests(unittest.TestCase):
         self.assertIn("say", data)
         self.assertEqual(data["cognition"]["intent"], "plan")
 
-    def test_no_model_download_or_runtime_dependency(self):
+    def test_personality_is_distinct_and_stable(self):\n        profile = creative_cognition.personality_profile()\n        self.assertEqual(profile["name"], "Creative Brain")\n        self.assertIn("honesty", profile["values"])\n        self.assertIn("curiosity", profile["values"])\n        self.assertIn("never invent completed actions", profile["boundaries"])\n\n    def test_no_model_download_or_runtime_dependency(self):
         self.assertFalse(hasattr(creative_brain, "MODEL_PATH"))
         self.assertFalse(hasattr(creative_brain, "_load"))
 
