@@ -37,12 +37,11 @@ class LocalModelProfileTests(unittest.TestCase):
             target_dir = Path(folder) / "jarvis-models"
             with patch.object(model_profiles, "MODEL_DIR", target_dir):
                 with patch("huggingface_hub.hf_hub_download", return_value=str(source)) as download:
-                    with patch.object(model_profiles, "select_local_model",
-                                      return_value="Jarvis switched its built-in brain") as switch:
+                    with patch.object(model_profiles, "select_local_model") as switch:
                         result = model_profiles.install_local_model(
                             "example/model", "source.gguf", approved=True
                         )
-            self.assertIn("built-in brain", result)
+            self.assertIn("Creative Brain model installed", result)
             installed = target_dir / model_profiles.DEFAULT_MODEL_FILENAME
             self.assertTrue(installed.is_file())
             self.assertEqual(installed.stat().st_size, source.stat().st_size)
