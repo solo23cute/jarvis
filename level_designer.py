@@ -187,9 +187,22 @@ def level_ideas(game="Candy Rush", count=6, seed=None):
 
 
 def design_level_reply(game="Candy Rush", theme="candy", difficulty="normal", fmt=""):
-    """Design + describe (+ export when asked) in one spoken-friendly reply."""
+    """Design + describe (+ export when asked) in one spoken-friendly reply.
+
+    Item H: the design is also DRAWN from its own data (level_render) so
+    Solo can SEE the level — the reply names the picture file, and the app
+    shows it under Games → Level designs on PC and mobile.
+    """
     level = design_special_level(game, theme, difficulty)
     reply = describe_level(level)
+    try:
+        import level_render
+        rendered = level_render.render_level(level, description=reply)
+        reply += (f"\n\nI drew the level from the design itself — picture saved as "
+                  f"{rendered['name']}. Open Games → Level designs in the app to see "
+                  "the actual lanes, obstacles and colors I designed.")
+    except Exception:
+        pass
     if fmt:
         reply += f"\n\nExport ({fmt}):\n" + export_level(level, fmt)
     return reply

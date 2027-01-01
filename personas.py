@@ -31,9 +31,12 @@ persona is adding one definition: drop a JSON file into
 shown in docs/PERSONAS.md and it joins the registry — no code edits.
 The personas/ folder in this repo carries the found-roster additions
 (Edith, Vision, Karen, Oracle, Gecko, Veronica, Forge, Heimdall,
-Agata — every named persona the open-source research turned up that
-Solo did not already have, written originally for her Jarvis; see
-docs/PERSONAS.md). A definition may also carry "design" and "hologram"
+Agata, Jocasta — every named persona the open-source research turned
+up that Solo did not already have, written originally for her Jarvis;
+see docs/PERSONAS.md), plus the research-pack personas (Wren, Sage,
+Nona). It ships with the app: it loads as the registry's base layer,
+with ~/.jarvis/personas layered on top of it. A definition may also
+carry "design" and "hologram"
 — its defaults on the UI-styles axes (feat/jarvis-ui-styles), next to
 "accent" (its colour on that system), so persona-linked skins cover
 the whole roster when the branches merge.
@@ -78,6 +81,7 @@ for Solo's Jarvis, not copied from any other project or franchise.
 import json
 import os
 import re
+import sys
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -241,6 +245,11 @@ _ALIASES = {
     "nona": "nona", "care-keeper": "nona", "carekeeper": "nona",
     "care keeper": "nona", "the care keeper": "nona",
     "the care-keeper": "nona", "carer": "nona",
+    "blip": "blip", "companion": "blip", "the companion": "blip",
+    "drone": "blip", "the drone": "blip", "little drone": "blip",
+    "ada": "ada", "the programmer": "ada", "programmer": "ada",
+    "coder": "ada", "the coder": "ada",
+    "maya": "maya", "the writer": "maya", "writer": "maya",
 }
 
 _FIELDS = ("id", "name", "tagline", "prompt", "greeting", "voice_style",
@@ -253,6 +262,20 @@ def definitions_dir():
     if override:
         return Path(override)
     return Path.home() / ".jarvis" / "personas"
+
+
+def bundled_definitions_dir():
+    """The personas/ folder that ships with Jarvis itself.
+
+    This is where the found roster lives (Edith, Vision, Karen,
+    Oracle, Gecko, Veronica, Forge, Heimdall, Agata, Jocasta, Wren,
+    Sage, Nona). In the frozen exe the folder sits in the PyInstaller
+    bundle (sys._MEIPASS); from source it sits next to this file.
+    """
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        return Path(base) / "personas"
+    return Path(__file__).resolve().parent / "personas"
 
 
 def _normalize(raw, source="builtin"):
@@ -287,10 +310,8 @@ def _normalize(raw, source="builtin"):
     return persona
 
 
-def _load_file_personas():
-    """Persona definitions dropped as JSON files into the definitions dir."""
-    found = {}
-    folder = definitions_dir()
+def _load_persona_folder(folder, found):
+    """Load every usable JSON definition in one folder into `found`."""
     try:
         files = sorted(folder.glob("*.json"))
     except OSError:
@@ -304,6 +325,27 @@ def _load_file_personas():
         if persona:
             found[persona["id"]] = persona
     return found
+
+
+def _load_file_personas():
+    """Persona definitions from JSON files, layered.
+
+    The bundled roster (bundled_definitions_dir) loads first; Solo's
+    own definitions in definitions_dir() load on top, so a file she
+    drops in ~/.jarvis/personas can override a bundled persona of
+    the same id — the documented behaviour. Before this layering
+    existed, only ~/.jarvis/personas was read and the shipped roster
+    silently never loaded at all: the app reported four personas
+    where seventeen ship.
+
+    When JARVIS_PERSONA_DIR is set explicitly, it alone is the
+    definitions dir (tests and portable installs rely on that
+    isolation).
+    """
+    if (os.environ.get("JARVIS_PERSONA_DIR") or "").strip():
+        return _load_persona_folder(definitions_dir(), {})
+    found = _load_persona_folder(bundled_definitions_dir(), {})
+    return _load_persona_folder(definitions_dir(), found)
 
 
 def all_personas():
@@ -486,7 +528,14 @@ def system_prompt(persona_id=None):
         persona = active_persona()
     if persona["id"] == "lilbear":
         import lilbear_brain
-        return lilbear_brain.system_prompt()
+        prompt = lilbear_brain.system_prompt()
+        # The invariant rides along for EVERY persona, Lilbear included:
+        # her own prompt states the same limits in her own words, but the
+        # shared block (with its heading) is appended so the guarantee is
+        # literally identical whichever brain answers.
+        if "Persona rules that never change" not in prompt:
+            prompt += "\n\n" + SAFETY_INVARIANT
+        return prompt
     parts = [persona["prompt"]]
     style = response_style_for(persona)
     if style["prompt"]:

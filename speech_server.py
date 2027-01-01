@@ -42,6 +42,8 @@ import base64
 import io
 import json
 import os
+import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -386,6 +388,74 @@ class _Handler(BaseHTTPRequestHandler):
 
 def make_server(host="127.0.0.1", port=DEFAULT_PORT):
     return ThreadingHTTPServer((host, port), _Handler)
+
+
+# ------------------------------------------------------- app-owned child
+#
+# The app starts its speech server itself (added with the own-window
+# fix, 2027-01-01): Solo should never have to open a second program
+# or a terminal to give Jarvis his house voice. launcher.py calls
+# start_child() at launch and stop_child() on exit; the child is
+# invisible (no window, output discarded) and loopback-only. When a
+# server is already answering — Solo started one by hand, or another
+# Jarvis instance did — start_child() adopts it and starts nothing.
+
+_child = None
+_child_lock = threading.Lock()
+
+
+def _server_answering():
+    _models, error = server_models(timeout=1)
+    return not error
+
+
+def child_running():
+    """True when the app-started speech-server child is alive."""
+    with _child_lock:
+        return _child is not None and _child.poll() is None
+
+
+def start_child():
+    """Start the speech server as the app's own child, if not running.
+
+    Returns "already" (a server is answering), "started", or
+    "failed: ..." — honestly, so the caller can surface it.
+    """
+    global _child
+    if _server_answering():
+        return "already"
+    with _child_lock:
+        if _child is not None and _child.poll() is None:
+            return "started"
+        try:
+            if getattr(sys, "frozen", False):
+                cmd = [sys.executable, "--speech-server"]
+            else:
+                cmd = [sys.executable, str(Path(__file__).resolve())]
+            kwargs = {"stdout": subprocess.DEVNULL,
+                      "stderr": subprocess.DEVNULL}
+            if os.name == "nt":
+                kwargs["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
+            _child = subprocess.Popen(cmd, **kwargs)
+        except Exception as exc:
+            return "failed: %s" % exc
+    return "started"
+
+
+def stop_child():
+    """Stop the app-started speech-server child, if it is running."""
+    global _child
+    with _child_lock:
+        child, _child = _child, None
+    if child is not None and child.poll() is None:
+        try:
+            child.terminate()
+            child.wait(timeout=5)
+        except Exception:
+            try:
+                child.kill()
+            except Exception:
+                pass
 
 
 def serve(host="127.0.0.1", port=DEFAULT_PORT):

@@ -228,6 +228,12 @@ def chat(messages):
     persona thinks with it — that is the Jarvis persona's default. Its
     detection is cached behind a short timeout, and any problem falls
     through silently to the engines below, exactly as before.
+
+    The switcher (switcher.py) can overrule that per persona: when
+    Solo picked the picker models or the built-in brains for the
+    active persona, the own brain is skipped so her choice is the
+    route that answers; when she named a specific own-brain model
+    file, the own brain is asked with that file.
     """
     try:
         import own_brain
@@ -237,7 +243,19 @@ def chat(messages):
             persona = personas.active_persona_id()
         except Exception:
             persona = ""
-        own = own_brain.try_chat(messages, persona=persona, json_format=True)
+        skip_own = False
+        own_model = ""
+        try:
+            import switcher
+            directive = switcher.chat_directive(persona)
+            skip_own = bool(directive["skip_own"])
+            own_model = directive["model"]
+        except Exception:
+            pass
+        own = None
+        if not skip_own:
+            own = own_brain.try_chat(messages, persona=persona,
+                                     model=own_model, json_format=True)
         if own:
             return own
     except Exception:

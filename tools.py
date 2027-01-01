@@ -1403,6 +1403,39 @@ import model_picker  # noqa: E402
 TOOLS.update(model_picker.TOOLS)
 TOOLS.update(learning_loop.TOOLS)
 
+# Switcher: the one visible place to switch brain, persona and look
+# (see switcher.py). Guarded like the pieces above: a switcher
+# problem must never cost Jarvis his other tools.
+try:
+    import switcher  # noqa: E402
+
+    TOOLS.update(switcher.TOOLS)
+except Exception:
+    pass
+
+# My Computer: storage, GPU, CPU/RAM and the read-only email check
+# (see computer_check.py). Guarded the same way.
+try:
+    import computer_check  # noqa: E402
+
+    TOOLS.update(computer_check.TOOLS)
+except Exception:
+    pass
+
+try:
+    import call_on_finish  # noqa: E402
+
+    TOOLS.update(call_on_finish.TOOLS)
+except Exception:
+    pass
+
+try:
+    import engine_view  # noqa: E402
+
+    TOOLS.update(engine_view.TOOLS)
+except Exception:
+    pass
+
 
 def tool_help():
     lines = []

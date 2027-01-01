@@ -318,6 +318,13 @@ PERSONA_STYLES = {
     "wren": "gold",
     "sage": "emerald",
     "nona": "violet",
+    # Blip (2027-01-01): the drone companion's declared accent.
+    "blip": "gold",
+    # Ada & Maya (2027-01-01, persona sweep): declared accents.
+    "ada": "violet",
+    # Maya's declared accent is the word "teal"; the style registry has
+    # no teal style, so she wears emerald (and "teal" is an alias for it).
+    "maya": "emerald",
 }
 
 # --------------------------------------------------------------------- designs
@@ -497,6 +504,11 @@ PERSONA_DESIGNS = {
     "wren": "soft",
     "sage": "hologram",
     "nona": "soft",
+    # Blip (2027-01-01): the drone companion's declared design.
+    "blip": "soft",
+    # Ada & Maya (2027-01-01, persona sweep): declared designs.
+    "ada": "workbench",
+    "maya": "soft",
 }
 
 _DESIGN_ALIASES = {
@@ -621,6 +633,11 @@ PERSONA_HOLOGRAMS = {
     "wren": "waveform",
     "sage": "classic",
     "nona": "particle",
+    # Blip (2027-01-01): the drone companion's declared hologram.
+    "blip": "particle",
+    # Ada & Maya (2027-01-01, persona sweep): declared holograms.
+    "ada": "waveform",
+    "maya": "waveform",
 }
 
 _HOLOGRAM_ALIASES = {
@@ -656,7 +673,7 @@ _ALIASES = {
     "crimson": "crimson", "ultron": "crimson", "blood red": "crimson",
     "dark red": "crimson",
     "gold": "gold", "amber": "gold", "warm": "gold", "friday": "gold",
-    "emerald": "emerald", "green": "emerald",
+    "emerald": "emerald", "green": "emerald", "teal": "emerald",
     "violet": "violet", "purple": "violet", "jocasta": "violet",
     "mono": "mono", "minimal": "mono", "black and white": "mono",
     "monochrome": "mono", "grey": "mono", "gray": "mono",
