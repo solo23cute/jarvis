@@ -293,7 +293,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorised(query):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
         if path == "/api/specialist-brains":
-            return self._json(200, tools.run_tool("list_specialist_brains", {}))
+            return self._json(200, tools.specialist_brains.list_specialist_brains())
         if path == "/api/remote/info":
             return self._json(200, desktop_remote.info())
         if path == "/api/github/repos":
