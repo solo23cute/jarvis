@@ -36,17 +36,18 @@ class LocalModelProfileTests(unittest.TestCase):
             source.write_bytes(b"x" * 100_000_001)
             target_dir = Path(folder) / "jarvis-models"
             with patch.object(model_profiles, "MODEL_DIR", target_dir):
-                with patch("huggingface_hub.hf_hub_download", return_value=str(source)):
-                    with patch.object(model_profiles, "select_local_model",
-                                      return_value="Jarvis switched its built-in brain") as switch:
+                with patch("huggingface_hub.hf_hub_download", return_value=str(source)) as download:
+                    with patch.object(model_profiles, "select_local_model") as switch:
                         result = model_profiles.install_local_model(
                             "example/model", "source.gguf", approved=True
                         )
-            self.assertIn("built-in brain", result)
+            self.assertIn("Creative Brain model installed", result)
             installed = target_dir / model_profiles.DEFAULT_MODEL_FILENAME
             self.assertTrue(installed.is_file())
             self.assertEqual(installed.stat().st_size, source.stat().st_size)
-            switch.assert_called_once_with(str(installed))
+            switch.assert_not_called()
+            download.assert_called_once_with(repo_id="example/model", filename="source.gguf", token=False)
+            self.assertIn("Jarvis and Lilbear model selections were not changed", result)
 
     def test_install_rejects_paths_and_non_gguf_files(self):
         with patch("huggingface_hub.hf_hub_download") as download:

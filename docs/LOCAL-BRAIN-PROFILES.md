@@ -28,3 +28,16 @@ A 4B model quantized to Q4_K_M is approximately 2.5 GB. The runtime also needs m
 The inference runtime is open source under the MIT license. The selected model has its own model-card license and attribution requirements; check that license before redistributing model weights. Model downloads happen only after user approval.
 
 The model's response style and Jarvis's permissions are separate. Changing the model does not grant additional access to files, accounts, devices, or external services.
+
+
+## Independent Creative Brain
+
+Creative Brain is a third, independently selectable brain alongside Jarvis and Lilbear.
+It owns a separate embedded `llama-cpp-python` inference instance and uses
+`jarvis_models/jarvis-creative-4b-q4_k_m.gguf`. It does not replace Jarvis's model
+profile or Lilbear's routing. Select it with `switch_brain("creative")`, return
+with `switch_brain("jarvis")` or `switch_brain("lilbear")`, and inspect it with
+`creative_brain_status`. Its model installer requests public files anonymously
+(`token=False`); no model-host account, API key, or secret is needed. Once the
+weights are installed, generation runs locally in Jarvis and can work offline.
+The model weights remain a separate data file and are not committed to Git.

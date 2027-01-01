@@ -1271,8 +1271,10 @@ for _module in (recraft, reengineer, craft_anything):
 # Ask her a question, switch the active brain, or ask both brains. Jarvis's
 # own brain stays the default; Lilbear is chosen, never forced.
 import lilbear_brain  # noqa: E402
+import creative_brain  # noqa: E402
 
 TOOLS.update(lilbear_brain.TOOLS)
+TOOLS.update(creative_brain.TOOLS)
 
 # Personas: alternate characters (Jarvis / Ultron / Friday / ...) layered
 # on the shared brain engine, each with its own prompt, voice, memory

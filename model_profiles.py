@@ -61,7 +61,8 @@ def install_local_model(repo_id="", filename="", approved=False):
     try:
         MODEL_DIR.mkdir(parents=True, exist_ok=True)
         from huggingface_hub import hf_hub_download
-        downloaded = Path(hf_hub_download(repo_id=repo_id, filename=filename))
+        # Public model repositories are fetched anonymously. Never read or require a token.
+        downloaded = Path(hf_hub_download(repo_id=repo_id, filename=filename, token=False))
         if not downloaded.is_file() or downloaded.stat().st_size < 100_000_000:
             return "The downloaded model file is missing or unexpectedly small; it was not activated."
         target = MODEL_DIR / DEFAULT_MODEL_FILENAME
@@ -69,7 +70,8 @@ def install_local_model(repo_id="", filename="", approved=False):
             shutil.copy2(downloaded, target)
         if not target.is_file() or target.stat().st_size != downloaded.stat().st_size:
             return "The local model copy could not be verified; it was not activated."
-        return select_local_model(str(target))
+        return ("Creative Brain model installed and verified at " + str(target) +
+                ". Jarvis and Lilbear model selections were not changed. Switch with switch_brain('creative').")
     except Exception as exc:
         return f"Could not install the local brain: {exc}"
 
