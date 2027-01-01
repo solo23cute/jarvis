@@ -26,7 +26,11 @@ class SpecialistBrainsTests(unittest.TestCase):
         self.assertIn("Research Brain", prompts["research"])
         self.assertIn("General Knowledge Brain", prompts["general"])
         self.assertIn("Art Brain", prompts["art"])
-        self.assertIn("Streaming and Media Brain", prompts["streaming"])\n        self.assertIn("Katana", prompts["katana"])\n        self.assertIn("Cortana", prompts["cortana"])\n        self.assertIn("disciplined", prompts["katana"])\n        self.assertIn("dry humor", prompts["cortana"])
+        self.assertIn("Streaming and Media Brain", prompts["streaming"])
+        self.assertIn("Katana", prompts["katana"])
+        self.assertIn("Cortana", prompts["cortana"])
+        self.assertIn("disciplined", prompts["katana"])
+        self.assertIn("dry humor", prompts["cortana"])
 
     def test_unknown_brain_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -49,7 +53,10 @@ class SpecialistBrainsTests(unittest.TestCase):
         status = specialist_brains.specialist_brain_status()
         self.assertFalse(status["separate_model_download_required"])
         self.assertFalse(status["paid_unlock_required"])
-        self.assertGreaterEqual(status["count"], 20)\n        catalog = {item["id"]: item for item in specialist_brains.list_specialist_brains()}\n        self.assertIn("voice_style", catalog["katana"])\n        self.assertIn("voice_style", catalog["cortana"])
+        self.assertGreaterEqual(status["count"], 20)
+        catalog = {item["id"]: item for item in specialist_brains.list_specialist_brains()}
+        self.assertIn("voice_style", catalog["katana"])
+        self.assertIn("voice_style", catalog["cortana"])
 
 
     def test_engineering_brain_includes_shared_autonomous_workflow(self):
