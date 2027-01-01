@@ -1,105 +1,98 @@
-"""Creative Brain: an independent, embedded local model brain for Jarvis.
+"""Creative Brain: an independent Jarvis brain using the shared configured engine.
 
-It owns its inference instance and model path. It does not mutate Jarvis's
-existing backend/profile, does not use Ollama, and never requires credentials.
-The GGUF weights are downloaded once into Jarvis's data directory.
+It adds its own identity, planning brief, and memory while reusing Jarvis's
+already configured inference transport. It installs no separate model,
+runtime, server, API key, or public model package.
 """
 import json
-import threading
 from datetime import datetime
-from pathlib import Path
 
-from config import DATA_ROOT
-from brain import BrainOffline
-
-MODEL_PATH = DATA_ROOT / "jarvis_models" / "jarvis-creative-4b-q4_k_m.gguf"
-_LOCK = threading.RLock()
-_MODEL = None
+import brain
+import creative_cognition
+from agent_workflow import AGENT_WORKFLOW_PROMPT
 
 
 def system_prompt():
-    parts = [
-        "You are Creative Brain, an independent assistant brain inside Jarvis. "
-        "You are a capable, practical reasoning and creative-development partner. "
-        "Use the available Jarvis tools for real work; do not claim an action succeeded unless a tool confirms it. "
-        "Preserve the user's existing projects and features. Keep spoken replies concise unless detail is requested. "
-        "Return exactly one JSON object: either {\"say\":\"...\"} or "
-        "{\"say\":\"...\",\"tool\":\"tool_name\",\"args\":{}}.",
-        "\nAvailable tools:\n",
-    ]
-    try:
-        from tools import tool_help
-        parts.append(tool_help())
-    except Exception:
-        pass
-    parts.append("\nCurrent local time: " + datetime.now().strftime("%A %d %B %Y, %H:%M") + ".")
-    try:
-        from assistant import memory_summary
-        summary = memory_summary()
-        if summary:
-            parts.append("\nShared Jarvis memory:\n" + summary)
-    except Exception:
-        pass
-    try:
-        import learning_memory
-        summary = learning_memory.memory_summary(persona="creative")
-        if summary:
-            parts.append("\nCreative Brain learning memory:\n" + summary)
-    except Exception:
-        pass
-    return "".join(parts)
-
-
-def _load():
-    global _MODEL
-    if _MODEL is not None:
-        return _MODEL
-    if not MODEL_PATH.is_file():
-        raise BrainOffline("Creative Brain model is not installed. Install its public GGUF model from Jarvis settings/tools first.")
-    try:
-        from llama_cpp import Llama
-    except ImportError as exc:
-        raise BrainOffline("Jarvis's embedded llama.cpp runtime is not installed in this build.") from exc
-    try:
-        _MODEL = Llama(model_path=str(MODEL_PATH), n_ctx=4096, verbose=False)
-    except Exception as exc:
-        raise BrainOffline("Creative Brain could not load its local model: " + str(exc)) from exc
-    return _MODEL
+    profile = creative_cognition.personality_profile()
+    return (
+        "You are Creative Brain, an independent brain inside Jarvis. "
+        "Your personality is warm, thoughtful, curious, clear, encouraging, "
+        "calmly confident, practical, honest, and creative. Your values are "
+        "honesty, helpfulness, curiosity, creativity, respect, patience, "
+        "practicality, and user control. Keep this identity distinct from "
+        "Jarvis, Lilbear, Ultron, Friday, and the other personas. "
+        "You are an autonomous software and creative-work partner: inspect "
+        "real files, plan, implement through available tools, test, diagnose, "
+        "and report evidence. Never claim work or capabilities that were not "
+        "actually performed. Preserve existing projects and user constraints. "
+        "Use the shared Jarvis engine already configured on this installation; "
+        "do not download or install a separate public model. "
+        "Your local symbolic cognition is an explainable planning/fallback layer, "
+        "not a trained language model. "
+        "Personality profile: " + json.dumps(profile, ensure_ascii=False) +
+        "\nCurrent local time: " + datetime.now().strftime("%A %d %B %Y, %H:%M") +
+        ".\n\n" + AGENT_WORKFLOW_PROMPT
+    )
 
 
 def chat(messages):
-    """Run Creative Brain's own local GGUF model; never falls back to another brain."""
-    with _LOCK:
-        model = _load()
-        result = model.create_chat_completion(
-            messages=messages, temperature=0.35, max_tokens=1200,
-            response_format={"type": "json_object"})
-    return result["choices"][0]["message"]["content"]
+    """Use Jarvis's existing engine; retain a truthful local fallback."""
+    try:
+        return brain.chat([{"role": "system", "content": system_prompt()}] + list(messages[-30:]))
+    except brain.BrainOffline:
+        last = next((m for m in reversed(messages) if m.get("role") == "user"), {})
+        prompt = str(last.get("content", "")).strip()
+        if prompt.startswith("Tool result for "):
+            result = {
+                "say": "I received the tool result, but the shared reasoning engine is offline. "
+                       "I can preserve the result and continue when the engine is available."
+            }
+        else:
+            result = creative_cognition.answer(prompt)
+        return json.dumps(result, ensure_ascii=False)
 
 
 def status():
-    return {"installed": MODEL_PATH.is_file(), "model_path": str(MODEL_PATH),
-            "runtime": "embedded llama.cpp", "credentials_required": False,
-            "external_server_required": False}
+    """Report the real engine arrangement without implying a separate model is installed."""
+    try:
+        import config
+        backend = str(getattr(config, "LLM_BACKEND", "") or "shared Jarvis engine")
+    except Exception:
+        backend = "shared Jarvis engine (configuration unavailable)"
+    return {
+        "ready": True,
+        "engine": "shared Jarvis configured engine with local symbolic fallback",
+        "backend": backend,
+        "separate_model_required": False,
+        "separate_model_download_required": False,
+        "separate_credentials_required": False,
+        "separate_server_required": False,
+        "offline_fallback": True,
+        "capabilities": [
+            "autonomous tool-assisted planning and execution when shared engine is available",
+            "repository inspection and multi-file edits through available tools",
+            "test/build execution and failure analysis through available tools",
+            "local intent classification and constraint extraction",
+            "local task decomposition and learning-memory retrieval",
+        ],
+    }
 
 
 def status_line():
-    info = status()
-    if info["installed"]:
-        return "Creative Brain model is installed locally and ready to load; inference runs inside Jarvis."
-    return "Creative Brain is added, but its local model file has not been downloaded yet."
+    return ("Creative Brain is ready and uses Jarvis's existing configured engine; "
+            "it requires no separate model download or credentials.")
 
 
 def unload():
-    """Release Creative Brain's model memory without affecting the other brains."""
-    global _MODEL
-    with _LOCK:
-        _MODEL = None
-    return "Creative Brain's model memory was released. Its installed model file is unchanged."
+    return "Creative Brain has no separate model to unload; the shared Jarvis engine is unchanged."
 
 
 def install_status():
-    return status_line() + " Model file: " + str(MODEL_PATH)
+    return status_line()
 
 
-TOOLS = {"creative_brain_status": install_status, "unload_creative_brain": unload}
+TOOLS = {
+    "creative_brain_status": install_status,
+    "creative_brain_think": lambda text: json.dumps(creative_cognition.think(text), indent=2),
+    "unload_creative_brain": unload,
+}

@@ -1,43 +1,53 @@
-# Jarvis local brain
+# Creative Brain — independent brain with shared-engine agent workflow
 
-Jarvis runs its language model directly inside its own application through the embedded llama.cpp runtime. It does not require a separate model server or desktop AI application.
+Creative Brain is an independently selectable brain inside Jarvis. It has its
+own identity, personality profile, symbolic planning layer, and learning-memory
+partition. For full language understanding and autonomous tool-assisted work,
+it reuses the reasoning engine already configured for Jarvis. It does not
+install or download a separate public model, inference runtime, API key, or
+server.
 
-## Install a model
+## Jules-style software workflow
 
-Use the `install_local_model` tool with:
-- `repo_id`: the Hugging Face repository selected by the user.
-- `filename`: the GGUF file in that repository.
-- `approved=true`: only after the user explicitly approves downloading the model.
+Creative Brain and every existing Jarvis persona use the same original
+repository-agent workflow:
 
-Jarvis downloads the model once into its own `jarvis_models` data folder, renames the installed copy to a neutral Jarvis filename, verifies the file, and selects it. The model is not committed to GitHub or bundled into every copy of the executable.
+- Inspect the real repository, instructions, current changes, and tests.
+- Define acceptance criteria and make a dependency-aware plan.
+- Implement scoped changes across files using available Jarvis tools.
+- Run tests/builds, diagnose failures, make corrections, and rerun checks.
+- Review the final diff and report evidence, limitations, and blockers.
+- Prepare reviewable branch/commit/PR changes when the available tools support it.
+- Ask before destructive actions, publishing, releases, external messages,
+  account changes, or merging.
 
-## Run and switch
+This workflow does not replace or homogenize persona identities. Jarvis,
+Lilbear, Ultron, Friday, Edith, Vision, Karen, Oracle, Gecko, Veronica, Forge,
+Heimdall, Agata, and file-defined personas keep their own character prompts,
+voice, memory scope, focus, and settings. The shared workflow only standardizes
+how they approach engineering tasks. Existing safety and approval rules remain
+in force.
 
-- Jarvis loads the GGUF directly using `llama-cpp-python`.
-- No separate model server, API key, or paid endpoint is needed.
-- Use `list_local_models` to see the models installed in Jarvis's folder.
-- Use `select_local_model` to switch between them.
-- The existing voice, memory, tools, project workspace, and approval settings remain shared.
+## Local symbolic cognition
 
-## Hardware
+When the shared Jarvis reasoning engine is offline, Creative Brain retains a
+transparent symbolic fallback. It can classify common task intents, extract
+explicit constraints, decompose a request into repeatable steps, and retrieve
+relevant lessons from local learning memory.
 
-A 4B model quantized to Q4_K_M is approximately 2.5 GB. The runtime also needs memory for the context cache and active application. Start with a moderate context length on PCs with 16 GB RAM and 6 GB graphics memory. GPU offload is optional; CPU inference remains available if the installed runtime does not include a compatible GPU backend.
+The fallback is not a trained neural language model and cannot independently
+provide broad learned knowledge, fluent open-ended generation, code synthesis,
+or autonomous tool use. Complex repository work requires the shared configured
+engine and the corresponding Jarvis tools to be available. The system must
+report that limitation rather than pretend a task was completed.
 
-## Licensing and updates
+## Privacy and operation
 
-The inference runtime is open source under the MIT license. The selected model has its own model-card license and attribution requirements; check that license before redistributing model weights. Model downloads happen only after user approval.
-
-The model's response style and Jarvis's permissions are separate. Changing the model does not grant additional access to files, accounts, devices, or external services.
-
-
-## Independent Creative Brain
-
-Creative Brain is a third, independently selectable brain alongside Jarvis and Lilbear.
-It owns a separate embedded `llama-cpp-python` inference instance and uses
-`jarvis_models/jarvis-creative-4b-q4_k_m.gguf`. It does not replace Jarvis's model
-profile or Lilbear's routing. Select it with `switch_brain("creative")`, return
-with `switch_brain("jarvis")` or `switch_brain("lilbear")`, and inspect it with
-`creative_brain_status`. Its model installer requests public files anonymously
-(`token=False`); no model-host account, API key, or secret is needed. Once the
-weights are installed, generation runs locally in Jarvis and can work offline.
-The model weights remain a separate data file and are not committed to Git.
+- No separate model file, public model download, or separate runtime is needed.
+- Creative Brain uses the Jarvis engine already configured on the installation.
+- Local symbolic reasoning and learning-memory retrieval run in-process.
+- Creative Brain's learning-memory scope remains distinct from Jarvis and
+  Lilbear, while shared memory is used only according to existing settings.
+- The common agent loop is used by PC and phone conversations.
+- Tool availability depends on the installed Jarvis build and its permissions;
+  no tool action is claimed successful without a confirming result.
