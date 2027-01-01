@@ -1267,6 +1267,11 @@ import craft_anything  # noqa: E402
 for _module in (recraft, reengineer, craft_anything):
     TOOLS.update(_module.TOOLS)
 
+# Specialist brains: original domain-specific brains using Jarvis's shared engine.
+import specialist_brains  # noqa: E402
+
+TOOLS.update(specialist_brains.TOOLS)
+
 # Second brain: Lilbear, from Lil-Bear AI Studio (see docs/SECOND-BRAIN.md).
 # Ask her a question, switch the active brain, or ask both brains. Jarvis's
 # own brain stays the default; Lilbear is chosen, never forced.

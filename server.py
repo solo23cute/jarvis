@@ -292,6 +292,8 @@ class Handler(BaseHTTPRequestHandler):
                               {"Content-Disposition": f'attachment; filename="{apk.name}"'})
         if not self._authorised(query):
             return self._send(401, b"Missing or wrong token. Open the link printed on your PC.", "text/plain")
+        if path == "/api/specialist-brains":
+            return self._json(200, tools.specialist_brains.list_specialist_brains())
         if path == "/api/remote/info":
             return self._json(200, desktop_remote.info())
         if path == "/api/github/repos":
@@ -502,6 +504,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "bad request"})
             result = discord_bot.start(data.get("token", ""), data.get("clientId", ""))
             return self._json(200 if result.get("ok") else 400, result)
+        if path == "/api/specialist-brain/ask":
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 12000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            brain_id = str(data.get("brain", "")).strip()
+            question = str(data.get("text", "")).strip()
+            if not brain_id or not question:
+                return self._json(400, {"error": "Choose a brain and enter a question."})
+            result = tools.run_tool("ask_specialist_brain", {"name": brain_id, "question": question})
+            return self._json(200, {"brain": brain_id, "answer": result})
         if path not in ("/api/chat", "/api/task", "/api/task/stop", "/api/share") + remote_actions:
             return self._send(404, b"Not found", "text/plain")
         if not self._authorised():
