@@ -2074,7 +2074,7 @@ async function loadSpecialistBrains() {
 function describeSpecialistBrain() {
   const item = specialistCatalog.find(x => x.id === $("specialistSelect").value);
   $("specialistDescription").textContent = item
-    ? item.tagline + " Focus: " + item.focus.join(", ") + ". Free Jarvis feature; uses the configured shared engine."
+    ? item.tagline + " Voice style: " + (item.voice_style || "Clear, natural and conversational.") + " Focus: " + item.focus.join(", ") + ". Free Jarvis feature; uses the configured shared engine."
     : "Choose a specialist brain.";
 }
 function updateSpecialistActiveStatus() {
