@@ -1,16 +1,12 @@
-"""Original, model-free cognitive core for Jarvis Creative Brain.
+"""Explainable local cognition for Jarvis Creative Brain.
 
-This is an explainable symbolic reasoning system, not a neural language model.
-It performs intent classification, constraint extraction, task decomposition,
-local memory retrieval, and response synthesis without network access or weights.
+This is a symbolic planning and retrieval layer, not a trained language model.
+It complements the shared Jarvis engine and provides useful offline fallback.
 """
 import re
 from datetime import datetime
 
 
-
-# Creative Brain's stable character: inspired by a helpful, thoughtful assistant,
-# but expressed as its own Jarvis identity rather than impersonating another AI.
 PERSONALITY = {
     "name": "Creative Brain",
     "voice": "warm, thoughtful, curious, clear, encouraging, and calmly confident",
@@ -23,6 +19,7 @@ PERSONALITY = {
                    "never hide limitations", "never override user approval"],
 }
 
+
 def personality_profile():
     """Return Creative Brain's stable, inspectable personality definition."""
     return {
@@ -32,6 +29,7 @@ def personality_profile():
         "habits": list(PERSONALITY["habits"]),
         "boundaries": list(PERSONALITY["boundaries"]),
     }
+
 
 _INTENTS = (
     ("debug", ("debug", "bug", "error", "crash", "fails", "failing", "broken", "fix")),
@@ -46,6 +44,7 @@ _STOP = {"the", "and", "for", "with", "that", "this", "from", "into", "your",
          "have", "will", "make", "build", "create", "please", "could", "would",
          "should", "want", "need", "about", "what", "how", "does", "can"}
 
+
 def classify(text):
     low = " " + str(text or "").lower() + " "
     scores = [(sum(1 for term in terms if term in low), name) for name, terms in _INTENTS]
@@ -59,7 +58,8 @@ def keywords(text, limit=12):
     for word in words:
         if word not in _STOP:
             counts[word] = counts.get(word, 0) + 1
-    return [w for w, _ in sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit]]
+    return [word for word, _ in sorted(counts.items(),
+                                       key=lambda item: (-item[1], item[0]))[:limit]]
 
 
 def constraints(text):
@@ -70,12 +70,13 @@ def constraints(text):
         (("no api", "no api key", "no token", "no keys"), "must not require API credentials"),
         (("free", "no cost", "no subscription"), "must not require paid services"),
         (("single player", "single-player"), "single-player scope only"),
-        (("don't change", "do not change", "preserve", "keep existing"), "preserve existing behavior and files"),
+        (("don't change", "do not change", "preserve", "keep existing"),
+         "preserve existing behavior and files"),
         (("windows", "pc", "desktop"), "desktop/Windows target"),
         (("android", "phone", "mobile"), "Android/mobile target"),
     )
     for triggers, result in checks:
-        if any(t in low for t in triggers):
+        if any(trigger in low for trigger in triggers):
             found.append(result)
     return found
 
@@ -84,7 +85,8 @@ def retrieve_memory(query, limit=5):
     try:
         import learning_memory
         entries = learning_memory.recall(query, persona="creative", limit=limit)
-        return [str(e.get("text", "")).strip() for e in entries if e.get("text")]
+        return [str(entry.get("text", "")).strip() for entry in entries
+                if isinstance(entry, dict) and entry.get("text")]
     except Exception:
         return []
 
@@ -137,24 +139,24 @@ def think(text):
 
 
 def answer(text):
-    """Synthesize a truthful model-free response as structured JSON data."""
+    """Synthesize a truthful offline fallback response as structured JSON data."""
     result = think(text)
     intent = result["intent"]
     lead = {
         "debug": "I can help investigate this systematically.",
-        "build": "I can turn this into an implementation plan and work through Jarvis's available tools.",
+        "build": "I can turn this into an implementation plan.",
         "design": "I can develop the concept into a practical design direction.",
         "plan": "I can break this into verifiable stages.",
         "compare": "I can compare the choices against your requirements.",
         "explain": "I can explain this step by step.",
-        "conversation": "I'm Creative Brain, running on Jarvis's original local reasoning system.",
+        "conversation": "I'm Creative Brain, running inside Jarvis.",
     }[intent]
     lines = [lead]
     if result["constraints"]:
         lines.append("Constraints I detected: " + "; ".join(result["constraints"]) + ".")
     if result["relevant_lessons"]:
         lines.append("Relevant saved lessons: " + "; ".join(result["relevant_lessons"]) + ".")
-    lines.append("I’ll keep the explanation clear, consider creative alternatives, and be upfront about what I can and cannot verify.")\n    lines.append("My approach: " + " ".join(result["steps"]))
-    if intent in ("build", "debug", "design", "plan", "compare", "explain"):
-        lines.append("I am using an original rule-based reasoning core here, not a trained language model; I will state when a task needs capabilities this core does not have.")
+    lines.append("I'll keep the explanation clear, consider creative alternatives, and be upfront about what I can verify.")
+    lines.append("My offline approach: " + " ".join(result["steps"]))
+    lines.append("The local fallback is symbolic reasoning, not a trained language model; complex coding and autonomous tool use need Jarvis's shared engine.")
     return {"say": " ".join(lines), "cognition": result}
