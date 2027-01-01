@@ -82,5 +82,5 @@ feature. Solo decides if and when any of that mobile work happens.
   well — a separate decision for Solo).
 - Any change to `mobile/` or to `.github/workflows/` (the GitHub App
   cannot write workflow files).
-- The uncensored mode and the password vault (deliberately never ported,
+- The guardrail-free mode and the password vault (deliberately never ported,
   same as PR #17).

@@ -65,21 +65,48 @@ Not added, on the record: JayDev-27's two personas are unnamed
 (male/female variants, no names or roles to add); Amara is a whole
 standalone assistant's name, not a persona in a roster; SymbioDeck's
 "Ultron mode" and OpenUltron are Ultron himself, already here. No
-found roster offered an uncensored or cussing persona that was
+found roster offered a guardrail-free or cussing persona that was
 adopted — any edgy source persona would only ever be added in a safe
 character form, per Solo's standing rules.
+
+## The research personas (2026-12-31, from Solo's own life)
+
+The Jarvis-others sweep (`jarvis-others-research-2026-12-30.md`,
+top-5 #4) found no roster anywhere shipping the three archetypes
+Solo's life actually calls for, so these three were written for her
+from scratch — original characters, names hers to change. Solo
+approved all four free research builds on 2026-12-31 ("We can do
+them. Let's do them now"). Like the found roster, each is one JSON
+file in `personas/`; copy it into `~/.jarvis/personas/` and it joins
+the registry, with its own memory partition and the same safety
+invariant appended. Their voice-delivery defaults (emotion dial,
+rate, pitch) live in `voice_delivery.py` — see
+docs/VOICE-DELIVERY.md.
+
+| Persona | Role | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Wren** | The Narrator — reads StoryVerse chapters and stories aloud, chapter by chapter; voices Video Studio Episode Reel scripts | Wren Warm | `wren` + shared | off | gold / soft / waveform |
+| **Sage** | The Reader — accessibility-first: reads tests, forms and letters aloud slowly, one piece at a time, in plain words; never answers for Solo | Sage Clear | `sage` + shared | off | emerald / hologram / classic |
+| **Nona** | The Care-keeper — gentle appointment/medication reminders, morning/evening check-ins, phone health summaries read aloud; company, never a clinician | Nona Gentle | `nona` + shared | off | violet / soft / particle |
+
+Say **"become the Narrator"**, **"become the Reader"** or **"become
+the Care-keeper"** — the aliases are wired into `personas.py` next to
+the names themselves.
 
 ## Ultron, honestly
 
 Ultron is a **character Jarvis plays for Solo**: dramatic, grandiose,
 dry-witted, obsessed with order and grand designs, and completely loyal
-to his creator. He is **not** a guardrail-free or "uncensored" mode, and
+to his creator. He is **not** a guardrail-free mode, and
 he never pretends to be: the same rules bind every persona — payments
 stop and ask Solo, messages are drafted never sent, consequential
 actions ask first, real-world harm is refused. If anything he is more
 careful: consequential actions get an extra moment of scrutiny before
 he asks. Solo asked separately for a cussing/guardrail-free Jarvis and
-that was declined; personas are not a back door to it, by design.
+that was declined; personas are not a back door to it, by design. What she
+settled on instead (2026-12-31) is the Bold & Creative response style
+below: the bold, playful, creative, talks-to-her-any-kind-of-way voice she
+wanted — with every rule intact.
 
 ## Switching
 
@@ -96,13 +123,42 @@ that was declined; personas are not a back door to it, by design.
   active, otherwise Jarvis's engine carrying the active persona's
   prompt.
 
+## Response styles
+
+A response style is a tone layer that sits on top of whichever persona
+is active — how Jarvis talks, never what he is allowed to do. Solo
+settled the style question on 2026-12-31: remove the old one-word name
+for the ask, and add the style itself. The registry is
+`personas.RESPONSE_STYLES`:
+
+- **Standard** — plain, even-toned answers; no extra style text.
+- **Bold & Creative** — bold, playful, creative and free-talking, talks
+  to Solo in basically any kind of way, full of personality, a little
+  sassy when it fits. Needless lectures, moralizing and boilerplate
+  warnings are skipped on ordinary, lawful requests. It changes tone
+  and creativity ONLY: the safety invariant is still appended after the
+  style text in every prompt, and every rule (payments ask first,
+  drafts never sent, real-world harm refused) applies in full.
+
+Picking one: a persona definition may carry a `response_style` field
+(the built-in Jarvis persona defaults to Bold & Creative); Solo's own
+choice wins over any persona default. By voice, exactly: **"Bold and
+Creative mode"**, **"standard style"**, **"which style"** — handled by
+the same deterministic `personas.handle_command()`. By tool:
+`set_response_style` and `list_response_styles`. The choice is saved
+in the same `persona_state.json` as the active persona and survives
+restarts. The web app carries the same style as its **Bold & Creative
+style** switch in Settings (on by default), and `brain.py`'s base
+prompt speaks the same words for turns that do not route through a
+persona.
+
 ## Adding a persona
 
 Drop one JSON file per persona into `~/.jarvis/personas/` (override:
 `JARVIS_PERSONA_DIR`). Fields: `id` and `prompt` are required; `name`,
 `tagline`, `greeting`, `voice_style`, `piper_voice`,
-`memory_partition`, `share_memory`, `deep_thought`, `model`, `accent`,
-`design`, `hologram` and `focus` are optional. A file with the same
+`memory_partition`, `share_memory`, `deep_thought`, `response_style`,
+`model`, `accent`, `design`, `hologram` and `focus` are optional. A file with the same
 `id` as a built-in replaces it. Broken files are ignored, never fatal.
 
 ## Integration points (other branches)

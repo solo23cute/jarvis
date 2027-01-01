@@ -305,7 +305,74 @@ def apply(persona=""):
         return "Could not switch to '%s': %s" % (model, exc)
 
 
+# ------------------------------------------------------- first-class choices
+
+def choices(persona=""):
+    """Every brain this persona can think with, own brain first.
+
+    The own brain (own_brain.py — Jarvis's embedded runtime and his
+    own model file, inside the app) is a first-class choice here, not
+    a hidden extra: when it is
+    awake it is listed first and marked as the default, because the
+    Jarvis persona defaults to his own brain whenever it is
+    available. The other entries are the installed local models the
+    picker can switch between and the built-in brains that answer
+    when no local server does. Nothing here downloads anything.
+    """
+    pid = str(persona or "").strip().lower()
+    out = []
+    try:
+        import own_brain
+        status = own_brain.detect(pid)
+        out.append({
+            "id": "own",
+            "name": own_brain.CHOICE_NAME,
+            "available": bool(status["available"]),
+            "model": status["model"],
+            "default": bool(status["available"]),
+            "detail": ("Jarvis thinks with his own brain, on this "
+                       "computer, whenever it is awake."
+                       if status["available"] else
+                       (status["error"] or "Not answering right now.")),
+        })
+    except Exception as exc:
+        out.append({"id": "own", "name": "Jarvis's own brain (local)",
+                    "available": False, "model": "", "default": False,
+                    "detail": "Could not be checked: %s" % exc})
+    rec = recommend(pid)
+    out.append({
+        "id": "picker",
+        "name": "Model picker's model (installed local models)",
+        "available": bool(installed_models()),
+        "model": rec["model"],
+        "default": False,
+        "detail": "%s — %s" % (rec["source"], rec["reason"]),
+    })
+    out.append({
+        "id": "builtin",
+        "name": "Built-in brains (embedded model, free online, offline)",
+        "available": True,
+        "model": "",
+        "default": False,
+        "detail": "The original fallback chain in brain.chat — always "
+                  "there when no local server answers.",
+    })
+    return out
+
+
 # --------------------------------------------------------------------- tools
+
+def brain_model_choices(persona=""):
+    """List the brains a persona can think with: Jarvis's own brain (embedded in Jarvis, running his own model file) first — it is the default whenever it is awake — then the picker's installed-model choice, then the built-in brains."""
+    lines = []
+    for entry in choices(persona):
+        state = "available" if entry["available"] else "not available"
+        marker = " (default)" if entry["default"] else ""
+        model = " — model: %s" % entry["model"] if entry["model"] else ""
+        lines.append("- %s%s: %s%s. %s"
+                     % (entry["name"], marker, state, model, entry["detail"]))
+    return "\n".join(lines)
+
 
 def brain_model_recommendation(persona=""):
     """Recommend which local model a persona should think with, based on this machine's RAM and what is actually installed. Give a persona name for its own recommendation; empty means the default."""
@@ -335,4 +402,5 @@ TOOLS = {
     "brain_model_recommendation": brain_model_recommendation,
     "brain_model_set": brain_model_set,
     "brain_model_apply": brain_model_apply,
+    "brain_model_choices": brain_model_choices,
 }

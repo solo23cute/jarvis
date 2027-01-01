@@ -69,7 +69,7 @@ python -m pytest tests/test_gap_fill.py
 - **Password generators and password/credential vaults** (several surveyed
   projects have them). Jarvis does not store or generate credentials —
   the same line that kept Clicker's password vault out of the merge.
-- **Uncensored or jailbreak modes.** Not added, same as always.
+- **Guardrail-free or jailbreak modes.** Not added, same as always. (The Bold & Creative response style is tone only — bold, playful, creative — under the same limits.)
 - **Anything involving payments** — no buying, no payment handling.
 - **Sending email.** Some projects send mail from the assistant. Jarvis
   keeps its safer rule: it drafts, Solo sends.

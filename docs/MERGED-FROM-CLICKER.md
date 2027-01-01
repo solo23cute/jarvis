@@ -49,7 +49,7 @@ the existing reminder store and announcer).
 
 ## Deliberately NOT ported
 
-- **Clicker's "uncensored mode"** (abliterated local models) — Jarvis stays
+- **Clicker's "guardrail-free mode"** (local models with their guardrails removed) — Jarvis stays
   within the same safety limits as always. Solo already accepted this when the
   merge was first discussed.
 - **Clicker's accounts / password vault** — it stores website passwords

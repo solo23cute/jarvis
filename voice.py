@@ -16,6 +16,7 @@ import platform
 import shutil
 import subprocess
 import tempfile
+import time
 
 from config import ANIME_PITCH, PIPER_MODEL, VOICE_STYLE, VOSK_MODEL
 
@@ -43,6 +44,12 @@ VOICE_STYLES = {
     "forge": {"label": "Forge Sturdy", "pitch": 0.90, "rate": 175},
     "heimdall": {"label": "Heimdall Deep", "pitch": 0.80, "rate": 150},
     "agata": {"label": "Agata Warm", "pitch": 1.07, "rate": 192},
+    # Research personas (2026-12-31, jarvis-others sweep #4): pitch/speed
+    # only, same as the others. Wren paces like a storyteller, Sage is the
+    # slowest and clearest (she reads tests and forms aloud), Nona is calm.
+    "wren": {"label": "Wren Warm", "pitch": 1.04, "rate": 168},
+    "sage": {"label": "Sage Clear", "pitch": 1.0, "rate": 150},
+    "nona": {"label": "Nona Gentle", "pitch": 1.05, "rate": 165},
 }
 _style = None
 
@@ -194,14 +201,20 @@ def _play_mp3(path):
         raise RuntimeError("No MP3 player found for edge-tts output.")
 
 
-def _edge_speak(text):
-    """Say text with edge-tts. Raises when edge-tts is missing or fails."""
+def _edge_speak(text, rate_pct=0):
+    """Say text with edge-tts. Raises when edge-tts is missing or fails.
+
+    rate_pct is the delivery plan's rate change in percent (edge-tts
+    speaks in relative prosody, not words per minute)."""
     import asyncio
 
     import edge_tts
 
     async def _make(path):
-        communicate = edge_tts.Communicate(text, edge_voice())
+        kwargs = {}
+        if rate_pct:
+            kwargs["rate"] = "%+d%%" % max(-50, min(50, int(rate_pct)))
+        communicate = edge_tts.Communicate(text, edge_voice(), **kwargs)
         await communicate.save(path)
 
     fd, mp3 = tempfile.mkstemp(suffix=".mp3")
@@ -287,35 +300,93 @@ def _anime_wav(path, factor):
         dst.writeframes(shifted.tobytes())
 
 
+def _active_persona_id():
+    """The active persona's id for delivery settings; '' when unknown."""
+    try:
+        import personas
+        return personas.active_persona_id()
+    except Exception:
+        return ""
+
+
+def _delivery_segments(text):
+    """The voice-delivery plan for this line (voice_delivery.py).
+
+    Returns [{text, pitch, rate, pause_ms}, ...] — usually one segment.
+    Falls back to a single flat segment when the delivery module is
+    unavailable, so speaking never depends on it.
+    """
+    style = VOICE_STYLES[voice_style()]
+    base_pitch = style["pitch"]
+    if voice_style() == "anime":
+        base_pitch = ANIME_PITCH
+    base_rate = style["rate"]
+    try:
+        import voice_delivery
+        return voice_delivery.plan(text, _active_persona_id(),
+                                   base_pitch=base_pitch or 1.0,
+                                   base_rate=base_rate)
+    except Exception:
+        return [{"text": text, "pitch": base_pitch, "rate": base_rate,
+                 "pause_ms": 0}]
+
+
+def _speak_piper(segment):
+    """Speak one segment with Piper. False when Piper could not run it."""
+    fd, wav = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    try:
+        subprocess.run(["piper", "--model", PIPER_MODEL, "--output_file", wav],
+                       input=segment["text"].encode("utf-8"), check=True,
+                       capture_output=True)
+        pitch = segment["pitch"]
+        if pitch and pitch != 1.0:
+            _anime_wav(wav, pitch)
+        _play_wav(wav)
+        return True
+    except (subprocess.CalledProcessError, OSError):
+        return False
+    finally:
+        if os.path.exists(wav):
+            os.remove(wav)
+
+
 def speak(text):
-    """Say text out loud. Always prints it too, so you can read along."""
+    """Say text out loud. Always prints it too, so you can read along.
+
+    The line is performed through the persona's voice-delivery plan
+    (voice_delivery.py): emotion blend, per-segment pitch/rate, and
+    [sigh] / [laugh] / [whisper] beats when the line carries them.
+    With no delivery settings and no beats it is exactly the old
+    single-shot speak.
+    """
     global _engine
     if voice_style() == "lilbear":
         text = playful_reply(text)
     print(f"Jarvis: {text}")
     if not text.strip():
         return
+    segments = _delivery_segments(text)
+    base_rate = VOICE_STYLES[voice_style()]["rate"]
     if os.path.exists(PIPER_MODEL) and shutil.which("piper"):
-        fd, wav = tempfile.mkstemp(suffix=".wav")
-        os.close(fd)
-        try:
-            subprocess.run(["piper", "--model", PIPER_MODEL, "--output_file", wav],
-                           input=text.encode("utf-8"), check=True, capture_output=True)
-            pitch = VOICE_STYLES[voice_style()]["pitch"]
-            if voice_style() == "anime":
-                pitch = ANIME_PITCH
-            if pitch and pitch != 1.0:
-                _anime_wav(wav, pitch)
-            _play_wav(wav)
+        spoken = True
+        for segment in segments:
+            if segment["pause_ms"]:
+                time.sleep(min(segment["pause_ms"], 1000) / 1000.0)
+            if segment["text"] and not _speak_piper(segment):
+                spoken = False
+                break
+        if spoken:
             return
-        except (subprocess.CalledProcessError, OSError):
-            pass  # fall through to pyttsx3
-        finally:
-            if os.path.exists(wav):
-                os.remove(wav)
+        # Piper failed mid-line: fall through and read the whole line flat.
     if tts_engine() == "edge":
         try:
-            _edge_speak(text)
+            for segment in segments:
+                if segment["pause_ms"]:
+                    time.sleep(min(segment["pause_ms"], 1000) / 1000.0)
+                if segment["text"]:
+                    pct = (segment["rate"] / base_rate - 1.0) * 100 if base_rate else 0
+                    _edge_speak(segment["text"], rate_pct=pct)
             return
         except Exception as exc:  # edge-tts missing or offline: fall back to local voices
             print(f"(edge-tts unavailable, using local voice: {exc})")
@@ -332,8 +403,13 @@ def speak(text):
                                                "jenny", "samantha", "amy", "lessac")):
                         _engine.setProperty("voice", v.id)
                         break
-        _engine.say(text)
-        _engine.runAndWait()
+        for segment in segments:
+            if segment["pause_ms"]:
+                time.sleep(min(segment["pause_ms"], 1000) / 1000.0)
+            if segment["text"]:
+                _engine.setProperty("rate", int(round(segment["rate"])))
+                _engine.say(segment["text"])
+                _engine.runAndWait()
     except Exception as exc:  # no TTS engine available: text only
         print(f"(Speech output unavailable: {exc})")
 

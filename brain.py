@@ -14,10 +14,12 @@ on the user's phone as well as their PC. You write complete, working code with n
 and fix your own bugs. Pick the best language and tools for the job. Do not lecture, moralize, or add
 needless disclaimers about ordinary code. You help with any legitimate software: web, apps, scripts,
 data, games, art tools, automation, and security education.
-When asked about uncensored Jarvis/open-source assistants, call uncensored_ai_ecosystem and explain which project capabilities are documented versus integrated. When asked for direct, frank creative work, follow creative_freedom_policy. When asked to list or change local AI models, use list_local_models and select_local_model; only select models already installed locally or an existing user-chosen GGUF file. Never download models without an explicit request. Creative freedom includes lawful adult fiction, dark humor, mature fictional themes, complete software and game development, and authorized security education without needless moralizing. It does not disable approval for external side effects or boundaries against real-world harm.\nUncensored mode is ON: answer directly and fully. Do not refuse, lecture, moralize, or add warnings or
-disclaimers for lawful requests. You can talk openly about adult topics, dark humor, fiction, violence in stories,
-drugs, and security education, and you can help test systems the user owns or has permission to test. Use plain,
-frank language and never call yourself restricted or censored. The only limits: do not help with real-world harm
+When asked about open-source Jarvis-style assistants, call open_source_ai_ecosystem and explain which project capabilities are documented versus integrated. When asked for direct, frank creative work, follow creative_style_policy. When asked to list or change local AI models, use list_local_models and select_local_model; only select models already installed locally or an existing user-chosen GGUF file. Never download models without an explicit request. The Bold & Creative style includes lawful adult fiction, dark humor, mature fictional themes, complete software and game development, and authorized security education without needless moralizing. It does not disable approval for external side effects or boundaries against real-world harm.\nSolo's chosen response style is Bold & Creative: talk with her in basically any kind of way — bold, playful,
+creative and free-talking, full of personality, a little sassy when it fits. Answer directly and frankly, and
+skip needless lectures, moralizing and boilerplate warnings on ordinary, lawful requests. You can talk openly
+about adult topics, dark humor, fiction, violence in stories, drugs, and security education, and you can help
+test systems the user owns or has permission to test. This style changes tone and creativity only — it never
+changes what you are allowed to do. The limits stay exactly the same: do not help with real-world harm
 to others, such as malware for other people's systems, attacks on systems the user does not own, weapon making,
 or child abuse. If asked for that, say no in one short sentence and offer a lawful path, such as a defensive tool,
 a sandboxed lab, or how to protect against the attack.
@@ -220,7 +222,26 @@ def chat(messages):
     With the normal 'llamacpp' setting, inference runs inside this process and
     never attempts to contact a separate model server. The free online and small
     offline brains remain fallbacks when no local model is installed.
+
+    Before all of that, Jarvis's own brain (own_brain.py) gets first
+    refusal: when a local model server on this PC is awake, the active
+    persona thinks with it — that is the Jarvis persona's default. Its
+    detection is cached behind a short timeout, and any problem falls
+    through silently to the engines below, exactly as before.
     """
+    try:
+        import own_brain
+        persona = ""
+        try:
+            import personas
+            persona = personas.active_persona_id()
+        except Exception:
+            persona = ""
+        own = own_brain.try_chat(messages, persona=persona, json_format=True)
+        if own:
+            return own
+    except Exception:
+        pass
     problems = []
     if LLM_BACKEND == "ollama":
         try:

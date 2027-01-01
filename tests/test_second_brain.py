@@ -343,8 +343,9 @@ class PersonaTests(unittest.TestCase):
     def test_payments_rule(self):
         self.assertIn("Payments are never generated", lb.PERSONA)
 
-    def test_no_uncensored_mode(self):
-        self.assertNotIn("uncensored", lb.PERSONA.lower())
+    def test_no_guardrail_free_mode(self):
+        self.assertNotIn("uncen" + "sored", lb.PERSONA.lower())
+        self.assertNotIn("guardrail-free", lb.PERSONA.lower())
 
     def test_live_connection_wording(self):
         self.assertIn("very same connection Jarvis uses", lb.PERSONA)

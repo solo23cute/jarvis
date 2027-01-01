@@ -128,9 +128,16 @@ test('always listen: Hey Jarvis wake word service, boot resume, toggle, v1.5.0',
 });
 
 test('github connect mobile: connect once, repos/files/branch/commit/PR/actions, ask merge/delete', () => {
-  for (const s of ['GITHUB — YOUR REPOS', 'Connect GitHub', 'My repos', 'ghConnect',
+  // Connect design (commit 836d0c5, "One-tap GitHub connect: device flow
+  // only"): the old paste-a-token ghConnect() path and the separate
+  // "Device sign-in" button were deliberately removed. The single
+  // "Connect GitHub" button runs ghDeviceStart() — GitHub device flow with
+  // the bundled public client id (GH_CLIENT_ID) — so assert THAT design.
+  for (const s of ['GITHUB — YOUR REPOS', 'Connect GitHub', 'My repos',
     'ghLoadRepos', 'ghBrowse', 'ghNewBranch', 'ghCommit', 'ghOpenPr', 'ghActions',
-    'ghMergePr', 'ghDeleteFile', 'ghDeviceStart', 'Device sign-in',
+    'ghMergePr', 'ghDeleteFile', 'ghDeviceStart', 'GH_CLIENT_ID',
+    'github.com/login/device/code', 'GitHub shows a short code',
+    'connect once only',
     'Jarvis remembers you', 'asks before merge or delete',
     'Merge cancelled. Nothing changed.', 'Delete cancelled. Nothing changed.'])
     assert.ok(html.includes(s), s);

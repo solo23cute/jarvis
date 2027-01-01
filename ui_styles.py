@@ -314,6 +314,10 @@ PERSONA_STYLES = {
     "forge": "mono",
     "heimdall": "gold",
     "agata": "violet",
+    # Research personas (2026-12-31): their declared accents.
+    "wren": "gold",
+    "sage": "emerald",
+    "nona": "violet",
 }
 
 # --------------------------------------------------------------------- designs
@@ -489,6 +493,10 @@ PERSONA_DESIGNS = {
     "forge": "angular",
     "heimdall": "galaxy",
     "agata": "soft",
+    # Research personas (2026-12-31): their declared designs.
+    "wren": "soft",
+    "sage": "hologram",
+    "nona": "soft",
 }
 
 _DESIGN_ALIASES = {
@@ -609,6 +617,10 @@ PERSONA_HOLOGRAMS = {
     "forge": "gyroscope",
     "heimdall": "globe",
     "agata": "particle",
+    # Research personas (2026-12-31): their declared holograms.
+    "wren": "waveform",
+    "sage": "classic",
+    "nona": "particle",
 }
 
 _HOLOGRAM_ALIASES = {
