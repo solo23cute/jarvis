@@ -119,7 +119,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v5.3-preview.5 dist/Jarvis.exe dist/Jarvis-Mac.zip Jarvis-Mobile-QR.png Jarvis-Mobile-QR.svg --title "Jarvis v5.3 Preview 5 (unsigned desktop)" --notes "Preview build from the integrated main branch. Windows executable is unsigned because release signing secrets are not configured. Mac package is a launcher bundle, not a signed native Mac app. Android APK is not included in this preview; see the Android Actions artifact. iOS native app is not available yet." --prerelease
+          gh release create v6.0 dist/Jarvis.exe dist/Jarvis-Mac.zip Jarvis-Mobile-QR.png Jarvis-Mobile-QR.svg --title "Jarvis v6.0" --notes "Preview build from the integrated main branch. Windows executable is unsigned because release signing secrets are not configured. Mac package is a launcher bundle, not a signed native Mac app. Android APK is not included in this preview; see the Android Actions artifact. iOS native app is not available yet."
 
       - name: Upload Jarvis.exe, Jarvis.apk and the QR code to the release
         if: steps.signing.outputs.available == 'true'
