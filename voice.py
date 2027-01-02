@@ -185,8 +185,10 @@ VOICE_STYLES = {
     # Blip (2027-01-01): the tiny drone companion — bright and quick.
     # Pitch/speed only, like every preset here.
     "blip": {"label": "Blip Bright", "pitch": 1.18, "rate": 208},
-    # Ada & Maya (2027-01-01, persona sweep): the programming companion
-    # (clear, steady) and the writing companion (warm, unhurried).
+    # Ada & Maya (2027-01-01, persona sweep; Maya re-grounded the same
+    # day in the desktop-assistant project actually named Maya): the
+    # programming companion (clear, steady) and the desktop companion
+    # (warm, unhurried).
     "ada": {"label": "Ada Clear", "pitch": 1.02, "rate": 182},
     "maya": {"label": "Maya Warm", "pitch": 1.06, "rate": 172},
     # Stark (2027-01-01, Solo's ask): the inventor — fast talker, quick

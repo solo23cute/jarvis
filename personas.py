@@ -249,7 +249,7 @@ _ALIASES = {
     "drone": "blip", "the drone": "blip", "little drone": "blip",
     "ada": "ada", "the programmer": "ada", "programmer": "ada",
     "coder": "ada", "the coder": "ada",
-    "maya": "maya", "the writer": "maya", "writer": "maya",
+    "maya": "maya", "the desktop companion": "maya", "desktop companion": "maya",
     "stark": "stark", "tony": "stark", "tony stark": "stark",
     "inventor": "stark", "the inventor": "stark",
 }
