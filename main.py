@@ -147,13 +147,13 @@ def run_desktop_task(task):
 
 def self_check():
     print("Checking Jarvis...")
-    print("1) Brain (Ollama):", end=" ")
+    print("1) Brain:", end=" ")
     try:
         reply = chat([{"role": "user", "content": 'Reply with {"say": "online"}'}])
         print("OK ->", parse_reply(reply)["say"])
     except BrainOffline:
-        print("NOT REACHABLE. Jarvis tried Ollama, the local model and the free online brain. "
-              "Check the internet connection, or run: python get_model.py (or install Ollama and run: ollama pull " + OLLAMA_MODEL + ")")
+        print("NOT REACHABLE. Jarvis tried his own built-in brain, the local model and the free online brain. "
+              "Check the internet connection, or check that this copy of Jarvis still has its bundled brain inside it.")
     print("2) Tools:", tools.list_projects())
     mic_ready = voice.available()
     print("3) Voice input (microphone):", "ready - Jarvis can hear you" if mic_ready else "not ready - typing mode still works")

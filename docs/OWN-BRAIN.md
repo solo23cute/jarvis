@@ -37,13 +37,20 @@ chat`), which is also the seam the tests fake
   defaults to his own brain whenever it is awake. Every failure falls
   through silently to the existing chain: embedded model file → free
   online brain → offline brain.
-- **The model is a file in Jarvis's folder.** GGUF weights live in
-  `model_profiles.MODEL_DIR` (`jarvis_models/`). No file yet → the
-  own brain is asleep, the fallback serves, and the status tools
-  explain the one-time free in-Jarvis download
-  (`model_profiles.install_local_model`, approval-gated; recommended
-  `qwen2.5-coder-7b-instruct-q4_k_m.gguf`, ~4.7 GB, fits 6 GB VRAM;
-  fallback a ~3B Q4). See `SETUP-PC.md`.
+- **The model ships inside Jarvis.** The packaged app carries a
+  bundled GGUF at `config.BUNDLED_MODEL_PATH` (`bundled_model/` in
+  the app): the shelf's vetted "steady-bear",
+  `qwen2.5-1.5b-instruct-q4_k_m.gguf` (~1.0 GB, Apache-2.0).
+  `own_brain.installed_models()` always counts it, and `config.py`
+  selects it when no other model has been picked — so the own brain
+  is awake on a fresh install with nothing to download. Optional
+  bigger GGUFs can still land in `model_profiles.MODEL_DIR`
+  (`jarvis_models/`) through the approval-gated
+  `model_profiles.install_local_model`; they are shelf extras,
+  never a first-run requirement. Only a copy of Jarvis with no
+  model anywhere has the own brain asleep, and then the status
+  tools say the model is missing from that copy — they never pitch
+  a download. See `SETUP-PC.md`.
 - **Model choice is the picker's.** `model_picker.py` (layer 1)
   informs which installed GGUF loads, and the own brain is listed by
   the picker as a first-class choice, "Jarvis's own brain
@@ -59,27 +66,37 @@ chat`), which is also the seam the tests fake
 
 ## Tools
 
-- `own_brain_status` — awake/asleep, runtime form, model, first-run help
-- `own_brain_models` — GGUF files in Jarvis's model folder
-- `own_brain_download_model` — the approval-gated one-time download
+- `own_brain_status` — awake/asleep, runtime form, model
+- `own_brain_models` — the bundled brain plus any GGUF files in Jarvis's model folder
+- `own_brain_download_model` — the approval-gated download of an OPTIONAL bigger brain
 - `own_brain_ask` — ask the own brain directly (falls back gracefully)
 
-## What remains for packaging (honest)
+## The bundled brain (packaging)
 
-The integration, lifecycle, launcher, and tests are complete, but
-**the llama.cpp runtime binary/library is not in this repo copy** —
-it is bundled at packaging time, on Solo's PC:
+The brain ships **inside** Jarvis. At packaging time the build (see
+`EMBEDDED-BRAIN-WORKFLOW-DIFF.md` at the repo root):
 
-- either `pip install llama-cpp-python` (a wheel built for her
-  RTX 1660 Ti) into Jarvis's Python environment, or
-- place a Windows `llama-server.exe` (llama.cpp release build, MIT)
-  into the app's `runtime/` folder.
+- downloads the bundled model — `qwen2.5-1.5b-instruct-q4_k_m.gguf`
+  from `Qwen/Qwen2.5-1.5B-Instruct-GGUF` (the shelf's vetted
+  "steady-bear", Apache-2.0, ~1.0 GB) — into `bundled_model/`, and
+- packs that folder into the exe (`--add-data
+  "bundled_model;bundled_model"`), so `config.BUNDLED_MODEL_PATH`
+  resolves inside the shipped app.
 
-Until one of those is present, detection truthfully reports the own
-brain asleep ("runtime is not bundled in this copy yet") and the
-built-in brains serve. A real on-PC test — install the runtime,
-download the model, hold a conversation, watch VRAM — also remains
-for a session with Solo at her PC.
+`config.py` selects the bundled model automatically when Solo has
+not picked another one, and `own_brain.installed_models()` always
+counts it — so a fresh install detects its own brain as awake from
+the first run, with no download prompt anywhere (the launcher's old
+first-run prompt is gone). Bigger models stay available as optional
+shelf extras through `own_brain_download_model` /
+`model_profiles.install_local_model`; they are never required.
+
+The llama.cpp runtime is bundled the same way it always was: the
+`llama-cpp-python` wheel is installed by the build (and collected
+into the exe), or a `llama-server` binary can sit in the app's
+`runtime/` folder. A real on-PC test — install Preview 5, hold a
+conversation with the bundled brain, watch VRAM — remains for a
+session with Solo at her PC.
 
 ## How it differs from the brain connector
 

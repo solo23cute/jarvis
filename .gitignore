@@ -38,3 +38,6 @@ google_token.json
 *.p12
 *.keystore
 android/arcade-key.pem
+
+# The bundled brain model is downloaded by the build workflow, never committed.
+bundled_model/

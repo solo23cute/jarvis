@@ -14,14 +14,25 @@ DEFAULT_MODEL_FILENAME = "jarvis-creative-4b-q4_k_m.gguf"
 
 
 def list_local_models():
-    """List GGUF files stored in Jarvis's own model folder."""
+    """List the brain Jarvis ships with, plus any optional extra GGUF files."""
+    lines = ["Jarvis local brain files:"]
+    try:
+        import config
+        bundled = Path(config.BUNDLED_MODEL_PATH)
+    except Exception:
+        bundled = None
+    bundled_listed = bundled is not None and bundled.is_file()
+    if bundled_listed:
+        lines.append(f"- Built-in brain: {bundled.name} (inside Jarvis — always there)")
     try:
         files = sorted(MODEL_DIR.glob("*.gguf")) if MODEL_DIR.is_dir() else []
     except OSError:
         files = []
-    lines = [f"Jarvis local brain files in {MODEL_DIR}:"]
     if not files:
-        lines.append("No local model has been installed yet.")
+        if bundled_listed:
+            lines.append("No optional extra models installed — the built-in brain above is the one Jarvis thinks with.")
+        else:
+            lines.append("No brain model is installed in this copy of Jarvis.")
     for path in files:
         try:
             size = path.stat().st_size / (1024 ** 3)
