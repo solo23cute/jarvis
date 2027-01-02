@@ -178,25 +178,109 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
   #log{padding:14px 12px 18px}
   .panel{padding:14px 14px 20px}
 }
+/* ---- Cockpit HUD shell (restored 2027-01-01, Solo's verdict): the app
+   window and phone view wear the ORIGINAL Jarvis UI again — the cockpit
+   HUD of gui.py (PC) and the mobile app page: J.A.R.V.I.S header bar,
+   // SYSTEM / // SUBSYSTEMS / menu panels left, the face centre stage,
+   // SESSION / // DIRECTIVES / // MISSION LOG right, // DIALOGUE
+   TERMINAL along the bottom. The one-window fix (PR #70) had swapped
+   this shell for the phone chat page; the designs/faces/styles are
+   untouched — only the shell changed back. ---- */
+#cockpit,#terminal{position:relative;z-index:1}
+header{border:1px solid var(--line);margin:10px 10px 0;background:var(--panel);backdrop-filter:none}
+.hudTitle{font-family:var(--font-display,"Segoe UI",Arial,sans-serif);font-size:26px;font-weight:600;letter-spacing:var(--tracking,6px);color:var(--text);white-space:nowrap}
+.hudDot{color:var(--ok,#34e6be);font-size:13px}
+#hudState{font-family:Consolas,ui-monospace,monospace;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.hudHeadRight{display:flex;align-items:center;gap:10px}
+#hudClock{font-family:Consolas,ui-monospace,monospace;font-size:16px;font-weight:700;color:var(--accent2,var(--accent))}
+.tools.hudbar{display:flex;width:auto;gap:6px;flex-wrap:nowrap}
+.tools.hudbar button{border-radius:var(--btn-radius,6px);min-height:34px;white-space:nowrap}
+#cockpit{flex:1;min-height:0;display:grid;grid-template-columns:252px minmax(0,1fr) 252px;gap:10px;padding:10px}
+.hudcol{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.hudpanel{border:1px solid var(--line);background:var(--panel);padding:10px 12px;flex:none}
+.hudpanel h2{font-size:12px;letter-spacing:2px;color:var(--accent2,var(--accent));margin:0 0 8px;border-bottom:1px solid var(--line);padding-bottom:6px;font-family:Consolas,ui-monospace,monospace}
+.hudpanel p{font-size:13px;margin:5px 0;line-height:1.5}
+.hudpanel .ok{color:var(--ok,#34e6be)}
+.hudpanel .mute{color:var(--mute)}
+.hudpanel .bigClock{font-size:30px;font-weight:700;color:var(--text);line-height:1.15}
+.hudpanel .stateBig{font-size:19px;font-weight:700;letter-spacing:2px;color:var(--ok,#34e6be)}
+#brandText{margin:8px 0 2px}
+.tools.hudstack{display:flex;flex-direction:column;gap:6px;width:100%}
+.tools.hudstack button{width:100%;justify-content:flex-start;text-align:left;border-radius:var(--btn-radius,6px);min-height:38px;background:transparent;font-size:13.5px}
+.hudfield{margin:6px 0}
+.hudfield label{display:block;font-size:11px;letter-spacing:1px;color:var(--mute);margin-bottom:3px;font-family:Consolas,ui-monospace,monospace}
+.hudfield select{width:100%;font-size:13px;padding:6px;border-radius:var(--btn-radius,6px);border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.hudTalk{width:100%;margin-bottom:6px;min-height:40px;padding:9px 14px;border-radius:var(--btn-radius,6px);border:1px solid var(--line);background:transparent;color:var(--text);font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.hudTalk:hover{border-color:var(--accent)}
+.hudcenter #stage{border:1px solid var(--line);flex:1 1 auto}
+.stageCorner{position:absolute;top:8px;font-family:Consolas,ui-monospace,monospace;font-size:10px;letter-spacing:1px;color:var(--accent2,var(--accent));line-height:1.5;pointer-events:none;z-index:2}
+.stageCorner.tl{left:10px;text-align:left}
+.stageCorner.tr{right:10px;text-align:right}
+#stageState{font-family:var(--font-display,"Segoe UI",sans-serif);font-size:22px;font-weight:600;letter-spacing:var(--tracking,6px);color:var(--text);min-height:26px;text-align:center}
+#terminal{flex:none;border:1px solid var(--line);margin:0 10px 10px;background:var(--panel);display:flex;flex-direction:column;height:27vh}
+#terminal h2{font-size:12px;letter-spacing:2px;color:var(--accent2,var(--accent));margin:0;padding:8px 12px 0;font-family:Consolas,ui-monospace,monospace}
+#terminal #log{flex:1;min-height:0}
+#terminal form{border-top:1px solid var(--line);background:transparent}
+@media (min-width:1000px){#face{width:300px;height:300px}}
+@media (max-width:900px){
+  #cockpit{display:flex;flex-direction:column;overflow-y:auto;padding:8px}
+  .hudcol{overflow:visible;flex:none}
+  .hudcenter{order:-1}
+  .hudleft>.hudpanel:last-child{order:-1}
+  header{margin:8px 8px 0}
+  #terminal{margin:0 8px 8px;height:30vh}
+  .hudTitle{font-size:19px}
+  #face{width:150px;height:150px}
+}
 </style></head><body>
 <header>
   <div class="brand"><span id="orb"></span>
-    <div id="brandText"><b id="brandName">Jarvis Mobile</b><small id="emotionLabel">Calm</small></div>
+    <span class="hudTitle">J . A . R . V . I . S</span>
+    <span class="hudDot">●</span><span id="hudState">Ready</span>
   </div>
-  <div class="tools">
-    <button data-panel="memory">Memory</button>
-    <button data-panel="brains">Brains</button>
-    <button data-panel="code">Code</button>
-    <button data-panel="github">GitHub</button>
-    <button data-panel="discord">Discord</button>
-    <button data-panel="games">Games</button>
-    <button data-panel="phone">Phone</button>
-    <button data-panel="stream">Stream</button>
-    <button data-panel="pc"><img class="toolIcon" src="clicker-icon.png" alt="">PC</button>
-    <button data-panel="settings">Settings</button>
+  <div class="hudHeadRight">
+    <span id="hudClock">--:--:--</span>
+    <div class="tools hudbar">
+      <button data-panel="brains">Switch</button>
+      <button data-panel="settings">Settings</button>
+    </div>
   </div>
 </header>
-<div id="stage"><canvas id="face" width="264" height="264"></canvas><div id="faceLine">Jarvis is here.</div></div>
+<main id="cockpit">
+  <div class="hudcol hudleft">
+    <section class="hudpanel"><h2>// SYSTEM</h2>
+      <p>BRAIN&nbsp;&nbsp;<span id="sysBrain">—</span></p>
+      <p>LOOK&nbsp;&nbsp;<span id="sysLook">—</span></p>
+      <p>STATE&nbsp;&nbsp;<span id="sysState">READY</span></p>
+      <p class="mute">VOICE CORE // ONLINE</p>
+    </section>
+    <section class="hudpanel"><h2>// SUBSYSTEMS</h2>
+      <p class="ok">● VOICE CORE ONLINE</p>
+      <p class="ok">● BRAIN ONLINE</p>
+      <p class="ok">● MEMORY ONLINE</p>
+      <p class="ok">● LEVEL DESIGNER ONLINE</p>
+      <p class="ok">● CODING HELP ONLINE</p>
+    </section>
+    <section class="hudpanel"><h2>// FRAMES</h2>
+      <p class="mute">Every frame Jarvis can wear — colours, design and face — switchable right here in the cockpit. The stage changes on the spot.</p>
+      <div class="hudfield"><label for="hudStyle">Colours</label><select id="hudStyle"><option value="">Connect to Jarvis PC to load frames</option></select></div>
+      <div class="hudfield"><label for="hudDesign">Design</label><select id="hudDesign"></select></div>
+      <div class="hudfield"><label for="hudFace">Face / frame</label><select id="hudFace"></select></div>
+      <button class="hudTalk" id="hudFrameGo" type="button">Switch frame</button>
+      <p class="mute" id="hudFrameStatus"></p>
+    </section>
+    <section class="hudpanel"><h2>// MENU</h2>
+      <div class="tools hudstack">
+        <button data-panel="memory">Memory</button>
+        <button data-panel="brains">Brains</button>
+        <button data-panel="code">Code</button>
+        <button data-panel="games">Games</button>
+        <button data-panel="phone">Phone</button>
+      </div>
+    </section>
+  </div>
+  <div class="hudcol hudcenter">
+<div id="stage"><div class="stageCorner tl">VOICE CORE // ONLINE<br>WAVEFORM 72-BAR</div><div class="stageCorner tr" id="stageSys">SYS.CALM</div><canvas id="face" width="264" height="264"></canvas><div id="faceLine">Jarvis is here.</div><div id="stageState">READY</div></div>
 <div id="visualizer"><div class="bars" id="bars"></div></div>
 <div id="listenState"></div>
 <div id="panels">
@@ -215,7 +299,8 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <div class="rrow"><button class="qb" id="swShelfPick">Give this brain to the persona</button><button class="qb" id="swShelfDownload">Download selected brain</button></div>
     <div class="field"><label for="swStyle">Look — colours</label><select id="swStyle"></select></div>
     <div class="field"><label for="swDesign">Look — design</label><select id="swDesign"></select></div>
-    <div class="field"><label for="swHologram">Look — holographic face</label><select id="swHologram"></select></div>
+    <div class="field"><label for="swHologram">Face — holographic designs (the orbs, the head &amp; every face)</label><select id="swHologram"></select></div>
+    <p style="font-size:12px;color:var(--mute)">Colours, design and face apply <b>live, right here in the app</b> — no restart, no browser, no settings files. The Face list holds the orb family — the Original Jarvis Orb first — the holographic head, and every Jarvis face design; pick one and the stage changes on the spot. The app opens in the flagship holographic look — Bear Red/Black, Classic Hologram design, Original Jarvis Orb face — until you pick your own.</p>
     <div class="rrow"><button class="act" id="swLookGo">Switch look</button><button class="qb" id="swRefresh">Refresh switcher</button></div>
     <div id="swSpecialists" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
     <h4>Jarvis specialist brains</h4>
@@ -502,12 +587,42 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
     <p style="font-size:12px;color:var(--mute)">PC tasks need the Jarvis link in Settings. Risky steps (sending, deleting, paying) are approved on the PC.</p>
   </div>
 </div>
+  </div>
+  <div class="hudcol hudright">
+    <section class="hudpanel"><h2>// SESSION</h2>
+      <p class="bigClock" id="hudBigClock">--:--:--</p>
+      <p class="mute" id="hudDate"></p>
+      <p class="mute">STATE</p>
+      <p class="stateBig" id="hudStateWord">READY</p>
+      <div id="brandText"><b id="brandName">Jarvis Mobile</b><small id="emotionLabel">Calm</small></div>
+      <p class="mute">Say "Jarvis" or tap Talk.</p>
+    </section>
+    <section class="hudpanel"><h2>// DIRECTIVES</h2>
+      <button class="hudTalk" id="hudTalkBtn" type="button">🎙 Talk to Jarvis</button>
+      <div class="tools hudstack">
+        <button data-panel="github">GitHub</button>
+        <button data-panel="discord">Discord</button>
+        <button data-panel="stream">Stream</button>
+        <button data-panel="pc"><img class="toolIcon" src="clicker-icon.png" alt="">PC</button>
+        <button data-panel="settings">Settings</button>
+      </div>
+    </section>
+    <section class="hudpanel"><h2>// MISSION LOG</h2>
+      <p class="mute">▸ HUD online</p>
+      <p class="mute">▸ Voice core ready</p>
+      <p class="mute">▸ Awaiting command…</p>
+    </section>
+  </div>
+</main>
+<section id="terminal">
+  <h2>// DIALOGUE TERMINAL</h2>
 <div id="log"></div>
 <form id="f">
   <button type="button" id="mic" title="Talk (hands-free listens on its own)">&#127897;</button>
   <input id="t" autocomplete="off" placeholder="Just talk - or type here (optional)">
   <button>Send</button>
 </form>
+</section>
 <div id="player"><button id="playerClose">Close</button><div id="autoTag"></div><iframe id="frame" allow="fullscreen; microphone"></iframe></div>
 <div id="call"><div class="ring">&#128222;</div><h2 id="callWho">Jarvis is calling</h2><p id="callText"></p><button id="callEnd">Hang up</button></div>
 <div id="consent"><div class="cbox"><h3 id="consentTitle">Allow this step?</h3><p id="consentText"></p><div class="crow"><button class="qb" id="consentNo">Cancel</button><button class="qb" id="consentAlways">Always allow</button><button class="act" id="consentYes">Allow once</button></div></div></div>
@@ -517,6 +632,7 @@ form button{min-height:48px;padding:12px 18px;font-size:15px}
 <script src="arcade-data.js"></script>
 <script src="apk.js"></script>
 <script src="github.js"></script>
+<script src="ui_styles.js"></script>
 <script src="core.js"></script>
 <script src="ai.js"></script>
 <script src="craft.js"></script>
@@ -536,6 +652,82 @@ function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} dele
 if (params.get("token")) lsSet("jarvisToken", params.get("token"));
 let token = lsGet("jarvisToken") || "";
 
+// ---------------------------------------------------------------- UI look (the holographic registry)
+// The holographic Jarvis design system (ui_styles.py -> ui_styles.js):
+// colour styles x interface designs x holographic faces — 1056 looks.
+// This page never loaded that file before 2027-01-01, so the app opened
+// in core.js's separate "neon" phone theme: the old app look. Now the
+// registry is the app's skin. A fresh app opens in the flagship look —
+// Bear Red/Black colours, Classic Hologram design, Original Jarvis
+// Orb face (Solo's verdict 2027-01-01: the original Jarvis is an orb) —
+// and a saved choice wins over the default: the server state (what the
+// switcher sets) first, then this page's own saved keys, which are the
+// same keys the hologram page uses (jarvisTheme / jarvisDesign /
+// jarvisHologram), so a look picked anywhere is the look everywhere.
+const UI_FLAGSHIP = { style: "bear", design: "hologram", hologram: "orb" };
+let uiLook = { style: UI_FLAGSHIP.style, design: UI_FLAGSHIP.design, hologram: UI_FLAGSHIP.hologram };
+let uiLookSource = lsGet("jarvisUiLookSource") || "registry";   // "core" when Settings > Colors was picked last
+function uiRegistry() { return (typeof window !== "undefined" && window.JARVIS_UI_STYLES) || null; }
+function resolveUiLook() {
+  const reg = uiRegistry(); if (!reg) return uiLook;
+  const next = { style: UI_FLAGSHIP.style, design: UI_FLAGSHIP.design, hologram: UI_FLAGSHIP.hologram };
+  const saved = { style: lsGet("jarvisTheme"), design: lsGet("jarvisDesign"), hologram: lsGet("jarvisHologram") };
+  if (saved.style && reg.styles && reg.styles[saved.style]) next.style = saved.style;
+  if (saved.design && reg.designs && reg.designs[saved.design]) next.design = saved.design;
+  if (saved.hologram && reg.holograms && reg.holograms[saved.hologram]) next.hologram = saved.hologram;
+  const st = reg.state || {};
+  if (st.style && reg.styles && reg.styles[st.style]) next.style = st.style;
+  if (st.design && reg.designs && reg.designs[st.design]) next.design = st.design;
+  if (st.hologram && reg.holograms && reg.holograms[st.hologram]) next.hologram = st.hologram;
+  uiLook = next;
+  return uiLook;
+}
+function uiStyleEntry() { const reg = uiRegistry(); return (reg && reg.styles) ? reg.styles[uiLook.style] : null; }
+function uiDesignEntry() { const reg = uiRegistry(); return (reg && reg.designs) ? reg.designs[uiLook.design] : null; }
+function uiHologramEntry() { const reg = uiRegistry(); return (reg && reg.holograms) ? reg.holograms[uiLook.hologram] : null; }
+function applyUiLook() {
+  const reg = uiRegistry(); if (!reg) return;
+  resolveUiLook();
+  const root = document.documentElement;
+  const s = uiStyleEntry(), d = uiDesignEntry();
+  if (s && s.css) for (const k in s.css) root.style.setProperty(k, s.css[k]);
+  if (d && d.css) for (const k in d.css) root.style.setProperty(k, d.css[k]);
+  // This app's own accent trio (the header orb, the EQ bars) follows the
+  // look too: red from the speaking orb, blue from the ready orb,
+  // purple from the style's second accent.
+  if (s && s.orb) {
+    const ready = s.orb.ready || [], speak = s.orb.speaking || [];
+    if (ready[1]) root.style.setProperty("--blue", ready[1]);
+    if (speak[1]) root.style.setProperty("--red", speak[1]);
+    if (s.css && s.css["--accent2"]) root.style.setProperty("--purple", s.css["--accent2"]);
+  }
+  document.body.dataset.uistyle = uiLook.style;
+  document.body.dataset.uidesign = uiLook.design;
+  document.body.dataset.uihologram = uiLook.hologram;
+  // The stage wears the design's own backdrop (blueprint grid for the
+  // Classic Hologram design, nebula for Neo Holo Head, and so on).
+  const stage = $("stage");
+  if (stage && d && d.css && d.css["--bgimg"]) {
+    stage.style.backgroundImage = d.css["--bgimg"];
+    stage.style.backgroundSize = d.css["--bgsize"] || "100% 100%";
+    stage.style.borderRadius = d.css["--radius"] || "0px";
+  }
+  const fl = $("faceLine");
+  if (fl && d && d.css && d.css["--tracking"]) fl.style.letterSpacing = d.css["--tracking"];
+}
+function loadUiStyles() {
+  // The function the switcher panel has always called after a look
+  // switch — it finally exists. The PC regenerates ui_styles.js on
+  // every look change; pull the fresh copy and re-apply, live.
+  const old = document.getElementById("uiStylesDyn");
+  if (old) old.remove();
+  const sc = document.createElement("script");
+  sc.id = "uiStylesDyn";
+  sc.src = "ui_styles.js?look=" + Date.now();
+  sc.onload = () => applyUiLook();
+  document.head.appendChild(sc);
+}
+
 // ---------------------------------------------------------------- theme and emotions
 const barsEl = $("bars");
 for (let i = 0; i < 28; i++) barsEl.appendChild(document.createElement("i"));
@@ -546,6 +738,10 @@ function applyTheme() {
   document.documentElement.style.setProperty("--panel", t.panel);
   document.documentElement.style.setProperty("--line", t.line);
   document.documentElement.style.setProperty("--accent", t.accent);
+  // The holographic registry look (ui_styles) is the app's real skin:
+  // it re-asserts itself over the core theme unless Solo last picked a
+  // colour in Settings > Colors, which is her saved choice and wins.
+  if (uiLookSource !== "core") applyUiLook();
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t.bg;
   const jarvisNm = core.profile.jarvisName || "Jarvis";
   $("brandName").textContent = (!jarvisNm || jarvisNm === "Jarvis") ? "Jarvis Mobile" : jarvisNm;
@@ -569,14 +765,682 @@ function hexA(hex, a) {
   const n = parseInt(h, 16) || 0;
   return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
 }
-// Jarvis's voice: a living voice orb in red, purple and blue, ringed by sound waves.
-// Custom art for Jarvis: it breathes when calm, swirls when it thinks, and sings while it talks.
+// Jarvis's face, wearing the active UI look. Faces come in these
+// kinds (ui_styles' "face" field): the ORB faces — the original
+// Jarvis form, drawn by the orb kit below from the active hologram's
+// construction (core / rings / particles / waveform), the form the
+// hologram page has always drawn — the HEAD faces, the holographic
+// head further down wearing the same constructions around it, one
+// HYBRID, a face living inside the orb, the two rigged model heads
+// ("orbhead" / "holohead", the 3D Model Head and the Hololucent
+// Head), the abstract HOLOLUCENT forms ("holoform") and the HOLLOW
+// VOICE ("voice" — no face at all, just the speaking voice as a
+// band of light). Its colours come from
+// the active colour style's orb palette for the current state; its
+// shape language from the active design. The original head — the
+// drawing Solo already has — is the classic path below and stays
+// untouched in every design except Neo Holo Head, which layers its
+// refreshed ring system over the same head. A switcher pick lands
+// on the very next frame: live, in the app, no reload.
 const faceCv = $("face"), fctx = faceCv.getContext("2d");
-const VOICE = [[239, 68, 68], [139, 92, 246], [59, 130, 246]];   // red, purple, blue
+const VOICE = [[239, 68, 68], [139, 92, 246], [59, 130, 246]];   // red, purple, blue (fallback palette)
 function vcol(i, a) {
   const c = VOICE[((i % 3) + 3) % 3];
   return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")";
 }
+function lookOrb(state) {
+  // The active style's orb colours for a state, as {core, mid, deep,
+  // glow} — web/ui_styles.js carries them as [core, mid, deep, "r,g,b"].
+  const s = uiStyleEntry();
+  if (s && s.orb) {
+    const e = s.orb[state] || s.orb.ready;
+    if (e) return { core: e[0], mid: e[1], deep: e[2], glow: e[3] };
+  }
+  return { core: "#e5fbff", mid: "#68e8ff", deep: "#4b8dff", glow: "104,232,255" };
+}
+function lookHolo() {
+  return uiHologramEntry() || { core: "solid", rings: "design", particles: "none", waveform: "bars", spin: 1, pulse: 0.5, face: "orb" };
+}
+function lookDesign() {
+  return uiDesignEntry() || { ring: "segmented" };
+}
+// ---------------------------------------------------------------- the orb kit
+// The orb faces (ui_styles "face": "orb" / "hybrid"), drawn the way
+// the hologram page has always drawn them: a glass orb built from
+// the active hologram's construction — core, ring system, particle
+// treatment, waveform — in the active style's orb palette. Original
+// drawing code, re-engineered from web/hologram.html's construction
+// kit for this smaller stage. (The "orbhead" face is NOT drawn here:
+// it is the 3D-model head in faceLoop below, wearing this section's
+// rig — see the Orb Head block.)
+let orbLevel = 0.3;   // eased voice energy, shared by the orb faces
+function orbArcSeg(cx, cy, r, width, start, len, rgb, alpha) {
+  fctx.beginPath();
+  fctx.arc(cx, cy, r, start, start + len);
+  fctx.lineWidth = width; fctx.lineCap = "round";
+  fctx.strokeStyle = "rgba(" + rgb + "," + alpha + ")";
+  fctx.shadowColor = "rgba(" + rgb + ",0.9)"; fctx.shadowBlur = 7;
+  fctx.stroke(); fctx.shadowBlur = 0;
+}
+function orbBody(cx, cy, R, col, swirls, ts) {
+  const orb = fctx.createRadialGradient(cx - R * 0.28, cy - R * 0.32, R * 0.05, cx, cy, R);
+  orb.addColorStop(0, col[0]); orb.addColorStop(0.38, col[1]);
+  orb.addColorStop(0.78, col[2]); orb.addColorStop(1, col[2]);
+  fctx.fillStyle = orb;
+  fctx.beginPath(); fctx.arc(cx, cy, R, 0, Math.PI * 2); fctx.fill();
+  if (swirls) {
+    fctx.save();
+    fctx.beginPath(); fctx.arc(cx, cy, R, 0, Math.PI * 2); fctx.clip();
+    for (let k = 0; k < 7; k++) {
+      const rr = R * (0.34 + 0.09 * k);
+      const st = ts * (0.7 + 0.18 * k) * (k % 2 ? 1 : -1) + k * 1.0;
+      orbArcSeg(cx, cy, rr, 1.7, st, 1.9 + 0.3 * k, "225,250,255", 0.30);
+    }
+    fctx.restore();
+  }
+  fctx.fillStyle = "rgba(255,255,255,0.28)";
+  fctx.beginPath();
+  fctx.ellipse(cx - R * 0.40, cy - R * 0.48, R * 0.13, R * 0.07, -0.5, 0, Math.PI * 2);
+  fctx.fill();
+  fctx.beginPath(); fctx.arc(cx, cy, R, 0, Math.PI * 2);
+  fctx.lineWidth = 1.5; fctx.strokeStyle = "rgba(" + col[3] + ",0.9)"; fctx.stroke();
+}
+function orbCoreDot(cx, cy, R, col, level, pulse) {
+  const coreR = R * (0.20 + 0.05 * level * pulse);
+  fctx.fillStyle = "#f8feff";
+  fctx.shadowColor = col[1]; fctx.shadowBlur = 13;
+  fctx.beginPath(); fctx.arc(cx, cy, coreR, 0, Math.PI * 2); fctx.fill();
+  fctx.shadowBlur = 0;
+}
+function orbWaveBars(cx, cy, R, col, level, ts) {
+  for (let i = 0; i < 72; i++) {
+    const a = Math.PI * 2 * i / 72;
+    const v = 0.55 * Math.sin(3 * a + ts * 8) + 0.30 * Math.sin(7 * a - ts * 13)
+            + 0.20 * Math.sin(13 * a + ts * 21) + 0.15 * Math.sin(23 * a - ts * 30);
+    const h = 0.12 + level * Math.pow(Math.max(0, 0.5 + 0.5 * v), 1.5);
+    const r1 = R * 1.06, r2 = r1 + h * R * 0.24;
+    fctx.beginPath();
+    fctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    fctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+    fctx.lineWidth = 2.1; fctx.lineCap = "round";
+    fctx.strokeStyle = "rgba(" + col[3] + "," + (0.35 + 0.6 * h) + ")";
+    fctx.stroke();
+  }
+}
+function orbWaveRing(cx, cy, baseR, col, level, ts) {
+  fctx.beginPath();
+  for (let i = 0; i <= 90; i++) {
+    const a = Math.PI * 2 * i / 90;
+    const v = 0.55 * Math.sin(3 * a + ts * 8) + 0.30 * Math.sin(7 * a - ts * 13)
+            + 0.20 * Math.sin(13 * a + ts * 21);
+    const rr = baseR * (1 + 0.13 * level * v);
+    const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+    if (i === 0) fctx.moveTo(px, py); else fctx.lineTo(px, py);
+  }
+  fctx.closePath();
+  fctx.lineWidth = 1.9; fctx.lineCap = "round";
+  fctx.strokeStyle = "rgba(" + col[3] + ",0.9)";
+  fctx.shadowColor = "rgba(" + col[3] + ",0.9)"; fctx.shadowBlur = 6;
+  fctx.stroke(); fctx.shadowBlur = 0;
+}
+function orbParticleHalo(cx, cy, R, col, ts) {
+  for (let p = 0; p < 46; p++) {
+    const pa = ts * (0.5 + (p % 5) * 0.13) * (p % 2 ? 1 : -1) + p * 2.39996;
+    const prad = R * (1.16 + 0.6 * ((p * 37 % 23) / 23));
+    fctx.beginPath();
+    fctx.arc(cx + Math.cos(pa) * prad, cy + Math.sin(pa) * prad, 0.8 + (p % 3) * 0.5, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(" + col[3] + "," + (0.35 + ((p * 29) % 50) / 100) + ")";
+    fctx.fill();
+  }
+}
+function orbReactorBlocks(cx, cy, R, col, ts) {
+  for (let b = 0; b < 24; b++) {
+    orbArcSeg(cx, cy, R * 1.20, R * 0.085, b * Math.PI / 12 + ts * 0.14, 0.166,
+              col[3], b % 2 === 0 ? 0.95 : 0.45);
+  }
+}
+function orbDesignRings(cx, cy, R, col, ts, ringKind) {
+  // The active DESIGN's ring style, as the hologram page draws it.
+  if (ringKind === "single") {
+    orbArcSeg(cx, cy, R * 1.38, 1.9, 0, Math.PI * 2, col[3], 0.9);
+  } else if (ringKind === "double") {
+    orbArcSeg(cx, cy, R * 1.36, 1.5, 0, Math.PI * 2, col[3], 0.9);
+    orbArcSeg(cx, cy, R * 1.58, 1.1, 0, Math.PI * 2, col[3], 0.6);
+  } else if (ringKind === "particles") {
+    orbArcSeg(cx, cy, R * 1.50, 1.1, 0, Math.PI * 2, col[3], 0.55);
+    orbParticleHalo(cx, cy, R, col, ts);
+  } else {
+    orbReactorBlocks(cx, cy, R, col, ts);
+    const rings = [
+      [1.36, 3.6, ts * 0.55, [[0, 1.5], [1.82, 0.9], [3.07, 2.06], [5.52, 0.52]]],
+      [1.50, 2.1, -ts * 0.36, [[0.17, 0.66], [1.15, 1.68], [3.25, 0.77], [4.40, 1.43]]],
+      [1.64, 1.4, ts * 0.20, [[0, 2.62], [3.14, 1.05], [4.57, 1.29]]]
+    ];
+    rings.forEach(function (ring) {
+      ring[3].forEach(function (seg) {
+        orbArcSeg(cx, cy, R * ring[0], ring[1], seg[0] + ring[2], seg[1], col[3], 0.92);
+      });
+    });
+    for (let j = 0; j < 72; j++) {
+      const ta = Math.PI * 2 * j / 72 + ts * 0.09;
+      const longTick = j % 6 === 0;
+      const tr = R * 1.58, tr1 = tr - R * (longTick ? 0.055 : 0.028);
+      fctx.beginPath();
+      fctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
+      fctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
+      fctx.lineWidth = 1.1;
+      fctx.strokeStyle = "rgba(" + col[3] + "," + (longTick ? 0.8 : 0.45) + ")";
+      fctx.stroke();
+    }
+  }
+}
+function orbGyroRings(cx, cy, R, col, ts) {
+  const tilts = [0.30, 0.52, 0.74];
+  for (let k = 0; k < 3; k++) {
+    const rot = ts * (0.45 + 0.21 * k) * (k % 2 ? -1 : 1) + k * 1.05;
+    fctx.beginPath();
+    fctx.ellipse(cx, cy, R * 1.30, R * 1.30 * tilts[k], rot, 0, Math.PI * 2);
+    fctx.lineWidth = 2.2 - k * 0.5;
+    fctx.strokeStyle = "rgba(" + col[3] + "," + (0.85 - 0.18 * k) + ")";
+    fctx.shadowColor = "rgba(" + col[3] + ",0.9)"; fctx.shadowBlur = 5;
+    fctx.stroke(); fctx.shadowBlur = 0;
+  }
+}
+const ORB_GLYPHS = ["◆", "✦", "▲", "●", "■", "✚"];
+function orbGlyphRing(cx, cy, R, col, ts, thinking, t) {
+  const count = 28, rr = R * 1.52;
+  const scramble = Math.floor(t * (thinking ? 9 : 1.5));
+  fctx.font = "9px Consolas, monospace";
+  fctx.textAlign = "center"; fctx.textBaseline = "middle";
+  for (let i = 0; i < count; i++) {
+    const a = ts * 0.25 + i * Math.PI * 2 / count;
+    fctx.fillStyle = "rgba(" + col[3] + "," + (i % 2 ? 0.55 : 0.9) + ")";
+    fctx.fillText(ORB_GLYPHS[(i + scramble) % ORB_GLYPHS.length],
+                  cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+}
+function orbParticleSphere(cx, cy, R, col, level, ts, pulse) {
+  const N = 240, ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const rad = Math.sqrt(Math.max(0, 1 - y * y));
+    const th = ga * i + ts * 0.9;
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+    const ripple = 1 + 0.05 * level * Math.sin(th * 3 + performance.now() / 166);
+    const front = (z + 1) / 2;
+    fctx.beginPath();
+    fctx.arc(cx + x * R * ripple, cy + y * R * ripple, 0.6 + 1.2 * front, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(" + col[3] + "," + (0.16 + 0.64 * front) + ")";
+    fctx.fill();
+  }
+  fctx.fillStyle = "#f8feff";
+  fctx.shadowColor = col[1]; fctx.shadowBlur = 11;
+  fctx.beginPath();
+  fctx.arc(cx, cy, R * 0.07 * (1 + 0.3 * level * pulse), 0, Math.PI * 2);
+  fctx.fill(); fctx.shadowBlur = 0;
+}
+function orbGalaxyCore(cx, cy, R, col, ts) {
+  const disc = fctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R);
+  disc.addColorStop(0, "rgba(" + col[3] + ",0.30)");
+  disc.addColorStop(1, "rgba(" + col[3] + ",0)");
+  fctx.fillStyle = disc;
+  fctx.beginPath(); fctx.arc(cx, cy, R, 0, Math.PI * 2); fctx.fill();
+  for (let arm = 0; arm < 3; arm++) {
+    for (let j = 0; j < 60; j++) {
+      const fr = j / 60;
+      const ang = arm * 2.094 + fr * 4.4 + ts * 0.7 * (1.15 - fr * 0.55);
+      const rad = R * (0.07 + 0.96 * fr);
+      fctx.beginPath();
+      fctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.92,
+               0.5 + 1.1 * (1 - fr), 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(" + col[3] + "," + (0.75 - 0.45 * fr) + ")";
+      fctx.fill();
+    }
+  }
+  fctx.fillStyle = "#f8feff";
+  fctx.shadowColor = col[1]; fctx.shadowBlur = 13;
+  fctx.beginPath(); fctx.arc(cx, cy, R * 0.13, 0, Math.PI * 2); fctx.fill();
+  fctx.shadowBlur = 0;
+}
+function orbFieldDust(cx, cy, R, col, ts) {
+  for (let p = 0; p < 44; p++) {
+    const pa = ts * 0.05 * (p % 2 ? 1 : -1) + p * 2.39996;
+    const prad = R * (1.45 + 0.6 * ((p * 53 % 29) / 29));
+    fctx.beginPath();
+    fctx.arc(cx + Math.cos(pa) * prad, cy + Math.sin(pa) * prad * 0.9, 0.7 + (p % 3) * 0.4, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(" + col[3] + "," + (0.25 + ((p * 31) % 40) / 100) + ")";
+    fctx.fill();
+  }
+}
+function orbGlobe(cx, cy, R, col, ts) {
+  fctx.lineWidth = 1.1;
+  fctx.beginPath(); fctx.arc(cx, cy, R, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + col[3] + ",0.85)"; fctx.stroke();
+  [-60, -30, 0, 30, 60].forEach(function (lat) {
+    const phi = lat * Math.PI / 180;
+    const ry = Math.cos(phi) * R;
+    fctx.beginPath();
+    fctx.ellipse(cx, cy - Math.sin(phi) * R, ry, ry * 0.30, 0, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + col[3] + ",0.5)"; fctx.stroke();
+  });
+  for (let k = 0; k < 6; k++) {
+    const lam = ts * 0.5 + k * Math.PI / 6;
+    const rx = Math.abs(Math.cos(lam)) * R;
+    if (rx < R * 0.04) continue;
+    fctx.beginPath(); fctx.ellipse(cx, cy, rx, R, 0, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + col[3] + "," + (0.22 + 0.5 * Math.abs(Math.cos(lam))) + ")";
+    fctx.stroke();
+  }
+  for (let n = 0; n < 3; n++) {
+    const na = ts * (0.6 + n * 0.17) + n * 2.1;
+    fctx.beginPath();
+    fctx.arc(cx + Math.cos(na) * R * 1.3, cy + Math.sin(na) * R * 1.3, 1.9, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(" + col[3] + ",0.9)"; fctx.fill();
+  }
+}
+function orbSaturnRing(cx, cy, R, col, ts) {
+  fctx.save();
+  fctx.translate(cx, cy); fctx.rotate(-0.42 + Math.sin(ts * 0.3) * 0.03);
+  fctx.beginPath(); fctx.ellipse(0, 0, R * 1.52, R * 1.52 * 0.30, 0, 0, Math.PI * 2);
+  fctx.lineWidth = 4.2; fctx.strokeStyle = "rgba(" + col[3] + ",0.5)"; fctx.stroke();
+  fctx.beginPath(); fctx.ellipse(0, 0, R * 1.66, R * 1.66 * 0.30, 0, 0, Math.PI * 2);
+  fctx.lineWidth = 1.4; fctx.strokeStyle = "rgba(" + col[3] + ",0.85)"; fctx.stroke();
+  for (let i = 0; i < 22; i++) {
+    const a = ts * 0.35 + i * Math.PI * 2 / 22;
+    fctx.beginPath();
+    fctx.arc(Math.cos(a) * R * 1.52, Math.sin(a) * R * 1.52 * 0.30, 1.0, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(" + col[3] + ",0.8)"; fctx.fill();
+  }
+  fctx.restore();
+}
+function orbReactorRings(cx, cy, R, col, ts) {
+  // The reactor dial (the "reactor" ring system, Tony's-Jarvis
+  // version): concentric segmented rings turning at different
+  // speeds around the core, a counter-turning arc ring, a fine
+  // tick dial with readout pips outside them — an original
+  // drawing in the spirit of a reactor instrument; no copied
+  // artwork, no logos.
+  const G = col[3];
+  // Inner segmented dial: 36 blocks, slow forward turn.
+  for (let b = 0; b < 36; b++) {
+    orbArcSeg(cx, cy, R * 1.17, R * 0.06, b * Math.PI / 18 + ts * 0.30, 0.115,
+              G, b % 3 === 0 ? 0.95 : 0.48);
+  }
+  // Middle arcs: longer dial arcs, counter-turning faster.
+  const arcs = [[0, 2.2], [2.6, 0.7], [3.7, 1.4], [5.5, 0.5]];
+  arcs.forEach(function (seg) {
+    orbArcSeg(cx, cy, R * 1.34, 2.4, seg[0] - ts * 0.52, seg[1], G, 0.9);
+  });
+  // One thin bright ring between the arcs and the dial.
+  orbArcSeg(cx, cy, R * 1.45, 1.1, 0, Math.PI * 2, G, 0.5);
+  // Readout pips: a broken ring of small marks, creeping back.
+  for (let d = 0; d < 60; d++) {
+    if (d % 3 === 2) continue;
+    const pa = d * Math.PI / 30 - ts * 0.12;
+    fctx.beginPath();
+    fctx.arc(cx + Math.cos(pa) * R * 1.53, cy + Math.sin(pa) * R * 1.53, 1.1, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(" + G + "," + (d % 5 === 0 ? 0.8 : 0.38) + ")";
+    fctx.fill();
+  }
+  // Outer tick dial: 120 fine ticks, majors every tenth, turning
+  // slowest of all — the instrument's fixed scale, almost still.
+  for (let j = 0; j < 120; j++) {
+    const ta = Math.PI * 2 * j / 120 + ts * 0.07;
+    const major = j % 10 === 0;
+    const tr = R * 1.66, tr1 = tr - R * (major ? 0.105 : 0.045);
+    fctx.beginPath();
+    fctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
+    fctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
+    fctx.lineWidth = major ? 1.6 : 1.0;
+    fctx.strokeStyle = "rgba(" + G + "," + (major ? 0.9 : 0.4) + ")";
+    fctx.stroke();
+  }
+  orbParticleHalo(cx, cy, R, col, ts);
+}
+function orbFaceFeatures(cx, cy, R, col, st, t) {
+  // The hybrid: a simple living face drawn on the glass of the orb —
+  // eyes that blink, and a mouth that opens while Jarvis speaks
+  // (the app's real speaking state drives it, via st.speaking).
+  const G = col[3];
+  const blink = (t % 5.1) > 4.88 ? 0.12 : 1;
+  for (const side of [-1, 1]) {
+    const ex = cx + side * R * 0.34, ey = cy - R * 0.10;
+    fctx.beginPath(); fctx.moveTo(ex - R * 0.13, ey - R * 0.21);
+    fctx.quadraticCurveTo(ex, ey - R * 0.26, ex + R * 0.13, ey - R * 0.21);
+    fctx.strokeStyle = "rgba(" + G + ",.8)"; fctx.lineWidth = 1.5; fctx.stroke();
+    fctx.save(); fctx.translate(ex, ey); fctx.scale(1, blink);
+    fctx.beginPath(); fctx.ellipse(0, 0, R * 0.14, R * 0.09, 0, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(5,10,20,.55)"; fctx.fill();
+    fctx.strokeStyle = "rgba(" + G + ",.9)"; fctx.lineWidth = 1.2; fctx.stroke();
+    fctx.beginPath(); fctx.arc(0, 0, R * 0.048, 0, Math.PI * 2);
+    fctx.fillStyle = "#f4feff"; fctx.shadowColor = "rgba(" + G + ",1)"; fctx.shadowBlur = 7; fctx.fill(); fctx.shadowBlur = 0;
+    fctx.restore();
+  }
+  const open = st.speaking ? (0.10 + 0.15 * st.pulse) : 0.045;
+  fctx.beginPath(); fctx.ellipse(cx, cy + R * 0.34, R * 0.21, R * open, 0, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",.9)"; fctx.lineWidth = 1.5;
+  fctx.shadowColor = "rgba(" + G + ",.8)"; fctx.shadowBlur = st.speaking ? 7 : 3; fctx.stroke(); fctx.shadowBlur = 0;
+}
+function drawOrbFace(t, OC, holo, dsgn, st) {
+  const col = [OC.core, OC.mid, OC.deep, OC.glow];
+  const W = faceCv.width, cx = W / 2;
+  const target = st.speaking ? 1.0 : st.listening ? 0.85 : st.thinking ? 0.6 : 0.3;
+  orbLevel += (target - orbLevel) * 0.06;
+  const ts = t * (holo.spin || 1) * (dsgn.motion_speed || 1);
+  const pulseAmt = (typeof holo.pulse === "number") ? holo.pulse : 0.5;
+  const cy = 128 + Math.sin(t * 1.35) * 1.8;
+  const R = 56 * (1 + (0.005 + 0.05 * pulseAmt) * orbLevel * st.pulse);
+  const glow = fctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.15);
+  glow.addColorStop(0, "rgba(" + col[3] + ",0.42)");
+  glow.addColorStop(0.55, "rgba(" + col[3] + ",0.16)");
+  glow.addColorStop(1, "rgba(" + col[3] + ",0)");
+  fctx.fillStyle = glow;
+  fctx.beginPath(); fctx.arc(cx, cy, R * 2.15, 0, Math.PI * 2); fctx.fill();
+  const core = holo.core || "solid";
+  if (core === "particles") {
+    orbParticleSphere(cx, cy, R, col, orbLevel, ts, st.pulse);
+  } else if (core === "galaxy") {
+    orbGalaxyCore(cx, cy, R, col, ts);
+    orbFieldDust(cx, cy, R, col, ts);
+  } else if (core === "wireframe") {
+    orbGlobe(cx, cy, R, col, ts);
+  } else if (core === "nucleus") {
+    orbBody(cx, cy, R * 0.45, col, false, ts);
+    orbCoreDot(cx, cy, R * 0.45, col, orbLevel, st.pulse);
+  } else if (holo.face === "hybrid") {
+    // The hybrid's face lives where the core dot would be — the
+    // face replaces the dot, so the features stay readable.
+    orbBody(cx, cy, R, col, true, ts);
+  } else {
+    orbBody(cx, cy, R, col, true, ts);
+    orbCoreDot(cx, cy, R, col, orbLevel, st.pulse);
+  }
+  if (holo.face === "hybrid") orbFaceFeatures(cx, cy, R, col, st, t);
+  const wave = holo.waveform || "bars";
+  if (wave === "bars") orbWaveBars(cx, cy, R, col, orbLevel, ts);
+  else if (wave === "ring") orbWaveRing(cx, cy, R * (core === "nucleus" ? 0.80 : 1.16), col, orbLevel, ts);
+  const rings = holo.rings || "design";
+  if (rings === "design") orbDesignRings(cx, cy, R, col, ts, dsgn.ring || "segmented");
+  else if (rings === "gyroscope") orbGyroRings(cx, cy, R, col, ts);
+  else if (rings === "glyph") {
+    orbReactorBlocks(cx, cy, R, col, ts);
+    orbGlyphRing(cx, cy, R, col, ts, st.thinking, t);
+    orbParticleHalo(cx, cy, R, col, ts);
+  }
+  else if (rings === "single") orbArcSeg(cx, cy, R * 1.42, 1.1, 0, Math.PI * 2, col[3], 0.55);
+  else if (rings === "saturn") orbSaturnRing(cx, cy, R, col, ts);
+  else if (rings === "reactor") orbReactorRings(cx, cy, R, col, ts);
+}
+// ---------------------------------------------------------------- the Orb Head
+// The "orbhead" face is the 3D-model head — the wireframe holographic
+// head faceLoop has always drawn for the head faces (the elongated
+// silhouette, the latitude/longitude contours, the scanline sweep),
+// offered as a face you switch into. Solo's verdict 2027-01-01: the
+// first Orb Head drawing — a face inside the glass orb — did not
+// look right; the head she wants is that model head, just like it
+// already was. So faceLoop routes "orbhead" through the model head
+// path itself (its parameters are the Classic Orb's own: solid core,
+// design rings, no particles, voice bars), and this section supplies
+// the rig the model head does not natively have:
+//   * gaze — the head turns and the eyes look toward the pointer,
+//     the gaze source that is always available, no camera needed.
+//     (The page has no camera gaze path; if one is ever added it
+//     only has to move the same gaze targets.)
+//   * gender — the head is a woman's or a man's, following the
+//     voice: the app's own picked voice style first (its
+//     preferred-voice words say "female"/"male", the same words
+//     speak() matches system voices with), then the active
+//     persona's voice gender from the registry (ui_styles'
+//     PERSONA_VOICE_GENDERS, exported in the payload). Drawn by
+//     drawModelHeadGender() in the model head's own wireframe
+//     language: a ponytail for a woman (hair swept back to a
+//     gathered band, the tail falling beside the neck), a short
+//     shaped style and a firmer jaw for a man.
+// The head itself was refined to human proportions at Solo's
+// word (2027-01-01): wider skull, jaw angles, flatter chin,
+// nostril hint, neck and shoulder line. The two rigged heads
+// also carry the lilbear-reference treatment (HEAD_TREATMENT):
+// volumetric inner glow, fine scan lines across the form, cool
+// rim and under-light, expressive eyes (iris ring + catchlight),
+// light beams and a glowing projector base the bust floats over.
+// The mouth needs no rig of its own here: the model head's mouth is
+// already driven by the app's real speaking state (faceSpeaking),
+// opening while Jarvis talks and resting when he is not.
+// The Hololucent Head ("holohead") is the same model head in a
+// translucent treatment — denser wireframe mesh, a glassier fill, a
+// light echo around the outline — and wears this same rig (gaze +
+// gender) on the same path.
+let gazeTX = 0, gazeTY = 0, rigX = 0, rigY = 0;
+let headHairPath = null;   // the ponytail's outline, set by the gender drawing for the treatment's scan-line clip
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("pointermove", function (e) {
+    const r = faceCv.getBoundingClientRect();
+    if (!r.width) return;
+    gazeTX = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / ((window.innerWidth || 2) / 2)));
+    gazeTY = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / ((window.innerHeight || 2) / 2)));
+  }, { passive: true });
+}
+function orbHeadGender() {
+  try {
+    const v = ((voiceStyle() || {}).voice || "").toLowerCase();
+    if (v.indexOf("female") >= 0) return "woman";
+    if (v.indexOf("male") >= 0) return "man";
+  } catch (e) {}
+  const reg = uiRegistry();
+  const pid = (reg && reg.state && reg.state.persona) || "";
+  const g = (reg && reg.personaVoiceGenders) || {};
+  return g[pid] || "man";
+}
+function drawModelHeadGender(woman, cx, G, grad) {
+  // The rigged heads' woman/man variants, drawn on the model head
+  // in its own wireframe language — contour strokes in the same
+  // glow, nothing filled, nothing cartooned. Solo's word
+  // (2027-01-01): hair that reads as real hair styles. A woman
+  // wears a PONYTAIL: hair swept back over the crown to a gathered
+  // band behind the right temple, the tail falling beside the
+  // neck with its own strand lines. A man wears a SHORT style:
+  // a close cap following the skull, a clean hairline with a
+  // slight temple recession, cropped strand grain, sideburns —
+  // and the firmer jaw.
+  if (woman) {
+    const gx = cx + 49, gy = 52;   // the gather point, back-right of the crown
+    // The front hairline, and strands sweeping back over the
+    // crown toward the gather point.
+    fctx.beginPath(); fctx.moveTo(cx - 44, 58);
+    fctx.quadraticCurveTo(cx, 28, cx + 44, 58);
+    fctx.strokeStyle = "rgba(" + G + ",.85)"; fctx.lineWidth = 2; fctx.stroke();
+    for (let k = 0; k < 4; k++) {
+      fctx.beginPath();
+      fctx.moveTo(cx - 38 + k * 19, 55 - k * 2);
+      fctx.quadraticCurveTo(cx - 14 + k * 15, 16 + k * 4, gx - 5 + k * 2, gy - 7 + k * 4);
+      fctx.strokeStyle = "rgba(" + G + "," + (0.62 - k * 0.08) + ")";
+      fctx.lineWidth = 1.5; fctx.stroke();
+    }
+    // Hair hugging the skull at the sides, down toward the ears.
+    for (const side of [-1, 1]) {
+      fctx.beginPath();
+      fctx.moveTo(cx + side * 46, 42);
+      fctx.quadraticCurveTo(cx + side * 60, 82, cx + side * 54, 120);
+      fctx.strokeStyle = "rgba(" + G + ",.55)"; fctx.lineWidth = 1.7; fctx.stroke();
+      fctx.beginPath();
+      fctx.moveTo(cx + side * 42, 46);
+      fctx.quadraticCurveTo(cx + side * 54, 82, cx + side * 49, 112);
+      fctx.strokeStyle = "rgba(" + G + ",.38)"; fctx.lineWidth = 1.2; fctx.stroke();
+    }
+    // Two loose strands framing the face.
+    fctx.beginPath(); fctx.moveTo(cx - 45, 54);
+    fctx.quadraticCurveTo(cx - 57, 88, cx - 51, 124);
+    fctx.strokeStyle = "rgba(" + G + ",.45)"; fctx.lineWidth = 1.3; fctx.stroke();
+    fctx.beginPath(); fctx.moveTo(cx + 45, 54);
+    fctx.quadraticCurveTo(cx + 53, 84, cx + 48, 112);
+    fctx.strokeStyle = "rgba(" + G + ",.45)"; fctx.lineWidth = 1.3; fctx.stroke();
+    // The ponytail itself: an outline (kept as a Path2D so the
+    // treatment's scan lines can cross it), strand lines inside
+    // it so it reads as hair with volume, and the bright band
+    // that gathers it at the tie.
+    const tail = new Path2D();
+    tail.moveTo(gx - 7, gy + 2);
+    tail.bezierCurveTo(gx + 4, gy + 30, gx + 3, gy + 84, gx - 4, gy + 138);
+    tail.quadraticCurveTo(gx - 1, gy + 148, gx + 6, gy + 146);
+    tail.bezierCurveTo(gx + 14, gy + 88, gx + 17, gy + 34, gx + 5, gy);
+    tail.closePath();
+    headHairPath = tail;
+    fctx.beginPath();
+    fctx.moveTo(gx - 6, gy + 5);
+    fctx.bezierCurveTo(gx + 3, gy + 34, gx + 2, gy + 88, gx - 4, gy + 137);
+    fctx.moveTo(gx + 5, gy + 2);
+    fctx.bezierCurveTo(gx + 16, gy + 36, gx + 14, gy + 90, gx + 5, gy + 144);
+    fctx.strokeStyle = "rgba(" + G + ",.8)"; fctx.lineWidth = 1.8; fctx.stroke();
+    for (let s = 0; s < 3; s++) {
+      const off = -2 + s * 4;
+      fctx.beginPath();
+      fctx.moveTo(gx + off, gy + 6);
+      fctx.bezierCurveTo(gx + off + 8, gy + 36, gx + off + 6, gy + 88, gx + off + 1, gy + 132 - s * 4);
+      fctx.strokeStyle = "rgba(" + G + "," + (0.55 - s * 0.09) + ")";
+      fctx.lineWidth = 1.3; fctx.stroke();
+    }
+    fctx.beginPath(); fctx.ellipse(gx, gy, 7.5, 4.6, 0.5, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",.95)"; fctx.lineWidth = 2.4;
+    fctx.shadowColor = "rgba(" + G + ",.8)"; fctx.shadowBlur = 6; fctx.stroke(); fctx.shadowBlur = 0;
+  } else {
+    // The hairline: across the forehead, rising at the temples —
+    // the slight recession of a real short cut.
+    fctx.beginPath(); fctx.moveTo(cx - 48, 66);
+    fctx.quadraticCurveTo(cx - 50, 40, cx - 34, 33);
+    fctx.quadraticCurveTo(cx - 14, 43, cx, 44);
+    fctx.quadraticCurveTo(cx + 14, 43, cx + 34, 33);
+    fctx.quadraticCurveTo(cx + 50, 40, cx + 48, 66);
+    fctx.strokeStyle = grad; fctx.lineWidth = 2.3; fctx.stroke();
+    // Cap arcs following the skull — the cropped mass of the hair.
+    for (let k = 0; k < 3; k++) {
+      fctx.beginPath(); fctx.moveTo(cx - (50 - k * 6), 64 - k * 8);
+      fctx.quadraticCurveTo(cx, 0 + k * 14, cx + (50 - k * 6), 64 - k * 8);
+      fctx.strokeStyle = "rgba(" + G + "," + (0.5 - k * 0.12) + ")";
+      fctx.lineWidth = 1.4; fctx.stroke();
+    }
+    // Cropped strand grain just inside the hairline.
+    for (let s = 0; s < 5; s++) {
+      const sx = cx - 30 + s * 15;
+      fctx.beginPath(); fctx.moveTo(sx, 51);
+      fctx.quadraticCurveTo(sx + 7, 45, sx + 13, 51);
+      fctx.strokeStyle = "rgba(" + G + ",.32)"; fctx.lineWidth = 1.1; fctx.stroke();
+    }
+    for (const side of [-1, 1]) {
+      // Sideburns: two short strokes in front of the ears.
+      fctx.beginPath();
+      fctx.moveTo(cx + side * 52, 94); fctx.lineTo(cx + side * 53, 110);
+      fctx.strokeStyle = "rgba(" + G + ",.6)"; fctx.lineWidth = 2; fctx.stroke();
+      // The firmer jaw, on the refined outline.
+      fctx.beginPath();
+      fctx.moveTo(cx + side * 44, 138);
+      fctx.lineTo(cx + side * 19, 174);
+      fctx.strokeStyle = "rgba(" + G + ",.62)"; fctx.lineWidth = 1.8; fctx.stroke();
+    }
+  }
+}
+// ---------------------------------------------------------------- hololucent forms
+// The hololucent family (ui_styles faces "holoform" and "voice"):
+// holographic AND translucent — forms made of light and glass, with
+// no solid body. drawHoloForm draws the abstract designs: tilted
+// translucent rings turning on different axes, or concentric voice
+// waves rippling like sound through glass. drawHollowVoice draws
+// the Hollow Voice: no orb, no head — the speaking voice itself as
+// a band of light. Both breathe with the same eased voice energy
+// (orbLevel) the orb faces use, driven by the app's real speaking /
+// listening / thinking state — never a free-running loop.
+function drawHoloForm(t, OC, holo, dsgn, st) {
+  const col = [OC.core, OC.mid, OC.deep, OC.glow];
+  const G = col[3];
+  const W = faceCv.width, cx = W / 2;
+  const target = st.speaking ? 1.0 : st.listening ? 0.85 : st.thinking ? 0.6 : 0.3;
+  orbLevel += (target - orbLevel) * 0.06;
+  const ts = t * (holo.spin || 1) * (dsgn.motion_speed || 1);
+  const cy = 128 + Math.sin(t * 1.35) * 1.8;
+  const R = 62 * (1 + 0.03 * orbLevel * st.pulse);
+  // The translucent field: a soft pool of light the form floats in.
+  const glow = fctx.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 2.2);
+  glow.addColorStop(0, "rgba(" + G + ",0.34)");
+  glow.addColorStop(0.55, "rgba(" + G + ",0.12)");
+  glow.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = glow;
+  fctx.beginPath(); fctx.arc(cx, cy, R * 2.2, 0, Math.PI * 2); fctx.fill();
+  if ((holo.core || "rings") === "waves") {
+    // Concentric voice waves: translucent rings whose radii ripple
+    // with the voice energy.
+    for (let k = 0; k < 5; k++) {
+      const rr = R * (0.36 + k * 0.30) + Math.sin(ts * 2.2 - k * 1.1) * (2 + 5 * orbLevel);
+      fctx.beginPath(); fctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (0.55 - k * 0.09) + ")";
+      fctx.lineWidth = k === 0 ? 2.6 : 1.5;
+      fctx.shadowColor = "rgba(" + G + ",.8)"; fctx.shadowBlur = k === 0 ? 10 : 4;
+      fctx.stroke(); fctx.shadowBlur = 0;
+    }
+    // A bright heart where the voice gathers.
+    fctx.beginPath(); fctx.arc(cx, cy, 4 + 3 * orbLevel * st.pulse, 0, Math.PI * 2);
+    fctx.fillStyle = col[0]; fctx.shadowColor = col[1]; fctx.shadowBlur = 16; fctx.fill(); fctx.shadowBlur = 0;
+  } else {
+    // Tilted translucent rings: glass bands turning on different
+    // axes, see-through where they cross.
+    for (let k = 0; k < 3; k++) {
+      fctx.save(); fctx.translate(cx, cy); fctx.rotate(ts * (0.25 + k * 0.13) * (k % 2 ? -1 : 1));
+      fctx.beginPath(); fctx.ellipse(0, 0, R * (1.02 + k * 0.16), R * (0.36 + k * 0.10), k * 0.7, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (0.62 - k * 0.13) + ")";
+      fctx.lineWidth = 5 - k * 1.2;
+      fctx.shadowColor = "rgba(" + G + ",.75)"; fctx.shadowBlur = 8;
+      fctx.stroke(); fctx.restore();
+    }
+    fctx.save(); fctx.translate(cx, cy);
+    fctx.beginPath(); fctx.arc(0, 0, R * 0.30 * (1 + 0.10 * orbLevel * st.pulse), 0, Math.PI * 2);
+    const coreG = fctx.createRadialGradient(0, 0, 1, 0, 0, R * 0.32);
+    coreG.addColorStop(0, "rgba(" + G + ",.85)"); coreG.addColorStop(1, "rgba(" + G + ",.05)");
+    fctx.fillStyle = coreG; fctx.fill(); fctx.restore();
+  }
+  // Drifting dust, the halo treatment.
+  if (holo.particles === "halo") {
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.39996 + ts * 0.07, r = R * 1.55 + Math.sin(i * 12.9898) * 9;
+      fctx.beginPath(); fctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8, 1.1, 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(" + G + "," + (0.20 + 0.22 * st.pulse) + ")"; fctx.fill();
+    }
+  }
+  if ((holo.waveform || "bars") === "bars") orbWaveBars(cx, cy, R, col, orbLevel, ts);
+}
+function drawHollowVoice(t, OC, holo, dsgn, st) {
+  const col = [OC.core, OC.mid, OC.deep, OC.glow];
+  const G = col[3];
+  const W = faceCv.width, cx = W / 2;
+  const target = st.speaking ? 1.0 : st.listening ? 0.85 : st.thinking ? 0.6 : 0.3;
+  orbLevel += (target - orbLevel) * 0.06;
+  const ts = t * (holo.spin || 1) * (dsgn.motion_speed || 1);
+  const cy = 128 + Math.sin(t * 1.35) * 1.2;
+  const amp = (st.speaking ? 15 : st.listening ? 9 : st.thinking ? 6 : 3.5) * (0.35 + 0.65 * orbLevel);
+  // The pool of light the voice floats in.
+  const glow = fctx.createRadialGradient(cx, cy, 8, cx, cy, 130);
+  glow.addColorStop(0, "rgba(" + G + "," + (0.16 + 0.20 * orbLevel) + ")");
+  glow.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = glow; fctx.fillRect(0, 0, W, W);
+  // The voice's own EQ ring, large and faint behind the band.
+  orbWaveBars(cx, cy, 84, col, orbLevel * 0.7, ts);
+  // Three translucent ribbons — the voice wave, layered like glass.
+  for (let layer = 0; layer < 3; layer++) {
+    fctx.beginPath();
+    for (let x = 22; x <= W - 22; x += 4) {
+      const u = (x - 22) / (W - 44);
+      const env = Math.sin(u * Math.PI);   // the band fades at its ends
+      const y = cy + Math.sin(u * 9.2 - ts * (2.4 + layer * 0.7) + layer * 1.9) * amp * env
+                   + Math.sin(u * 23 - ts * 4.1 + layer) * amp * 0.30 * env;
+      if (x === 22) fctx.moveTo(x, y); else fctx.lineTo(x, y);
+    }
+    fctx.strokeStyle = "rgba(" + G + "," + (0.85 - layer * 0.24) + ")";
+    fctx.lineWidth = 3.2 - layer * 0.9;
+    fctx.shadowColor = "rgba(" + G + ",.85)"; fctx.shadowBlur = layer === 0 ? 12 : 5;
+    fctx.stroke(); fctx.shadowBlur = 0;
+  }
+  // The bright centre the voice gathers around.
+  fctx.beginPath(); fctx.arc(cx, cy, 3.4 + 2.6 * orbLevel * st.pulse, 0, Math.PI * 2);
+  fctx.fillStyle = col[0]; fctx.shadowColor = col[1]; fctx.shadowBlur = 18; fctx.fill(); fctx.shadowBlur = 0;
+}
+const GLYPH_CHARS = "01<>+*=·✦";
 function faceLoop(ts) {
   const t = ts / 1000, W = faceCv.width, cx = W / 2, cy = W / 2;
   const micEl = $("mic");
@@ -587,92 +1451,389 @@ function faceLoop(ts) {
   const bob = Math.sin(t * 1.35) * 1.8;
   const yaw = Math.sin(t * 0.7) * (thinking ? 4.5 : 2.2);
   const glow = speaking ? 0.95 : listening ? 0.8 : thinking ? 0.72 : 0.55;
-  const cyan = "#68e8ff", blue = "#4b8dff", violet = "#b58cff";
+  // The look, resolved fresh each frame.
+  const orbState = speaking ? "speaking" : listening ? "listening" : thinking ? "thinking" : "ready";
+  const OC = lookOrb(orbState), G = OC.glow;
+  const holo = lookHolo(), dsgn = lookDesign();
+  const NEO = uiLook.design === "neohead";
+  const spinT = t * (holo.spin || 1) * (dsgn.motion_speed || 1);
+  const cyan = OC.mid, blue = OC.deep, violet = OC.mid;
   const grad = fctx.createLinearGradient(62, 35, 204, 230);
-  grad.addColorStop(0, "#e5fbff"); grad.addColorStop(.32, cyan); grad.addColorStop(.68, violet); grad.addColorStop(1, blue);
+  grad.addColorStop(0, OC.core); grad.addColorStop(.45, OC.mid); grad.addColorStop(1, OC.deep);
   fctx.clearRect(0, 0, W, W);
-  // Atmospheric projection field and rotating hologram rings.
+  // Atmospheric projection field.
   const halo = fctx.createRadialGradient(cx, 126, 12, cx, 126, 126);
-  halo.addColorStop(0, "rgba(67,210,255,.22)"); halo.addColorStop(.62, "rgba(91,93,255,.10)"); halo.addColorStop(1, "rgba(20,30,80,0)");
+  halo.addColorStop(0, "rgba(" + G + ",.22)"); halo.addColorStop(.62, "rgba(" + G + ",.10)"); halo.addColorStop(1, "rgba(" + G + ",0)");
   fctx.fillStyle = halo; fctx.fillRect(0, 0, W, W);
-  fctx.save(); fctx.translate(cx, 130 + bob);
-  for (let r = 0; r < 3; r++) {
-    fctx.beginPath(); fctx.ellipse(0, 78 + r * 5, 66 + r * 5, 8 + r * 2, 0, 0, Math.PI * 2);
-    fctx.strokeStyle = "rgba(90,220,255," + (.30 - r * .07) + ")"; fctx.lineWidth = 1.2; fctx.stroke();
+  // Orb faces are drawn by the orb kit. The Orb Head is NOT one of
+  // them: it takes the model head path below, wearing the rig.
+  const ORBHEAD = holo.face === "orbhead";
+  const HOLOHEAD = holo.face === "holohead";
+  const RIGGED = ORBHEAD || HOLOHEAD;
+  // The lilbear-reference treatment (Solo's holographic bust
+  // portrait, her chosen reference for the head work): volumetric
+  // inner glow, fine scan lines, rim and under-light, expressive
+  // eyes, and a projector base with light beams — carried by the
+  // two rigged heads. (The preview harness flips this one flag to
+  // render the plain, untreated head for comparison shots.)
+  const HEAD_TREATMENT = RIGGED;
+  if (RIGGED) {
+    rigX += (gazeTX - rigX) * 0.06;
+    rigY += (gazeTY - rigY) * 0.06;
   }
-  fctx.rotate(t * .12);
-  for (let i = 0; i < 36; i++) {
-    const ang = i * Math.PI * 2 / 36;
-    fctx.beginPath(); fctx.moveTo(Math.cos(ang) * 79, Math.sin(ang) * 79);
-    fctx.lineTo(Math.cos(ang) * (83 + pulse * 5), Math.sin(ang) * (83 + pulse * 5));
-    fctx.strokeStyle = i % 3 ? "rgba(100,210,255,.34)" : "rgba(190,140,255,.8)";
-    fctx.lineWidth = i % 3 ? 1 : 2; fctx.stroke();
+  if (holo.face === "orb" || holo.face === "hybrid" ||
+      holo.face === "holoform" || holo.face === "voice") {
+    const st = { speaking: speaking, listening: listening, thinking: thinking, pulse: pulse };
+    if (holo.face === "holoform") drawHoloForm(t, OC, holo, dsgn, st);
+    else if (holo.face === "voice") drawHollowVoice(t, OC, holo, dsgn, st);
+    else drawOrbFace(t, OC, holo, dsgn, st);
+    const line = (core.profile.jarvisName || "Jarvis") + (speaking ? " is talking..." : listening ? " is listening..." : thinking ? " is thinking..." : " holographic projection online.");
+    if (line !== faceLineText) { faceLineText = line; const el = $("faceLine"); if (el) el.textContent = line; }
+    requestAnimationFrame(faceLoop);
+    return;
+  }
+  // Galaxy core: spiral star arms turning behind the head.
+  if (holo.core === "galaxy") {
+    fctx.save(); fctx.translate(cx, 126 + bob); fctx.rotate(spinT * .25);
+    for (let arm = 0; arm < 3; arm++) {
+      for (let i = 0; i < 26; i++) {
+        const r = 12 + i * 3.6, a = arm * 2.094 + i * .16;
+        fctx.beginPath(); fctx.arc(Math.cos(a) * r, Math.sin(a) * r * .92, i % 5 ? .8 : 1.5, 0, Math.PI * 2);
+        fctx.fillStyle = "rgba(" + G + "," + (.5 - i * .014) + ")"; fctx.fill();
+      }
+    }
+    fctx.restore();
+  }
+  // Drifting star field (the particle-field treatment).
+  if (holo.particles === "field") {
+    for (let i = 0; i < 42; i++) {
+      const px = ((i * 67.3 + t * (4 + (i % 5))) % (W + 8)) - 4;
+      const py = (i * 41.7) % W;
+      fctx.fillStyle = "rgba(" + G + "," + (.12 + (i % 4) * .06) + ")";
+      fctx.fillRect(px, py, 1.6, 1.6);
+    }
+  }
+  // Nucleus core: a bright heart of light behind the head.
+  if (holo.core === "nucleus") {
+    const ng = fctx.createRadialGradient(cx, 126 + bob, 2, cx, 126 + bob, 60);
+    ng.addColorStop(0, "rgba(" + G + ",.5)"); ng.addColorStop(1, "rgba(" + G + ",0)");
+    fctx.fillStyle = ng; fctx.fillRect(cx - 60, 66 + bob, 120, 120);
+  }
+  // ---- the ring system around the head ----
+  fctx.save(); fctx.translate(cx, 130 + bob);
+  if (NEO) {
+    // Neo Holo Head: two counter-turning dashed rings, orbiting nodes
+    // and a particle halo — the refreshed ring system. The classic
+    // rings below stay exactly as they were for every other design.
+    fctx.save(); fctx.rotate(spinT * .3);
+    fctx.setLineDash([26, 14]); fctx.beginPath(); fctx.arc(0, 0, 97, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",.75)"; fctx.lineWidth = 2.6; fctx.shadowColor = "rgba(" + G + ",.9)"; fctx.shadowBlur = 10; fctx.stroke();
+    fctx.restore();
+    fctx.save(); fctx.rotate(-spinT * .2);
+    fctx.setLineDash([8, 18]); fctx.beginPath(); fctx.arc(0, 0, 109, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",.5)"; fctx.lineWidth = 1.6; fctx.shadowBlur = 0; fctx.stroke();
+    fctx.restore(); fctx.setLineDash([]);
+    for (let i = 0; i < 5; i++) {
+      const a = spinT * .3 + i * 1.2566;
+      fctx.beginPath(); fctx.arc(Math.cos(a) * 97, Math.sin(a) * 97, 2.6, 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(" + G + ",.95)"; fctx.fill();
+    }
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.39996 + spinT * .05, r = 112 + Math.sin(i * 12.9898) * 7;
+      fctx.beginPath(); fctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.1, 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(" + G + "," + (.25 + .3 * pulse) + ")"; fctx.fill();
+    }
+    for (let r = 0; r < 3; r++) {
+      fctx.beginPath(); fctx.ellipse(0, 78 + r * 5, 66 + r * 5, 8 + r * 2, 0, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (.30 - r * .07) + ")"; fctx.lineWidth = 1.2; fctx.stroke();
+    }
+  } else if (holo.rings === "gyroscope") {
+    for (let r = 0; r < 3; r++) {
+      fctx.save(); fctx.rotate(spinT * (.14 + r * .07) * (r % 2 ? -1 : 1));
+      fctx.beginPath(); fctx.ellipse(0, 0, 92 - r * 7, 30 + r * 15, r * .7, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (.5 - r * .1) + ")"; fctx.lineWidth = 1.3; fctx.stroke(); fctx.restore();
+    }
+    for (let r = 0; r < 3; r++) {
+      fctx.beginPath(); fctx.ellipse(0, 78 + r * 5, 66 + r * 5, 8 + r * 2, 0, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (.26 - r * .06) + ")"; fctx.lineWidth = 1.1; fctx.stroke();
+    }
+  } else if (holo.rings === "glyph") {
+    fctx.save(); fctx.rotate(spinT * .1);
+    fctx.font = "10px monospace"; fctx.textAlign = "center"; fctx.textBaseline = "middle";
+    const scramble = thinking ? Math.floor(t * 9) : Math.floor(t * 1.5);
+    for (let i = 0; i < 28; i++) {
+      const a = i * Math.PI * 2 / 28;
+      const ch = GLYPH_CHARS[(i * 7 + scramble) % GLYPH_CHARS.length];
+      fctx.fillStyle = "rgba(" + G + "," + (i % 4 ? .45 : .85) + ")";
+      fctx.fillText(ch, Math.cos(a) * 96, Math.sin(a) * 96);
+    }
+    fctx.restore();
+    for (let r = 0; r < 3; r++) {
+      fctx.beginPath(); fctx.ellipse(0, 78 + r * 5, 66 + r * 5, 8 + r * 2, 0, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (.26 - r * .06) + ")"; fctx.lineWidth = 1.1; fctx.stroke();
+    }
+  } else if (holo.rings === "single") {
+    fctx.save(); fctx.rotate(spinT * .12);
+    fctx.beginPath(); fctx.arc(0, 0, 92, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",.55)"; fctx.lineWidth = 1.6; fctx.stroke(); fctx.restore();
+    for (let r = 0; r < 3; r++) {
+      fctx.beginPath(); fctx.ellipse(0, 78 + r * 5, 66 + r * 5, 8 + r * 2, 0, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (.26 - r * .06) + ")"; fctx.lineWidth = 1.1; fctx.stroke();
+    }
+  } else if (holo.rings === "none") {
+    // No ring system for this face — the head floats bare.
+  } else {
+    // The design's own rings (the classic path): base ellipses plus a
+    // ring shaped by the design's ring style — segmented ticks for the
+    // Classic Hologram design, as it has always been drawn.
+    for (let r = 0; r < 3; r++) {
+      fctx.beginPath(); fctx.ellipse(0, 78 + r * 5, 66 + r * 5, 8 + r * 2, 0, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + "," + (.30 - r * .07) + ")"; fctx.lineWidth = 1.2; fctx.stroke();
+    }
+    const ringKind = dsgn.ring || "segmented";
+    if (ringKind === "single") {
+      fctx.beginPath(); fctx.arc(0, 0, 84, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(" + G + ",.5)"; fctx.lineWidth = 1.4; fctx.stroke();
+    } else if (ringKind === "double") {
+      for (const rr of [80, 90]) {
+        fctx.beginPath(); fctx.arc(0, 0, rr, 0, Math.PI * 2);
+        fctx.strokeStyle = "rgba(" + G + ",.45)"; fctx.lineWidth = 1.3; fctx.stroke();
+      }
+    } else if (ringKind === "particles") {
+      for (let i = 0; i < 60; i++) {
+        const a = i * Math.PI * 2 / 60 + spinT * .1;
+        fctx.beginPath(); fctx.arc(Math.cos(a) * 85, Math.sin(a) * 85, 1.4, 0, Math.PI * 2);
+        fctx.fillStyle = "rgba(" + G + ",.55)"; fctx.fill();
+      }
+    } else {
+      fctx.save(); fctx.rotate(spinT * .12);
+      for (let i = 0; i < 36; i++) {
+        const ang = i * Math.PI * 2 / 36;
+        fctx.beginPath(); fctx.moveTo(Math.cos(ang) * 79, Math.sin(ang) * 79);
+        fctx.lineTo(Math.cos(ang) * (83 + pulse * 5), Math.sin(ang) * (83 + pulse * 5));
+        fctx.strokeStyle = i % 3 ? "rgba(" + G + ",.34)" : "rgba(" + G + ",.8)";
+        fctx.lineWidth = i % 3 ? 1 : 2; fctx.stroke();
+      }
+      fctx.restore();
+    }
+  }
+  // Particle treatments: a Fibonacci sphere turning around the head,
+  // or a loose orbiting halo.
+  if (holo.particles === "sphere") {
+    const NP = 130, goldenA = 2.39996;
+    for (let i = 0; i < NP; i++) {
+      const yy = 1 - (i / (NP - 1)) * 2, rad = Math.sqrt(Math.max(0, 1 - yy * yy));
+      const th = goldenA * i + spinT * .5, px = Math.cos(th) * rad, pz = Math.sin(th) * rad;
+      fctx.beginPath(); fctx.arc(px * 88, yy * 88 - 16, (pz + 1.6) * .8, 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(" + G + "," + (.18 + (pz + 1) * .22) + ")"; fctx.fill();
+    }
+  } else if (holo.particles === "halo") {
+    for (let i = 0; i < 34; i++) {
+      const a = i * 2.39996 + spinT * .07, r = 104 + Math.sin(i * 12.9898) * 9;
+      fctx.beginPath(); fctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.2, 0, Math.PI * 2);
+      fctx.fillStyle = "rgba(" + G + "," + (.22 + .25 * pulse) + ")"; fctx.fill();
+    }
   }
   fctx.restore();
-  fctx.save(); fctx.translate(yaw, bob);
-  // Soft translucent face silhouette.
+  // The Orb Head's rig: the whole head group turns toward the
+  // pointer (the rings stay centred — the head turns inside its
+  // projection). Every other head face keeps the plain sway.
+  fctx.save(); fctx.translate(yaw + (RIGGED ? rigX * 8 : 0), bob + (RIGGED ? rigY * 4 : 0));
+  // TREATMENT: the projector beams rise behind the bust, from the
+  // base below toward the chin — the light the head floats in.
+  if (HEAD_TREATMENT) {
+    const beam = fctx.createLinearGradient(0, 192, 0, 244);
+    beam.addColorStop(0, "rgba(" + G + ",0)");
+    beam.addColorStop(1, "rgba(" + G + ",.20)");
+    fctx.fillStyle = beam;
+    fctx.beginPath();
+    fctx.moveTo(cx - 36, 192); fctx.lineTo(cx + 36, 192);
+    fctx.lineTo(cx + 62, 244); fctx.lineTo(cx - 62, 244);
+    fctx.closePath(); fctx.fill();
+    fctx.fillStyle = "rgba(170,230,255,.10)";
+    fctx.beginPath();
+    fctx.moveTo(cx - 12, 194); fctx.lineTo(cx + 2, 194);
+    fctx.lineTo(cx + 20, 244); fctx.lineTo(cx - 26, 244);
+    fctx.closePath(); fctx.fill();
+  }
+  // Soft translucent face silhouette — human proportions (refined
+  // 2027-01-01 at Solo's word, "more like a human head"): a wider
+  // skull, a brow line, defined jaw angles and a flatter chin,
+  // where the old outline was a long narrow oval. Kept as a
+  // Path2D so the treatment can clip its scan lines to the form.
   fctx.shadowColor = cyan; fctx.shadowBlur = speaking ? 24 : 16;
-  fctx.beginPath();
-  fctx.moveTo(cx - 54, 68); fctx.quadraticCurveTo(cx - 62, 42, cx - 38, 29);
-  fctx.quadraticCurveTo(cx, 9, cx + 38, 29); fctx.quadraticCurveTo(cx + 62, 42, cx + 54, 68);
-  fctx.lineTo(cx + 46, 147); fctx.quadraticCurveTo(cx + 36, 179, cx, 190);
-  fctx.quadraticCurveTo(cx - 36, 179, cx - 46, 147); fctx.closePath();
+  const headPath = new Path2D();
+  headPath.moveTo(cx - 56, 70); headPath.quadraticCurveTo(cx - 61, 44, cx - 40, 31);
+  headPath.quadraticCurveTo(cx, 12, cx + 40, 31); headPath.quadraticCurveTo(cx + 61, 44, cx + 56, 70);
+  headPath.lineTo(cx + 52, 126); headPath.quadraticCurveTo(cx + 49, 150, cx + 35, 167);
+  headPath.quadraticCurveTo(cx + 17, 183, cx, 185);
+  headPath.quadraticCurveTo(cx - 17, 183, cx - 35, 167);
+  headPath.quadraticCurveTo(cx - 49, 150, cx - 52, 126); headPath.closePath();
   const skin = fctx.createLinearGradient(cx - 58, 35, cx + 58, 185);
-  skin.addColorStop(0, "rgba(85,230,255,.12)"); skin.addColorStop(.5, "rgba(75,135,255,.08)"); skin.addColorStop(1, "rgba(173,115,255,.15)");
-  fctx.fillStyle = skin; fctx.fill(); fctx.strokeStyle = grad; fctx.lineWidth = 2.1; fctx.stroke();
+  // The Hololucent Head wears the same silhouette with a glassier,
+  // more see-through fill — holographic and translucent.
+  const skinA = HOLOHEAD ? [.05, .03, .07] : [.12, .08, .15];
+  skin.addColorStop(0, hexA(OC.mid, skinA[0])); skin.addColorStop(.5, hexA(OC.deep, skinA[1])); skin.addColorStop(1, hexA(OC.mid, skinA[2]));
+  fctx.fillStyle = skin; fctx.fill(headPath); fctx.strokeStyle = grad; fctx.lineWidth = 2.1;
+  if (holo.core === "particles") fctx.setLineDash([3, 3]);
+  fctx.stroke(headPath); fctx.setLineDash([]);
+  if (HEAD_TREATMENT) {
+    // Rim light: a cool projector edge-light around the form,
+    // the reference portrait's blue edge over its inner glow.
+    fctx.strokeStyle = "rgba(150,220,255,.38)"; fctx.lineWidth = 4.5;
+    fctx.shadowColor = "rgba(150,220,255,.75)"; fctx.shadowBlur = 15;
+    fctx.stroke(headPath); fctx.shadowBlur = 0;
+  }
+  if (NEO) {   // Neo Holo Head: a glowing echo stroke around the same head.
+    fctx.strokeStyle = "rgba(" + G + ",.35)"; fctx.lineWidth = 5;
+    fctx.shadowColor = "rgba(" + G + ",.8)"; fctx.shadowBlur = 18; fctx.stroke(headPath); fctx.shadowBlur = 0;
+  }
+  if (HOLOHEAD) {   // Hololucent echo: a second, fainter outline — light through glass.
+    fctx.strokeStyle = "rgba(" + G + ",.28)"; fctx.lineWidth = 5.5;
+    fctx.shadowColor = "rgba(" + G + ",.7)"; fctx.shadowBlur = 14; fctx.stroke(headPath); fctx.shadowBlur = 0;
+  }
   fctx.shadowBlur = 0;
   // Wireframe latitude contours clipped to the projected face.
-  fctx.save(); fctx.clip();
-  for (let y = 42; y < 184; y += 9) {
-    const dy = (y - 111) / 75, half = 54 * Math.sqrt(Math.max(.04, 1 - dy * dy));
+  fctx.save(); fctx.clip(headPath);
+  if (HEAD_TREATMENT) {
+    // Volumetric inner glow — the form lit from inside, like the
+    // reference bust — and the projector's under-light washing
+    // up from the base into the chin and neck.
+    const inner = fctx.createRadialGradient(cx, 92, 8, cx, 104, 102);
+    inner.addColorStop(0, hexA(OC.mid, .26)); inner.addColorStop(.55, hexA(OC.mid, .10)); inner.addColorStop(1, hexA(OC.mid, 0));
+    fctx.fillStyle = inner; fctx.fillRect(cx - 70, 4, 140, 196);
+    const under = fctx.createLinearGradient(0, 196, 0, 128);
+    under.addColorStop(0, "rgba(150,220,255,.20)"); under.addColorStop(1, "rgba(150,220,255,0)");
+    fctx.fillStyle = under; fctx.fillRect(cx - 70, 120, 140, 80);
+  }
+  const latStep = holo.core === "wireframe" ? 6 : 9;
+  for (let y = 30; y < 182; y += latStep) {
+    const dy = (y - 99) / 86, half = 57 * Math.sqrt(Math.max(.04, 1 - dy * dy));
     fctx.beginPath(); fctx.moveTo(cx - half, y); fctx.quadraticCurveTo(cx, y + Math.sin(y * .08 + t) * 3, cx + half, y);
-    fctx.strokeStyle = "rgba(93,224,255," + (.16 + .12 * pulse) + ")"; fctx.lineWidth = .8; fctx.stroke();
+    fctx.strokeStyle = "rgba(" + G + "," + (.16 + .12 * pulse) + ")"; fctx.lineWidth = .8; fctx.stroke();
   }
   for (let x = -4; x <= 4; x++) {
-    fctx.beginPath(); fctx.moveTo(cx + x * 10, 24);
-    fctx.bezierCurveTo(cx + x * 17 + 8, 72, cx + x * 15 - 6, 138, cx + x * 8, 190);
-    fctx.strokeStyle = "rgba(151,157,255,.20)"; fctx.lineWidth = .8; fctx.stroke();
+    fctx.beginPath(); fctx.moveTo(cx + x * 10, 20);
+    fctx.bezierCurveTo(cx + x * 18 + 8, 70, cx + x * 16 - 6, 132, cx + x * 8, 182);
+    fctx.strokeStyle = "rgba(" + G + ",.20)"; fctx.lineWidth = .8; fctx.stroke();
   }
-  // Scanline sweep.
-  const scanY = 30 + ((t * 34) % 160);
-  fctx.fillStyle = "rgba(130,245,255,.13)"; fctx.fillRect(cx - 62, scanY, 124, 2);
+  // Scanline sweep (brighter and wider in the Neo Holo Head design).
+  const scanY = 18 + ((t * 34) % 168);
+  fctx.fillStyle = "rgba(" + G + "," + (NEO ? .22 : HOLOHEAD ? .20 : .13) + ")"; fctx.fillRect(cx - 66, scanY, 132, NEO || HOLOHEAD ? 3 : 2);
+  if (HEAD_TREATMENT) {
+    // Fine scan lines across the whole form — the hologram's grain.
+    fctx.lineWidth = 1;
+    for (let sy = 16; sy < 190; sy += 3) {
+      fctx.beginPath(); fctx.moveTo(cx - 64, sy); fctx.lineTo(cx + 64, sy);
+      fctx.strokeStyle = "rgba(" + G + "," + (sy % 12 === 1 ? .10 : .05) + ")";
+      fctx.stroke();
+    }
+  }
   fctx.restore();
-  // Ears and cheek/jaw definition.
-  fctx.beginPath(); fctx.ellipse(cx - 54, 111, 8, 17, -.1, 0, Math.PI * 2); fctx.ellipse(cx + 54, 111, 8, 17, .1, 0, Math.PI * 2);
-  fctx.strokeStyle = "rgba(104,232,255,.72)"; fctx.lineWidth = 1.4; fctx.stroke();
+  // Ears and cheek/jaw definition. Placed on the refined outline,
+  // with a small inner-ear arc for structure.
+  fctx.beginPath(); fctx.ellipse(cx - 57, 112, 7.5, 16, -.1, 0, Math.PI * 2); fctx.ellipse(cx + 57, 112, 7.5, 16, .1, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",.72)"; fctx.lineWidth = 1.4; fctx.stroke();
+  fctx.beginPath(); fctx.ellipse(cx - 57, 112, 3.4, 8, -.1, 0, Math.PI * 2); fctx.ellipse(cx + 57, 112, 3.4, 8, .1, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",.35)"; fctx.lineWidth = 1; fctx.stroke();
   // Brows and expressive eyes. The blink is brief and periodic.
   const blink = (t % 5.1) > 4.88 ? .12 : 1;
   for (const side of [-1, 1]) {
     const ex = cx + side * 23;
     fctx.beginPath(); fctx.moveTo(ex - 13, 91); fctx.quadraticCurveTo(ex, 83 + (thinking ? -3 : 0), ex + 13, 91);
     fctx.strokeStyle = grad; fctx.lineWidth = 2.4; fctx.stroke();
+    // A lash flick at the outer corner — expression, in one stroke.
+    fctx.beginPath(); fctx.moveTo(ex + side * 10, 97);
+    fctx.quadraticCurveTo(ex + side * 14.5, 93.5, ex + side * 16.5, 95);
+    fctx.strokeStyle = "rgba(" + G + ",.6)"; fctx.lineWidth = 1.3; fctx.stroke();
     fctx.save(); fctx.translate(0, 99); fctx.scale(1, blink);
     fctx.beginPath(); fctx.ellipse(ex, 0, 12, 6.2, 0, 0, Math.PI * 2);
     fctx.fillStyle = "rgba(5,20,38,.85)"; fctx.fill(); fctx.strokeStyle = cyan; fctx.lineWidth = 1.5; fctx.stroke();
-    fctx.beginPath(); fctx.arc(ex + yaw * .12, 0, 3.5, 0, Math.PI * 2);
+    const px = ex + yaw * .12 + (RIGGED ? rigX * 3.2 : 0), py = RIGGED ? rigY * 1.8 : 0;
+    fctx.beginPath(); fctx.arc(px, py, 3.5, 0, Math.PI * 2);
     fctx.fillStyle = speaking ? "#f1ffff" : cyan; fctx.shadowColor = cyan; fctx.shadowBlur = 12; fctx.fill(); fctx.shadowBlur = 0;
+    // Expressive eyes: an iris ring around the pupil and a
+    // catchlight — the glint that makes a gaze read alive.
+    fctx.beginPath(); fctx.arc(px, py, 5.6, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",.55)"; fctx.lineWidth = 1; fctx.stroke();
+    fctx.beginPath(); fctx.arc(px - 1.6, py - 1.6, 1.15, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(255,255,255,.95)"; fctx.fill();
     fctx.restore();
   }
-  // Nose bridge and tip.
-  fctx.beginPath(); fctx.moveTo(cx, 103); fctx.lineTo(cx - 4, 126); fctx.quadraticCurveTo(cx, 131, cx + 5, 126);
-  fctx.strokeStyle = "rgba(115,229,255,.72)"; fctx.lineWidth = 1.35; fctx.stroke();
+  // Nose bridge and tip — then the small structures that make a
+  // face read human: a nostril hint and the short fall from the
+  // nose to the mouth.
+  fctx.beginPath(); fctx.moveTo(cx - 1, 104); fctx.lineTo(cx - 5, 127); fctx.quadraticCurveTo(cx, 133, cx + 5, 127);
+  fctx.strokeStyle = "rgba(" + G + ",.72)"; fctx.lineWidth = 1.35; fctx.stroke();
+  fctx.beginPath(); fctx.moveTo(cx - 8, 133); fctx.quadraticCurveTo(cx, 137, cx + 8, 133);
+  fctx.strokeStyle = "rgba(" + G + ",.38)"; fctx.lineWidth = 1; fctx.stroke();
+  fctx.beginPath(); fctx.moveTo(cx, 139); fctx.lineTo(cx, 144);
+  fctx.strokeStyle = "rgba(" + G + ",.30)"; fctx.stroke();
   // Animated mouth: audio-speaking state drives a gentle open/close shape.
   const mouthOpen = speaking ? 2.5 + pulse * 7 : 1.5;
-  fctx.beginPath(); fctx.moveTo(cx - 15, 151); fctx.quadraticCurveTo(cx, 151 + mouthOpen, cx + 15, 151);
+  fctx.beginPath(); fctx.moveTo(cx - 17, 152); fctx.quadraticCurveTo(cx, 152 + mouthOpen, cx + 17, 152);
   fctx.strokeStyle = grad; fctx.lineWidth = 2; fctx.shadowColor = violet; fctx.shadowBlur = speaking ? 12 : 4; fctx.stroke(); fctx.shadowBlur = 0;
+  fctx.beginPath(); fctx.moveTo(cx - 9, 159); fctx.quadraticCurveTo(cx, 162, cx + 9, 159);
+  fctx.strokeStyle = "rgba(" + G + ",.30)"; fctx.lineWidth = 1; fctx.stroke();
   // Chin and subtle projection markers.
-  fctx.beginPath(); fctx.moveTo(cx - 24, 168); fctx.quadraticCurveTo(cx, 181, cx + 24, 168);
-  fctx.strokeStyle = "rgba(110,215,255,.58)"; fctx.lineWidth = 1.2; fctx.stroke();
+  fctx.beginPath(); fctx.moveTo(cx - 20, 172); fctx.quadraticCurveTo(cx, 183, cx + 20, 172);
+  fctx.strokeStyle = "rgba(" + G + ",.58)"; fctx.lineWidth = 1.2; fctx.stroke();
+  // Neck and the bust's shoulder line, fading toward the base —
+  // a bust, like a projected portrait, not a floating mask.
+  fctx.beginPath(); fctx.moveTo(cx - 24, 176); fctx.lineTo(cx - 27, 197);
+  fctx.moveTo(cx + 24, 176); fctx.lineTo(cx + 27, 197);
+  fctx.strokeStyle = "rgba(" + G + ",.40)"; fctx.lineWidth = 1.3; fctx.stroke();
+  fctx.beginPath(); fctx.moveTo(cx - 27, 197); fctx.quadraticCurveTo(cx - 44, 203, cx - 54, 210);
+  fctx.moveTo(cx + 27, 197); fctx.quadraticCurveTo(cx + 44, 203, cx + 54, 210);
+  fctx.strokeStyle = "rgba(" + G + ",.28)"; fctx.stroke();
+  // The rigged heads' gender, in the model's own wireframe language.
+  headHairPath = null;
+  if (RIGGED) drawModelHeadGender(orbHeadGender() === "woman", cx, G, grad);
+  if (HEAD_TREATMENT && headHairPath) {
+    // The scan-line grain crosses the hair too — one hologram.
+    fctx.save(); fctx.clip(headHairPath);
+    fctx.lineWidth = 1;
+    for (let sy = 52; sy < 204; sy += 3) {
+      fctx.beginPath(); fctx.moveTo(cx + 34, sy); fctx.lineTo(cx + 72, sy);
+      fctx.strokeStyle = "rgba(" + G + "," + (sy % 12 === 1 ? .10 : .05) + ")";
+      fctx.stroke();
+    }
+    fctx.restore();
+  }
   fctx.restore();
+  if (HEAD_TREATMENT) {
+    // The projector base the bust floats over: a glowing disc
+    // with concentric rings and a bright heart, light pooling
+    // out across the stage — the reference portrait's pedestal.
+    const pool = fctx.createRadialGradient(cx, 238, 6, cx, 238, 96);
+    pool.addColorStop(0, "rgba(" + G + ",.20)"); pool.addColorStop(1, "rgba(" + G + ",0)");
+    fctx.fillStyle = pool; fctx.fillRect(cx - 100, 214, 200, 48);
+    fctx.beginPath(); fctx.ellipse(cx, 240, 66, 10, 0, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(2,10,18,.55)"; fctx.fill();
+    for (const ring of [[66, .45, 1.4], [50, .65, 1.8], [33, .85, 2.2]]) {
+      fctx.beginPath(); fctx.ellipse(cx, 240, ring[0], ring[0] * 0.15, 0, 0, Math.PI * 2);
+      fctx.strokeStyle = "rgba(150,220,255," + ring[1] + ")"; fctx.lineWidth = ring[2]; fctx.stroke();
+    }
+    fctx.beginPath(); fctx.ellipse(cx, 240, 15, 3.4, 0, 0, Math.PI * 2);
+    fctx.fillStyle = "rgba(240,253,255,.95)"; fctx.shadowColor = "rgba(150,220,255,.95)"; fctx.shadowBlur = 16; fctx.fill(); fctx.shadowBlur = 0;
+  }
   // Small floating data ticks keep the head visibly holographic, not a solid portrait.
   for (let i = 0; i < 7; i++) {
     const y = 49 + i * 19, x = i % 2 ? 194 : 47;
-    fctx.fillStyle = "rgba(105,225,255," + (.35 + .4 * pulse) + ")";
+    fctx.fillStyle = "rgba(" + G + "," + (.35 + .4 * pulse) + ")";
     fctx.fillRect(x, y, i % 2 ? 11 : 8, 1.3);
   }
-  if (listening || speaking || thinking) {
+  if (holo.waveform === "ring" || ((listening || speaking || thinking) && holo.waveform !== "none")) {
     fctx.beginPath(); fctx.arc(cx, 130, 91 + (1 - pulse) * 9, 0, Math.PI * 2);
-    fctx.strokeStyle = "rgba(115,220,255," + (.12 + pulse * .2) + ")"; fctx.lineWidth = 1; fctx.stroke();
+    fctx.strokeStyle = "rgba(" + G + "," + (.12 + pulse * .2) + ")"; fctx.lineWidth = 1; fctx.stroke();
+  }
+  // Waveform bars: the voice drawn as an EQ halo under the head.
+  if (holo.waveform === "bars" && speaking) {
+    for (let i = 0; i < 18; i++) {
+      const bh = 4 + Math.abs(Math.sin(t * 9 + i * 1.3)) * (10 + pulse * 12);
+      fctx.fillStyle = "rgba(" + G + "," + (.35 + .4 * pulse) + ")";
+      fctx.fillRect(cx - 81 + i * 9.5, 224 - bh, 5, bh);
+    }
   }
   const line = (core.profile.jarvisName || "Jarvis") + (speaking ? " is talking..." : listening ? " is listening..." : thinking ? " is thinking..." : " holographic projection online.");
   if (line !== faceLineText) { faceLineText = line; const el = $("faceLine"); if (el) el.textContent = line; }
@@ -2197,6 +3358,12 @@ function renderSwitcher(state) {
   else {
     swFill("swPersona", per.list.map(p => ({ value: p.id, name: p.name, tagline: p.tagline })), per.active,
       p => p.name + (p.tagline ? " — " + p.tagline : ""));
+    const sb = $("sysBrain");
+    if (sb) {
+      const act = (per.list || []).find(p => p.id === per.active);
+      sb.textContent = (act ? act.name : (state.persona_id || "—")).toUpperCase();
+      window.__brainFromSwitcher = true;
+    }
   }
   const brain = state.brain || {};
   if (brain.error) { $("swBrainDetail").textContent = "Brains could not be read: " + brain.error; }
@@ -2223,9 +3390,21 @@ function renderSwitcher(state) {
   }
   const look = state.look || {};
   if (!look.error) {
-    swFill("swStyle", look.styles, look.current.style, s => s.label);
-    swFill("swDesign", look.designs, look.current.design, s => s.label);
-    swFill("swHologram", look.holograms, look.current.hologram, s => s.label);
+    // The switcher API lists looks by "id"; swFill reads "value" (the
+    // persona/brain lists above are mapped the same way). Without this
+    // mapping every look option carried the value "undefined", the
+    // selects read back "" and Switch look posted an empty name —
+    // "Jarvis has no hologram called ''" — so no look could ever be
+    // applied from this panel. Mapped, a pick posts its real id.
+    swFill("swStyle", look.styles.map(s => ({ value: s.id, label: s.label })), look.current.style, s => s.label);
+    swFill("swDesign", look.designs.map(s => ({ value: s.id, label: s.label })), look.current.design, s => s.label);
+    swFill("swHologram", look.holograms.map(s => ({ value: s.id, label: s.label })), look.current.hologram, s => s.label);
+    // The cockpit's own // FRAMES section carries the same three lists
+    // (Solo's ask: every frame switchable from inside the cockpit) —
+    // same registry data, same current picks, no second source.
+    swFill("hudStyle", look.styles.map(s => ({ value: s.id, label: s.label })), look.current.style, s => s.label);
+    swFill("hudDesign", look.designs.map(s => ({ value: s.id, label: s.label })), look.current.design, s => s.label);
+    swFill("hudFace", look.holograms.map(s => ({ value: s.id, label: s.label })), look.current.hologram, s => s.label);
     status.textContent = "Talking to " + state.persona_id + ". Look now: " + look.current.label + ", " + look.current.design_label + ", " + look.current.hologram_label + " face.";
   }
   const spec = state.specialists || {};
@@ -2256,10 +3435,11 @@ async function switcherPost(payload, silent) {
   status.textContent = "That switch failed. Check the PC link and Jarvis status, then try again.";
   return null;
 }
-if ($("swPersonaGo")) $("swPersonaGo").onclick = () => {
+if ($("swPersonaGo")) $("swPersonaGo").onclick = async () => {
   const id = $("swPersona").value;
   if (!id) { $("switcherStatus").textContent = "Choose a persona first."; return; }
-  switcherPost({ action: "persona", persona: id });
+  await switcherPost({ action: "persona", persona: id });
+  loadUiStyles();   // a persona switch can re-skin the app (persona mode)
 };
 if ($("swBrainGo")) $("swBrainGo").onclick = () => {
   const choice = $("swBrain").value;
@@ -2276,14 +3456,51 @@ if ($("swShelfDownload")) $("swShelfDownload").onclick = () => {
   if (!id) { $("switcherStatus").textContent = "Choose a shelf brain first."; return; }
   switcherPost({ action: "shelf_download", model: id });
 };
-if ($("swLookGo")) $("swLookGo").onclick = async () => {
+async function applyLookPick(style, design, hologram) {
+  // The three picks arrive as arguments, captured by the caller BEFORE
+  // anything posts: every post's response re-renders the selects from
+  // the server state, which used to reset the design and face selects
+  // back to the old look before their posts — and before the live-apply
+  // below — ever read them. Only the colour pick survived; the face
+  // could never be switched from the panel at all. Shared by the
+  // Brains panel's Switch look and the cockpit // FRAMES section, so
+  // both wear exactly the same switching.
   const persona = (switcherState && switcherState.persona_id) || "";
-  await switcherPost({ action: "look", kind: "style", name: $("swStyle").value, persona }, true);
-  await switcherPost({ action: "look", kind: "design", name: $("swDesign").value, persona }, true);
-  const done = await switcherPost({ action: "look", kind: "hologram", name: $("swHologram").value, persona }, true);
-  if (done) $("switcherStatus").textContent = "Look switched: colours, design and holographic face all applied.";
-  if (typeof loadUiStyles === "function") loadUiStyles();
+  await switcherPost({ action: "look", kind: "style", name: style, persona }, true);
+  await switcherPost({ action: "look", kind: "design", name: design, persona }, true);
+  const done = await switcherPost({ action: "look", kind: "hologram", name: hologram, persona }, true);
+  if (done) {
+    $("switcherStatus").textContent = "Look switched: colours, design and holographic face all applied.";
+    const fs = $("hudFrameStatus");
+    if (fs) fs.textContent = "Frame switched — colours, design and face applied.";
+  }
+  // Apply it HERE, live, on the spot: save the same keys the hologram
+  // page uses, wear the picks on the very next frame, then pull the
+  // PC's regenerated ui_styles.js so every surface agrees.
+  lsSet("jarvisTheme", style);
+  lsSet("jarvisDesign", design);
+  lsSet("jarvisHologram", hologram);
+  lsSet("jarvisUiLookSource", "registry");
+  uiLookSource = "registry";
+  uiLook = { style, design, hologram };
+  applyUiLook();
+  loadUiStyles();
+}
+if ($("swLookGo")) $("swLookGo").onclick = () => {
+  applyLookPick($("swStyle").value, $("swDesign").value, $("swHologram").value);
 };
+if ($("hudFrameGo")) $("hudFrameGo").onclick = () => {
+  applyLookPick($("hudStyle").value, $("hudDesign").value, $("hudFace").value);
+};
+// Keep the cockpit // FRAMES selects and the Brains panel's look
+// selects showing the same picks, whichever set Solo touches.
+[["hudStyle", "swStyle"], ["hudDesign", "swDesign"], ["hudFace", "swHologram"]].forEach(([a, b]) => {
+  const ea = $(a), eb = $(b);
+  if (ea && eb) {
+    ea.onchange = () => { eb.value = ea.value; };
+    eb.onchange = () => { ea.value = eb.value; };
+  }
+});
 if ($("swRefresh")) $("swRefresh").onclick = loadSwitcher;
 
 // ---------------------------------------------------------------- my computer
@@ -2499,7 +3716,7 @@ $("saveSettings").onclick = () => {
   applyEmotion("joy", false);
   fillSettings();
 };
-$("sTheme").onchange = () => { core.setTheme($("sTheme").value); applyTheme(); };
+$("sTheme").onchange = () => { lsSet("jarvisUiLookSource", "core"); uiLookSource = "core"; core.setTheme($("sTheme").value); applyTheme(); };
 function speakPreview() {
   speak("Hi, I am " + (core.profile.jarvisName || "Jarvis") + ". thatladybears made me. This is my voice.", "joy");
 }
@@ -3081,4 +4298,47 @@ if (handsFree && hfSupported()) {
   hfStatus("Hands-free is on. Just talk, or type if you like.");
   setTimeout(() => { if (handsFree) hfStart(); }, 900);
 }
+</script>
+<script>
+// Cockpit HUD shell: clocks and state mirrors for the restored original
+// UI. Read-only — it copies the app's own emotion/speaking/look state
+// into the HUD's clock and state readouts, and routes the DIRECTIVES
+// Talk button to the app's own mic button. It changes no app state.
+(function () {
+  function byId(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function tick() {
+    var now = new Date();
+    var t = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    var hc = byId("hudClock"); if (hc) hc.textContent = t;
+    var bc = byId("hudBigClock"); if (bc) bc.textContent = t;
+    var dl = byId("hudDate");
+    if (dl) { try { dl.textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "2-digit", month: "long", year: "numeric" }); } catch (e) {} }
+    var emEl = byId("emotionLabel");
+    var em = emEl ? (emEl.textContent || "calm").trim() : "calm";
+    var speaking = document.body.classList.contains("speaking");
+    var ls = byId("listenState");
+    var listening = !!(ls && ls.textContent && ls.textContent.trim() && ls.style.display !== "none");
+    var word = speaking ? "SPEAKING" : (listening ? "LISTENING" : "READY");
+    ["hudState", "hudStateWord", "sysState", "stageState"].forEach(function (id) {
+      var el = byId(id); if (el) el.textContent = word;
+    });
+    var ss = byId("stageSys"); if (ss) ss.textContent = "SYS." + (em ? em.toUpperCase() : "CALM");
+    var sl = byId("sysLook");
+    if (sl) {
+      var d = document.body.dataset || {};
+      sl.textContent = ((d.uistyle || "bear") + " / " + (d.uidesign || "hologram") + " / " + (d.uihologram || "orb")).toUpperCase();
+    }
+    var sbr = byId("sysBrain");
+    if (sbr && !window.__brainFromSwitcher) {
+      var rg = window.JARVIS_UI_STYLES;
+      var pid = rg && rg.state && rg.state.persona;
+      if (pid) sbr.textContent = String(pid).toUpperCase();
+    }
+  }
+  var tb = byId("hudTalkBtn");
+  if (tb) tb.addEventListener("click", function () { var m = byId("mic"); if (m) m.click(); });
+  tick();
+  setInterval(tick, 500);
+})();
 </script></body></html>

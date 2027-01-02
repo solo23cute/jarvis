@@ -12,11 +12,14 @@ Before this module, Jarvis had three separate, disagreeing theme sets:
 localStorage, and the mobile web core had a third set ("neon"). This
 module is the single registry they all draw from:
 
-- 7 styles, each an original palette for Solo's Jarvis: the full GUI
+- 11 styles, each an original palette for Solo's Jarvis: the full GUI
   palette (same keys gui.py's THEMES use), per-state orb colours, the
   web page's CSS variables, and a glow strength. Bear Red/Black,
-  Classic Cyan and Violet keep the exact values Solo already had; the
-  other four (Crimson, Gold, Emerald, Mono) are new, written for her.
+  Classic Cyan and Violet keep the exact values Solo already had;
+  Crimson, Gold, Emerald and Mono were written for her next, and
+  Magenta Pulse, Cobalt Deep, Solar Flare and Glacier joined them on
+  2027-01-01 — more colourways in the same holographic family, asked
+  for when the app was found opening in its old pre-registry look.
 - One state file, ~/.jarvis/ui_style.json (env override:
   JARVIS_UI_STYLE_STATE) — the same home the personas, Deep Thought
   and learning-memory modules already use.
@@ -38,8 +41,8 @@ module is the single registry they all draw from:
 - A second, independent axis: DESIGN profiles (DESIGNS below). A colour
   says what colours; a design says how the interface is shaped —
   corners, edge treatment, typography, button shape, orb ring style,
-  background treatment, animation intensity. Five designs combine
-  freely with the seven colours (jarvis-panel mixes colour x font x
+  background treatment, animation intensity. Six designs combine
+  freely with the eleven colours (jarvis-panel mixes colour x font x
   button shape; ashwinsingh2007 layers design styles over colour
   themes; aceFelix adds a per-speaker particle layer; JARVIS-2.0 adds
   animation-intensity sliders). Personas wear designs too
@@ -51,7 +54,7 @@ module is the single registry they all draw from:
   particle sphere / wireframe globe), ring system (the design's own /
   gyroscopic / glyph / single / none), particle treatment, waveform
   form, spin and idle pulse. Seven holograms combine with every
-  colour x design (7 x 5 x 7 = 245 looks). Research:
+  colour x design (11 x 6 x 7 = 462 looks). Research:
   ~/workspace/jarvis-hologram-research-2026-12-30.md — the three.js
   holo-cores (jarvis-panel), Zenith's 2D-canvas Fibonacci particle
   sphere, Minhen96's shape-morphing particle clouds, Dix01's Neural
@@ -63,11 +66,23 @@ module is the single registry they all draw from:
 
 Integration, all guarded so nothing here can break the app:
 - gui.py merges this registry into its theme cycle at startup and
-  reads/writes the shared state (its Theme button now cycles all 7).
+  reads/writes the shared state (its Theme button cycles every style
+  in STYLE_ORDER).
 - web/hologram.html loads web/ui_styles.js — a data file this module
   regenerates on every change (write_web_styles) — and merges the same
   registry into its own theme list, so GUI, hologram page and tools
   always agree on one look.
+- web/index.html — the app itself, the page the PC window and phones
+  actually open — loads web/ui_styles.js too and applies the registry
+  look on open (applyUiLook/loadUiStyles there): the flagship fresh
+  look is Bear Red/Black x Classic Hologram design x Classic Orb, a
+  saved choice wins over the default, and the in-app switcher's Look
+  fields (colours / design / face) re-apply it live. Before
+  2027-01-01 index.html never loaded the registry at all and opened
+  in web/core.js's separate "neon" phone theme — the old app look
+  Solo reported. The sixth design, Neo Holo Head, is index.html's own
+  holographic head refreshed as a selectable design; the original
+  head stays exactly as it was under the other designs.
 - personas.py (its own branch) never imports this module; the link is
   the other way: this module reads the persona state file
   (~/.jarvis/persona_state.json) and offers on_persona_changed() for
@@ -291,9 +306,404 @@ STYLES = {
             "--stage": "rgba(7,7,7,.55)",
         },
     },
+    # Four more colourways in the same holographic family (2027-01-01,
+    # Solo's ask when the app was found opening in its old look): real
+    # registry styles with full palettes and orb states, so they ride
+    # every axis — GUI cycle, hologram page, the app's switcher, voice.
+    "magenta": {
+        "label": "Magenta Pulse",
+        "blurb": "Hot magenta neon — the hologram in pink light.",
+        "glow": 0.85,
+        "palette": {
+            "bg": "#12020e", "panel": "#26051c", "line": "#d626b8",
+            "text": "#fff0fa", "mute": "#f0a6dd", "accent": "#ff3fd4",
+            "accent2": "#ff7ae6", "ok": "#ffb8ec", "bright": "#ffd7f4",
+            "deep": "#4a0538", "mid": "#8f0f6d", "terminal": "#12020d",
+            "active": "#5c0a47", "send": "#c2189e", "talk": "#5c0a47",
+        },
+        "orb": {
+            "calm":      {"core": "#fff0fa", "mid": "#ff4fd8", "deep": "#4a0538", "glow": "255,90,210", "level": 0.30},
+            "listening": {"core": "#fff6ec", "mid": "#ff8a7a", "deep": "#50182a", "glow": "255,150,130", "level": 0.85},
+            "speaking":  {"core": "#fff0fa", "mid": "#ff5ee0", "deep": "#600848", "glow": "255,120,220", "level": 1.00},
+            "thinking":  {"core": "#f2efff", "mid": "#a78bfa", "deep": "#2a1060", "glow": "180,150,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#12020e", "--panel": "rgba(38,5,28,.86)", "--line": "#d626b8",
+            "--text": "#fff0fa", "--mute": "#f0a6dd", "--accent": "#ff3fd4",
+            "--accent2": "#ff7ae6", "--ok": "#ffb8ec", "--bright": "#ffd7f4",
+            "--deep": "#2a031e", "--mid": "#4a0538", "--terminal": "rgba(18,2,13,.92)",
+            "--btn": "rgba(74,5,56,.88)", "--btn-hover": "rgba(194,24,158,.6)",
+            "--glow": "rgba(255,63,212,.35)", "--grid": "rgba(255,63,212,.07)",
+            "--stage": "rgba(18,2,14,.55)",
+        },
+    },
+    "cobalt": {
+        "label": "Cobalt Deep",
+        "blurb": "Deep royal blue — the hologram sunk in ocean light.",
+        "glow": 0.8,
+        "palette": {
+            "bg": "#02061a", "panel": "#050f33", "line": "#2b50c8",
+            "text": "#eef4ff", "mute": "#a6b8f0", "accent": "#4f7dff",
+            "accent2": "#7aa2ff", "ok": "#34e6be", "bright": "#cfdeff",
+            "deep": "#04104a", "mid": "#0f2a8f", "terminal": "#02040f",
+            "active": "#0a1e5c", "send": "#2b50c8", "talk": "#0a1e5c",
+        },
+        "orb": {
+            "calm":      {"core": "#eef4ff", "mid": "#5e8bff", "deep": "#04104a", "glow": "100,150,255", "level": 0.30},
+            "listening": {"core": "#eafffa", "mid": "#4fd8c8", "deep": "#043a3d", "glow": "90,230,210", "level": 0.85},
+            "speaking":  {"core": "#f2f7ff", "mid": "#6ea8ff", "deep": "#061a66", "glow": "130,180,255", "level": 1.00},
+            "thinking":  {"core": "#f4f0ff", "mid": "#9a7bff", "deep": "#1c1060", "glow": "170,150,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#02061a", "--panel": "rgba(5,15,51,.86)", "--line": "#2b50c8",
+            "--text": "#eef4ff", "--mute": "#a6b8f0", "--accent": "#4f7dff",
+            "--accent2": "#7aa2ff", "--ok": "#34e6be", "--bright": "#cfdeff",
+            "--deep": "#030a29", "--mid": "#04104a", "--terminal": "rgba(2,4,15,.92)",
+            "--btn": "rgba(6,20,74,.88)", "--btn-hover": "rgba(43,80,200,.6)",
+            "--glow": "rgba(79,125,255,.35)", "--grid": "rgba(79,125,255,.07)",
+            "--stage": "rgba(2,6,26,.55)",
+        },
+    },
+    "solar": {
+        "label": "Solar Flare",
+        "blurb": "Orange flare — the hologram lit like a sunset.",
+        "glow": 0.85,
+        "palette": {
+            "bg": "#140802", "panel": "#2b1203", "line": "#c85a12",
+            "text": "#fff6ec", "mute": "#f0c4a6", "accent": "#ff7a2a",
+            "accent2": "#ffb05e", "ok": "#ffd23d", "bright": "#ffe3c2",
+            "deep": "#4a1c04", "mid": "#8f420f", "terminal": "#120602",
+            "active": "#5c2a0a", "send": "#c85a12", "talk": "#5c2a0a",
+        },
+        "orb": {
+            "calm":      {"core": "#fff6ec", "mid": "#ff8a3d", "deep": "#4a1c04", "glow": "255,150,80", "level": 0.30},
+            "listening": {"core": "#fffbec", "mid": "#ffd23d", "deep": "#4a3404", "glow": "255,210,90", "level": 0.85},
+            "speaking":  {"core": "#fff4ec", "mid": "#ff6a3d", "deep": "#601f08", "glow": "255,120,80", "level": 1.00},
+            "thinking":  {"core": "#fff0f2", "mid": "#ff5e7a", "deep": "#4a0a24", "glow": "255,110,140", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#140802", "--panel": "rgba(43,18,3,.86)", "--line": "#c85a12",
+            "--text": "#fff6ec", "--mute": "#f0c4a6", "--accent": "#ff7a2a",
+            "--accent2": "#ffb05e", "--ok": "#ffd23d", "--bright": "#ffe3c2",
+            "--deep": "#2b1002", "--mid": "#4a1c04", "--terminal": "rgba(18,6,2,.92)",
+            "--btn": "rgba(74,28,4,.88)", "--btn-hover": "rgba(200,90,18,.6)",
+            "--glow": "rgba(255,122,42,.35)", "--grid": "rgba(255,122,42,.07)",
+            "--stage": "rgba(20,8,2,.55)",
+        },
+    },
+    "glacier": {
+        "label": "Glacier",
+        "blurb": "Pale ice light — the coolest, quietest hologram.",
+        "glow": 0.55,
+        "palette": {
+            "bg": "#04141c", "panel": "#082633", "line": "#5eb8d6",
+            "text": "#f2fcff", "mute": "#a8d4e6", "accent": "#a5ecff",
+            "accent2": "#d8f7ff", "ok": "#a5ffd8", "bright": "#ffffff",
+            "deep": "#0a2e3d", "mid": "#175a73", "terminal": "#04141a",
+            "active": "#0d3d52", "send": "#2b86ab", "talk": "#0d3d52",
+        },
+        "orb": {
+            "calm":      {"core": "#ffffff", "mid": "#a5ecff", "deep": "#0a2e3d", "glow": "180,240,255", "level": 0.25},
+            "listening": {"core": "#f2fffa", "mid": "#a5ffd8", "deep": "#0a3d2e", "glow": "170,255,220", "level": 0.80},
+            "speaking":  {"core": "#ffffff", "mid": "#c8f4ff", "deep": "#0d3d52", "glow": "200,245,255", "level": 0.95},
+            "thinking":  {"core": "#f5f8ff", "mid": "#c8d8ff", "deep": "#16264d", "glow": "200,220,255", "level": 0.55},
+        },
+        "css": {
+            "--bg": "#04141c", "--panel": "rgba(8,38,51,.86)", "--line": "#5eb8d6",
+            "--text": "#f2fcff", "--mute": "#a8d4e6", "--accent": "#a5ecff",
+            "--accent2": "#d8f7ff", "--ok": "#a5ffd8", "--bright": "#ffffff",
+            "--deep": "#06222e", "--mid": "#0a2e3d", "--terminal": "rgba(4,20,26,.92)",
+            "--btn": "rgba(13,61,82,.88)", "--btn-hover": "rgba(43,134,171,.55)",
+            "--glow": "rgba(165,236,255,.3)", "--grid": "rgba(165,236,255,.06)",
+            "--stage": "rgba(4,20,28,.55)",
+        },
+    },
+    # Solo's colour combinations (2027-01-01): "different colors of
+    # the UI — like red and black, and orange and black, and purple
+    # and black, and gold and black, and silver and black. Blue and
+    # gold. Different type of color combinations that it's
+    # unimaginable for Jarvis." Red and black is the Bear anchor
+    # above; these are the rest of her list, each its own full
+    # treatment on true black, plus four more pairings in the same
+    # spirit (Rose/Black, Teal and Gold, Aurora, Peacock).
+    "ember": {
+        "label": "Ember Orange/Black",
+        "blurb": "Burnt orange embers on true black — Solo's orange and black.",
+        "glow": 0.9,
+        "palette": {
+            "bg": "#050200", "panel": "#1c0d02", "line": "#b34a08",
+            "text": "#fff3e8", "mute": "#e8b48f", "accent": "#ff6a1a",
+            "accent2": "#ffa03d", "ok": "#ffd23d", "bright": "#ffdfc2",
+            "deep": "#381a03", "mid": "#7a3405", "terminal": "#0d0501",
+            "active": "#57260a", "send": "#b34a08", "talk": "#57260a",
+        },
+        "orb": {
+            "calm":      {"core": "#fff3e6", "mid": "#ff7a26", "deep": "#381a03", "glow": "255,130,50", "level": 0.30},
+            "listening": {"core": "#fff8ec", "mid": "#ffb03d", "deep": "#463005", "glow": "255,190,90", "level": 0.85},
+            "speaking":  {"core": "#fff2e6", "mid": "#ff5a1a", "deep": "#571f03", "glow": "255,110,50", "level": 1.00},
+            "thinking":  {"core": "#f2efff", "mid": "#a78bfa", "deep": "#24104a", "glow": "175,145,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#050200", "--panel": "rgba(28,13,2,.88)", "--line": "#b34a08",
+            "--text": "#fff3e8", "--mute": "#e8b48f", "--accent": "#ff6a1a",
+            "--accent2": "#ffa03d", "--ok": "#ffd23d", "--bright": "#ffdfc2",
+            "--deep": "#200e01", "--mid": "#381a03", "--terminal": "rgba(13,5,1,.92)",
+            "--btn": "rgba(56,26,3,.88)", "--btn-hover": "rgba(179,74,8,.6)",
+            "--glow": "rgba(255,106,26,.35)", "--grid": "rgba(255,106,26,.07)",
+            "--stage": "rgba(5,2,0,.55)",
+        },
+    },
+    "royal": {
+        "label": "Royal Purple/Black",
+        "blurb": "Jewel royal purple on true black — Solo's purple and black.",
+        "glow": 0.9,
+        "palette": {
+            "bg": "#05010d", "panel": "#150529", "line": "#7c2bd6",
+            "text": "#f6efff", "mute": "#c2a3ec", "accent": "#9d3dff",
+            "accent2": "#c07dff", "ok": "#e3b8ff", "bright": "#ecd9ff",
+            "deep": "#2a0a52", "mid": "#571a9e", "terminal": "#0a0218",
+            "active": "#3d1166", "send": "#7c2bd6", "talk": "#3d1166",
+        },
+        "orb": {
+            "calm":      {"core": "#f8efff", "mid": "#9d4dff", "deep": "#2a0a52", "glow": "170,100,255", "level": 0.30},
+            "listening": {"core": "#fff0fa", "mid": "#e879f9", "deep": "#4a044e", "glow": "240,171,252", "level": 0.85},
+            "speaking":  {"core": "#f6efff", "mid": "#8b3dff", "deep": "#380a66", "glow": "165,110,255", "level": 1.00},
+            "thinking":  {"core": "#eef4ff", "mid": "#6ea8ff", "deep": "#0f2452", "glow": "140,180,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#05010d", "--panel": "rgba(21,5,41,.88)", "--line": "#7c2bd6",
+            "--text": "#f6efff", "--mute": "#c2a3ec", "--accent": "#9d3dff",
+            "--accent2": "#c07dff", "--ok": "#e3b8ff", "--bright": "#ecd9ff",
+            "--deep": "#17052e", "--mid": "#2a0a52", "--terminal": "rgba(10,2,24,.92)",
+            "--btn": "rgba(42,10,82,.88)", "--btn-hover": "rgba(124,43,214,.6)",
+            "--glow": "rgba(157,61,255,.35)", "--grid": "rgba(157,61,255,.08)",
+            "--stage": "rgba(5,1,13,.55)",
+        },
+    },
+    "gilded": {
+        "label": "Gilded Gold/Black",
+        "blurb": "Metallic gold leaf on true black — Solo's gold and black.",
+        "glow": 0.85,
+        "palette": {
+            "bg": "#050400", "panel": "#1a1502", "line": "#a8860a",
+            "text": "#fffae0", "mute": "#ddc37a", "accent": "#ffd21f",
+            "accent2": "#ffe97a", "ok": "#fff3b0", "bright": "#fffbd1",
+            "deep": "#2e2403", "mid": "#75600c", "terminal": "#0d0a01",
+            "active": "#4a3d05", "send": "#a8860a", "talk": "#4a3d05",
+        },
+        "orb": {
+            "calm":      {"core": "#fffce8", "mid": "#ffd21f", "deep": "#2e2403", "glow": "255,215,80", "level": 0.30},
+            "listening": {"core": "#fffef5", "mid": "#ffe97a", "deep": "#40360a", "glow": "255,235,150", "level": 0.85},
+            "speaking":  {"core": "#fffbe8", "mid": "#ffcf0d", "deep": "#4a3a04", "glow": "255,220,90", "level": 1.00},
+            "thinking":  {"core": "#f4f0ff", "mid": "#9a8cff", "deep": "#1e1a4d", "glow": "170,160,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#050400", "--panel": "rgba(26,21,2,.88)", "--line": "#a8860a",
+            "--text": "#fffae0", "--mute": "#ddc37a", "--accent": "#ffd21f",
+            "--accent2": "#ffe97a", "--ok": "#fff3b0", "--bright": "#fffbd1",
+            "--deep": "#171204", "--mid": "#2e2403", "--terminal": "rgba(13,10,1,.92)",
+            "--btn": "rgba(46,36,3,.88)", "--btn-hover": "rgba(168,134,10,.6)",
+            "--glow": "rgba(255,210,31,.35)", "--grid": "rgba(255,210,31,.07)",
+            "--stage": "rgba(5,4,0,.55)",
+        },
+    },
+    "silver": {
+        "label": "Silver/Black",
+        "blurb": "Polished chrome silver on true black — Solo's silver and black.",
+        "glow": 0.5,
+        "palette": {
+            "bg": "#040405", "panel": "#141518", "line": "#7d8590",
+            "text": "#f7f9fb", "mute": "#b9c0c9", "accent": "#d7dee8",
+            "accent2": "#f2f6fb", "ok": "#c8ffe9", "bright": "#ffffff",
+            "deep": "#1d2126", "mid": "#4c545e", "terminal": "#0a0b0c",
+            "active": "#2c3138", "send": "#7d8590", "talk": "#2c3138",
+        },
+        "orb": {
+            "calm":      {"core": "#ffffff", "mid": "#d7dee8", "deep": "#1d2126", "glow": "225,235,245", "level": 0.28},
+            "listening": {"core": "#f2fffa", "mid": "#a5ffd8", "deep": "#0d2e24", "glow": "180,255,220", "level": 0.80},
+            "speaking":  {"core": "#ffffff", "mid": "#e8eef5", "deep": "#262c33", "glow": "240,246,252", "level": 0.95},
+            "thinking":  {"core": "#f2f5ff", "mid": "#aebfff", "deep": "#1a2440", "glow": "185,205,255", "level": 0.55},
+        },
+        "css": {
+            "--bg": "#040405", "--panel": "rgba(20,21,24,.88)", "--line": "#7d8590",
+            "--text": "#f7f9fb", "--mute": "#b9c0c9", "--accent": "#d7dee8",
+            "--accent2": "#f2f6fb", "--ok": "#c8ffe9", "--bright": "#ffffff",
+            "--deep": "#101214", "--mid": "#1d2126", "--terminal": "rgba(10,11,12,.94)",
+            "--btn": "rgba(29,33,38,.9)", "--btn-hover": "rgba(125,133,144,.55)",
+            "--glow": "rgba(215,222,232,.3)", "--grid": "rgba(215,222,232,.06)",
+            "--stage": "rgba(4,4,5,.55)",
+        },
+    },
+    "bluegold": {
+        "label": "Blue and Gold",
+        "blurb": "Deep royal blue with gold light — Solo's blue and gold.",
+        "glow": 0.85,
+        "palette": {
+            "bg": "#02081c", "panel": "#04122e", "line": "#2b50c8",
+            "text": "#eef4ff", "mute": "#a3b8e8", "accent": "#4f7dff",
+            "accent2": "#ffcf3d", "ok": "#ffe97a", "bright": "#d6e4ff",
+            "deep": "#04103a", "mid": "#0f2a7a", "terminal": "#02040f",
+            "active": "#0a1e52", "send": "#2b50c8", "talk": "#0a1e52",
+        },
+        "orb": {
+            "calm":      {"core": "#eef4ff", "mid": "#5e8bff", "deep": "#04103a", "glow": "100,150,255", "level": 0.30},
+            "listening": {"core": "#fffbe8", "mid": "#ffcf3d", "deep": "#40300a", "glow": "255,215,100", "level": 0.85},
+            "speaking":  {"core": "#fff6d6", "mid": "#ffb020", "deep": "#4a3204", "glow": "255,200,80", "level": 1.00},
+            "thinking":  {"core": "#eef4ff", "mid": "#7aa2ff", "deep": "#0a1c52", "glow": "130,170,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#02081c", "--panel": "rgba(4,18,46,.87)", "--line": "#2b50c8",
+            "--text": "#eef4ff", "--mute": "#a3b8e8", "--accent": "#4f7dff",
+            "--accent2": "#ffcf3d", "--ok": "#ffe97a", "--bright": "#d6e4ff",
+            "--deep": "#030c26", "--mid": "#04103a", "--terminal": "rgba(2,4,15,.92)",
+            "--btn": "rgba(6,20,64,.88)", "--btn-hover": "rgba(43,80,200,.6)",
+            "--glow": "rgba(120,160,255,.35)", "--grid": "rgba(140,170,255,.08)",
+            "--stage": "rgba(2,8,28,.55)",
+        },
+    },
+    "rose": {
+        "label": "Rose/Black",
+        "blurb": "Rose pink on true black — softer than neon, warmer than red.",
+        "glow": 0.85,
+        "palette": {
+            "bg": "#0d0207", "panel": "#24040f", "line": "#c22a54",
+            "text": "#fff0f3", "mute": "#eda3b5", "accent": "#ff4d6d",
+            "accent2": "#ff8fa3", "ok": "#ffc2d1", "bright": "#ffe0e6",
+            "deep": "#42081a", "mid": "#851233", "terminal": "#12030a",
+            "active": "#59091f", "send": "#c22a54", "talk": "#59091f",
+        },
+        "orb": {
+            "calm":      {"core": "#fff0f3", "mid": "#ff5c7a", "deep": "#42081a", "glow": "255,110,140", "level": 0.30},
+            "listening": {"core": "#fff6ec", "mid": "#ffb03d", "deep": "#463005", "glow": "255,190,100", "level": 0.85},
+            "speaking":  {"core": "#fff0f2", "mid": "#ff4d6d", "deep": "#59091f", "glow": "255,100,130", "level": 1.00},
+            "thinking":  {"core": "#f4f0ff", "mid": "#9a8cff", "deep": "#241a4d", "glow": "170,160,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#0d0207", "--panel": "rgba(36,4,15,.87)", "--line": "#c22a54",
+            "--text": "#fff0f3", "--mute": "#eda3b5", "--accent": "#ff4d6d",
+            "--accent2": "#ff8fa3", "--ok": "#ffc2d1", "--bright": "#ffe0e6",
+            "--deep": "#29040f", "--mid": "#42081a", "--terminal": "rgba(18,3,10,.92)",
+            "--btn": "rgba(66,8,26,.88)", "--btn-hover": "rgba(194,42,84,.6)",
+            "--glow": "rgba(255,77,109,.35)", "--grid": "rgba(255,77,109,.07)",
+            "--stage": "rgba(13,2,7,.55)",
+        },
+    },
+    "tealgold": {
+        "label": "Teal and Gold",
+        "blurb": "Deep teal water with gold light on it.",
+        "glow": 0.8,
+        "palette": {
+            "bg": "#01140f", "panel": "#03231c", "line": "#0f8a75",
+            "text": "#eafffa", "mute": "#93d8c8", "accent": "#1fd6b5",
+            "accent2": "#ffcf3d", "ok": "#ffe97a", "bright": "#d2fff2",
+            "deep": "#06382c", "mid": "#0a6e57", "terminal": "#02120d",
+            "active": "#07402f", "send": "#0f8a75", "talk": "#07402f",
+        },
+        "orb": {
+            "calm":      {"core": "#ebfffa", "mid": "#1fd6b5", "deep": "#06382c", "glow": "70,235,200", "level": 0.30},
+            "listening": {"core": "#fffbe8", "mid": "#ffcf3d", "deep": "#40300a", "glow": "255,215,100", "level": 0.85},
+            "speaking":  {"core": "#f2fffa", "mid": "#2fe8c0", "deep": "#07402f", "glow": "110,255,215", "level": 1.00},
+            "thinking":  {"core": "#eef4ff", "mid": "#6ea8ff", "deep": "#14264d", "glow": "140,180,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#01140f", "--panel": "rgba(3,35,28,.87)", "--line": "#0f8a75",
+            "--text": "#eafffa", "--mute": "#93d8c8", "--accent": "#1fd6b5",
+            "--accent2": "#ffcf3d", "--ok": "#ffe97a", "--bright": "#d2fff2",
+            "--deep": "#04231b", "--mid": "#06382c", "--terminal": "rgba(2,18,13,.92)",
+            "--btn": "rgba(6,56,44,.88)", "--btn-hover": "rgba(15,138,117,.6)",
+            "--glow": "rgba(31,214,181,.33)", "--grid": "rgba(31,214,181,.07)",
+            "--stage": "rgba(1,20,15,.55)",
+        },
+    },
+    "aurora": {
+        "label": "Aurora",
+        "blurb": "Northern lights on black — green fire, violet edges.",
+        "glow": 0.8,
+        "palette": {
+            "bg": "#020d0a", "panel": "#041f18", "line": "#1fa37a",
+            "text": "#eafff6", "mute": "#9adbbd", "accent": "#3dffb0",
+            "accent2": "#b78cff", "ok": "#a5ffd8", "bright": "#dcffef",
+            "deep": "#06382a", "mid": "#0f6e4a", "terminal": "#02120d",
+            "active": "#0a4030", "send": "#1fa37a", "talk": "#0a4030",
+        },
+        "orb": {
+            "calm":      {"core": "#ebfff5", "mid": "#3dffb0", "deep": "#06382a", "glow": "90,255,180", "level": 0.30},
+            "listening": {"core": "#f0f8ff", "mid": "#6ee7ff", "deep": "#0a2e4a", "glow": "130,225,255", "level": 0.85},
+            "speaking":  {"core": "#f5fff8", "mid": "#4dff9e", "deep": "#07402a", "glow": "120,255,170", "level": 1.00},
+            "thinking":  {"core": "#f8f0ff", "mid": "#b78cff", "deep": "#2a1060", "glow": "190,150,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#020d0a", "--panel": "rgba(4,31,24,.87)", "--line": "#1fa37a",
+            "--text": "#eafff6", "--mute": "#9adbbd", "--accent": "#3dffb0",
+            "--accent2": "#b78cff", "--ok": "#a5ffd8", "--bright": "#dcffef",
+            "--deep": "#031f16", "--mid": "#06382a", "--terminal": "rgba(2,18,13,.92)",
+            "--btn": "rgba(6,56,42,.88)", "--btn-hover": "rgba(31,163,122,.6)",
+            "--glow": "rgba(61,255,176,.3)", "--grid": "rgba(61,255,176,.07)",
+            "--stage": "rgba(2,13,10,.55)",
+        },
+    },
+    "peacock": {
+        "label": "Peacock",
+        "blurb": "Iridescent peacock light — teal, blue and green in one feather.",
+        "glow": 0.8,
+        "palette": {
+            "bg": "#010d14", "panel": "#03202e", "line": "#0e7d9c",
+            "text": "#eafcff", "mute": "#93cbdd", "accent": "#19c2e6",
+            "accent2": "#2fe8a8", "ok": "#a5ffe9", "bright": "#d2f7ff",
+            "deep": "#06303d", "mid": "#0a5a73", "terminal": "#02141c",
+            "active": "#073f52", "send": "#0e7d9c", "talk": "#073f52",
+        },
+        "orb": {
+            "calm":      {"core": "#ebfcff", "mid": "#19c2e6", "deep": "#06303d", "glow": "70,210,245", "level": 0.30},
+            "listening": {"core": "#ebfff5", "mid": "#2fe8a8", "deep": "#06382a", "glow": "100,245,190", "level": 0.85},
+            "speaking":  {"core": "#f2fcff", "mid": "#33ccff", "deep": "#073a52", "glow": "110,220,255", "level": 1.00},
+            "thinking":  {"core": "#f4f0ff", "mid": "#9a7bff", "deep": "#1e1060", "glow": "170,150,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#010d14", "--panel": "rgba(3,32,46,.87)", "--line": "#0e7d9c",
+            "--text": "#eafcff", "--mute": "#93cbdd", "--accent": "#19c2e6",
+            "--accent2": "#2fe8a8", "--ok": "#a5ffe9", "--bright": "#d2f7ff",
+            "--deep": "#021a24", "--mid": "#06303d", "--terminal": "rgba(2,20,28,.92)",
+            "--btn": "rgba(6,48,61,.88)", "--btn-hover": "rgba(14,125,156,.6)",
+            "--glow": "rgba(25,194,230,.33)", "--grid": "rgba(25,194,230,.07)",
+            "--stage": "rgba(1,13,20,.55)",
+        },
+    },
+    "stark": {
+        "label": "Stark Reactor",
+        "blurb": "Tony's Jarvis: reactor cyan-blue on deep blue-black, "
+                 "bright as an arc reactor core — the film look, in "
+                 "Solo's own palette.",
+        "glow": 0.95,
+        "palette": {
+            "bg": "#010812", "panel": "#02182e", "line": "#1595cc",
+            "text": "#eafcff", "mute": "#93d4f2", "accent": "#33ccff",
+            "accent2": "#99f0ff", "ok": "#a5ffe9", "bright": "#d9f9ff",
+            "deep": "#03304d", "mid": "#0a5f8f", "terminal": "#010a14",
+            "active": "#074a73", "send": "#0a6aa8", "talk": "#074a73",
+        },
+        "orb": {
+            "calm":      {"core": "#f2fdff", "mid": "#38c8ff", "deep": "#03304d", "glow": "80,210,255", "level": 0.30},
+            "listening": {"core": "#f2fffb", "mid": "#3dffd8", "deep": "#03453f", "glow": "90,255,215", "level": 0.85},
+            "speaking":  {"core": "#ffffff", "mid": "#54d8ff", "deep": "#064a7a", "glow": "130,225,255", "level": 1.00},
+            "thinking":  {"core": "#f4f8ff", "mid": "#7aa8ff", "deep": "#122a5e", "glow": "140,175,255", "level": 0.60},
+        },
+        "css": {
+            "--bg": "#010812", "--panel": "rgba(2,24,46,.86)", "--line": "#1595cc",
+            "--text": "#eafcff", "--mute": "#93d4f2", "--accent": "#33ccff",
+            "--accent2": "#99f0ff", "--ok": "#a5ffe9", "--bright": "#d9f9ff",
+            "--deep": "#02182e", "--mid": "#03304d", "--terminal": "rgba(1,10,20,.92)",
+            "--btn": "rgba(3,48,77,.88)", "--btn-hover": "rgba(10,95,143,.6)",
+            "--glow": "rgba(51,204,255,.4)", "--grid": "rgba(51,204,255,.08)",
+            "--stage": "rgba(1,8,18,.55)",
+        },
+    },
 }
 
-STYLE_ORDER = ["bear", "classic", "crimson", "gold", "emerald", "violet", "mono"]
+STYLE_ORDER = ["bear", "classic", "crimson", "gold", "emerald", "violet",
+               "mono", "magenta", "cobalt", "solar", "glacier",
+               "ember", "royal", "gilded", "silver", "bluegold",
+               "rose", "tealgold", "aurora", "peacock", "stark"]
 
 # Which style each persona wears. The persona registry (PR #42) only
 # carried a free-text "accent" note; this map is the applied version.
@@ -326,6 +736,9 @@ PERSONA_STYLES = {
     # sweep entry declared the word "teal", which is only an alias for
     # emerald — the re-grounded persona declares the real style.)
     "maya": "emerald",
+    # Stark (2027-01-01, Solo's ask): the inventor wears his own
+    # reactor style — the pairing Solo asked for.
+    "stark": "stark",
 }
 
 # --------------------------------------------------------------------- designs
@@ -480,9 +893,40 @@ DESIGNS = {
             "--bgsize": "100% 100%, 100% 100%, 100% 100%",
         },
     },
+    "neohead": {
+        "label": "Neo Holo Head",
+        "blurb": "The holographic head, refreshed: double counter-"
+                 "turning rings, a particle halo and a brighter scan "
+                 "sweep over rounded glass panels — the new face of "
+                 "the hologram, beside the classic head it grew from.",
+        "source": "Solo's own holographic head in web/index.html, "
+                  "rebuilt as its own design on 2027-01-01 at her "
+                  "request ('keep the head, add it as a newer UI'). "
+                  "The original head is untouched: it is still the "
+                  "face every other design wears.",
+        "corners": "rounded", "edge": "halo", "button": "pill",
+        "orb_ring": "double", "background": "nebula",
+        "motion": "standard", "motion_speed": 1.15,
+        "font_display": '"Segoe UI", Arial, sans-serif',
+        "font_body": '"Segoe UI", Consolas, sans-serif',
+        "font_gui": ("Segoe UI", "Segoe UI"),
+        "css": {
+            "--radius": "16px", "--btn-radius": "999px", "--btn-clip": "none",
+            "--font-display": '"Segoe UI", Arial, sans-serif',
+            "--font-body": '"Segoe UI", Consolas, sans-serif',
+            "--panel-shadow": "0 12px 34px rgba(0,0,0,.5), 0 0 28px var(--glow)",
+            "--btn-shadow": "0 0 18px var(--glow)",
+            "--tracking": "5px", "--grid-size": "42px",
+            "--bgimg": "radial-gradient(circle at 50% 28%, var(--mid) 0, "
+                       "transparent 55%), radial-gradient(circle at 82% 78%, "
+                       "var(--deep) 0, transparent 52%), " + _PLAIN_BGIMG,
+            "--bgsize": "100% 100%, 100% 100%, 100% 100%",
+        },
+    },
 }
 
-DESIGN_ORDER = ["hologram", "angular", "soft", "workbench", "galaxy"]
+DESIGN_ORDER = ["hologram", "angular", "soft", "workbench", "galaxy",
+                "neohead"]
 
 # Which design each persona wears (colour map is PERSONA_STYLES above).
 PERSONA_DESIGNS = {
@@ -510,6 +954,9 @@ PERSONA_DESIGNS = {
     # Ada & Maya (2027-01-01, persona sweep): declared designs.
     "ada": "workbench",
     "maya": "soft",
+    # Stark (2027-01-01, Solo's ask): the inventor wears the classic
+    # hologram design under his reactor colours.
+    "stark": "hologram",
 }
 
 _DESIGN_ALIASES = {
@@ -518,6 +965,8 @@ _DESIGN_ALIASES = {
     "soft orb": "soft", "soft": "soft",
     "workbench": "workbench",
     "neural galaxy": "galaxy", "galaxy": "galaxy",
+    "neo holo head": "neohead", "neo head": "neohead",
+    "new holo head": "neohead",
 }
 _DESIGN_ALIAS_KEYS = sorted(_DESIGN_ALIASES, key=len, reverse=True)
 # Design names distinctive enough to claim a "... style/theme/look"
@@ -526,7 +975,7 @@ _DESIGN_ALIAS_KEYS = sorted(_DESIGN_ALIASES, key=len, reverse=True)
 # "design" is said.
 _DISTINCTIVE_DESIGN_ALIASES = (
     "classic hologram", "angular tech", "soft orb", "neural galaxy",
-    "workbench", "galaxy", "angular",
+    "workbench", "galaxy", "angular", "neo holo head", "neo head",
 )
 
 # -------------------------------------------------------------------- holograms
@@ -536,12 +985,23 @@ _DISTINCTIVE_DESIGN_ALIASES = (
 # particles / a wireframe globe), its ring system (the design's own /
 # three tilted gyroscopic rings / a ring of glyphs / one plain ring /
 # none), its particle treatment, the form its voice waveform takes,
-# how fast it spins and how strongly it breathes at idle. Seven
+# how fast it spins and how strongly it breathes at idle. Seventeen
 # holograms combine with every colour x design. The constructions are
 # re-engineered from the researched projects (see
 # jarvis-hologram-research-2026-12-30.md) as original 2D parameters —
 # her renderers are a canvas and a PIL frame painter, no WebGL — and
 # each entry names the project whose idea it draws on.
+#
+# Each entry also carries a "face": what the app page's stage draws.
+# "orb" faces are ORBS — the form Jarvis has always opened with on the
+# hologram page (web/hologram.html) — "head" faces wear the same
+# constructions around the holographic head the app page grew, and
+# "hybrid" is a face living inside an orb. The first seven entries
+# predate the field and are the head faces (the payload exports "head"
+# for them); the orb family was added 2027-01-01 at Solo's word —
+# "the original Jarvis has always been an orb" — with the Original
+# Jarvis Orb as the default face and every orb form a named,
+# switchable entry beside the head faces, never instead of them.
 
 HOLOGRAMS = {
     "classic": {
@@ -606,11 +1066,269 @@ HOLOGRAMS = {
         "source": "Sk8ter2404's holographic wireframe globe; the layered "
                   "wireframe shells in zeus-orb-ui and Jarvis_Ironman.",
     },
+    # ------------------------------------------------ the orb family
+    # Added 2027-01-01 at Solo's word: the original Jarvis is an ORB,
+    # and the orb forms belong in the app as named faces of their own —
+    # beside the head faces above, never instead of them. Each orb
+    # face below wears one researched construction (the same parameter
+    # sets the hologram page and the PIL painter draw as orbs), plus
+    # two forms the research named that the first seven lacked: the
+    # Saturn particle orb (Minhen96's morph shapes) and the Orb Face
+    # hybrid (a face living in the orb, Solo's own ask).
+    "orb": {
+        "label": "Original Jarvis Orb",
+        "core": "solid", "rings": "design", "particles": "none",
+        "waveform": "bars", "spin": 1.0, "pulse": 0.5,
+        "face": "orb",
+        "blurb": "The original Jarvis: a smooth glass orb with swirling "
+                 "energy inside and the design's own reactor rings — "
+                 "the look Jarvis has always opened with, kept as a "
+                 "named face Solo can always pick by name.",
+        "source": "Solo's original orb (web/hologram.html); the reactor "
+                  "family in Dix01/JARVIS and Amara. Made the default "
+                  "face 2027-01-01 at Solo's verdict: 'the original "
+                  "Jarvis has always been an orb.'",
+    },
+    "orbgyro": {
+        "label": "Gyro Orb",
+        "core": "solid", "rings": "gyroscope", "particles": "none",
+        "waveform": "ring", "spin": 1.25, "pulse": 0.4,
+        "face": "orb",
+        "blurb": "The glass orb inside three tilted, precessing "
+                 "gyroscope rings, the voice drawn as one rippling "
+                 "ring — the Gyroscope Rings construction worn by an "
+                 "orb instead of the head.",
+        "source": "jarvis-panel's three.js holo-core; Zenith Amethyst's "
+                  "rotating ellipses — the orb-faced twin of Gyroscope "
+                  "Rings.",
+    },
+    "orbparticle": {
+        "label": "Particle Orb",
+        "core": "particles", "rings": "none", "particles": "sphere",
+        "waveform": "bars", "spin": 0.8, "pulse": 0.7,
+        "face": "orb",
+        "blurb": "The orb is hundreds of points on a Fibonacci sphere, "
+                 "turning slowly, with the voice bars as an EQ halo — "
+                 "Particle Sphere as a true orb.",
+        "source": "Zenith's Arc skin (Fibonacci particle sphere + EQ "
+                  "halo, 2D canvas); Minhen96's shape-morphing particle "
+                  "clouds.",
+    },
+    "orbgalaxy": {
+        "label": "Galaxy Orb",
+        "core": "galaxy", "rings": "single", "particles": "field",
+        "waveform": "bars", "spin": 0.9, "pulse": 0.5,
+        "face": "orb",
+        "blurb": "A spiral galaxy wheeling inside the orb's place — "
+                 "three arms of stars around a bright centre, dust "
+                 "drifting beyond one plain ring.",
+        "source": "Dix01's Neural Galaxy; Minhen96's Galaxy particle "
+                  "shape — the orb-faced twin of Galaxy Core.",
+    },
+    "orbwave": {
+        "label": "Voice Orb",
+        "core": "nucleus", "rings": "single", "particles": "none",
+        "waveform": "ring", "spin": 0.6, "pulse": 0.85,
+        "face": "orb",
+        "blurb": "A small bright nucleus of an orb, and the voice "
+                 "itself drawn as one closed rippling ring around it — "
+                 "the quietest orb, all voice.",
+        "source": "Amara's mic-level rings; ASDprogrammer521's voice "
+                  "ring — the orb-faced twin of Waveform Ring.",
+    },
+    "orbglyph": {
+        "label": "Glyph Orb",
+        "core": "solid", "rings": "glyph", "particles": "halo",
+        "waveform": "bars", "spin": 0.7, "pulse": 0.5,
+        "face": "orb",
+        "blurb": "The glass orb inside a turning ring of glyphs that "
+                 "scrambles, faster and faster, while Jarvis is "
+                 "thinking — Glyph Halo worn by an orb.",
+        "source": "JayDev-27's Signal look — the orb-faced twin of "
+                  "Glyph Halo.",
+    },
+    "orbglobe": {
+        "label": "Globe Orb",
+        "core": "wireframe", "rings": "single", "particles": "halo",
+        "waveform": "none", "spin": 0.7, "pulse": 0.35,
+        "face": "orb",
+        "blurb": "A rotating wireframe globe of latitude and longitude "
+                 "lines with orbiting nodes — the Wireframe Globe as "
+                 "the orb itself, no head.",
+        "source": "Sk8ter2404's holographic wireframe globe; the "
+                  "layered wireframe shells in zeus-orb-ui and "
+                  "Jarvis_Ironman.",
+    },
+    "orbsaturn": {
+        "label": "Saturn Orb",
+        "core": "particles", "rings": "saturn", "particles": "sphere",
+        "waveform": "bars", "spin": 0.8, "pulse": 0.6,
+        "face": "orb",
+        "blurb": "A particle sphere wearing one wide, flat tilted "
+                 "ring — a little Saturn of light, unmistakably still "
+                 "an orb.",
+        "source": "Minhen96/Jarvis-Holographic-interface — its Saturn "
+                  "morph shape (particle sphere + flat ring), "
+                  "re-engineered as a fixed orb form.",
+    },
+    "orbface": {
+        "label": "Orb Face",
+        "core": "solid", "rings": "design", "particles": "none",
+        "waveform": "bars", "spin": 1.0, "pulse": 0.55,
+        "face": "hybrid",
+        "blurb": "A face living in the orb: eyes and a mouth drawn on "
+                 "the glass of the Original Jarvis Orb, inside its "
+                 "reactor rings — an orb that is also a face.",
+        "source": "Solo's direction 2027-01-01: 'an actual different "
+                  "type of orb but it's also a face but it's also "
+                  "orb.' The researched cousin is ASDprogrammer521's "
+                  "voice ring around the model.",
+    },
+    "orbhead": {
+        "label": "3D Model Head",
+        "core": "solid", "rings": "design", "particles": "none",
+        "waveform": "bars", "spin": 1.0, "pulse": 0.5,
+        "face": "orbhead",
+        "blurb": "The 3D-model head: Jarvis's wireframe holographic "
+                 "head — the model the app has always drawn — as a "
+                 "face you switch into. Its mouth moves while Jarvis "
+                 "speaks, it turns and looks toward you, and it is a "
+                 "woman's head when the voice is a woman's, a man's "
+                 "when the voice is a man's.",
+        "source": "Solo's direction 2027-01-01: 'make it where it also "
+                  "has an orb head — eyes and ears and a mouth that "
+                  "actually moves, rigged to move, it actually sees "
+                  "you, turns its head — different gender of head: "
+                  "woman if the voice is a woman, male if it looks "
+                  "like a male head.' Her verdict the same day on the "
+                  "first drawing (a face inside the glass orb): 'Make "
+                  "it just like that 3D model one that you had of the "
+                  "head that you recently had, but it's an option to "
+                  "switch into. The one that you have that's not look "
+                  "quite right.' — so this face renders through the "
+                  "model head's own drawing path, wearing the rig.",
+    },
+    "holohead": {
+        "label": "Hololucent Head",
+        "core": "wireframe", "rings": "design", "particles": "halo",
+        "waveform": "bars", "spin": 1.0, "pulse": 0.5,
+        "face": "holohead",
+        "blurb": "The 3D-model head rendered hololucent — holographic "
+                 "and translucent: a denser wireframe mesh, a glassier "
+                 "see-through face, an echo of light around the "
+                 "outline, dust drifting around it. It keeps the model "
+                 "head's rig: its mouth moves while Jarvis speaks, it "
+                 "turns and looks toward you, and it is a woman's "
+                 "head when the voice is a woman's, a man's when the "
+                 "voice is a man's.",
+        "source": "Solo's word and direction 2027-01-01: 'Make a "
+                  "Hololucent graphic head for Jarvis that you can "
+                  "switch from the orb to the head... Hololucent just "
+                  "like the other UI designs.' AbuZar-Ansarii/Jarvis "
+                  "switches between an arc-reactor core and a "
+                  "translucent 3D hologram bust with an audio-reactive "
+                  "aura; ASDprogrammer521's voice ring rides around "
+                  "its 3D model. Ideas only — the drawing is the app's "
+                  "own model head in a translucent treatment.",
+    },
+    "holorings": {
+        "label": "Hololucent Rings",
+        "core": "rings", "rings": "none", "particles": "halo",
+        "waveform": "bars", "spin": 0.8, "pulse": 0.55,
+        "face": "holoform",
+        "blurb": "A hololucent design with no face at all: tilted "
+                 "translucent rings of light turning on different "
+                 "axes, see-through where they cross, dust drifting "
+                 "around them, the voice drawn as bars of light "
+                 "around the form.",
+        "source": "Solo's direction 2027-01-01 (hololucent designs "
+                  "beside the orb and the head). aceFelix/jarvis's "
+                  "translucent arc-reactor particle layer floats "
+                  "mid-screen and pulses with the speaker; Zenith "
+                  "Amethyst's rotating ellipses; Amara's glassmorphic "
+                  "overlay. Ideas only, original drawing.",
+    },
+    "holowaves": {
+        "label": "Hololucent Waves",
+        "core": "waves", "rings": "none", "particles": "none",
+        "waveform": "ring", "spin": 1.0, "pulse": 0.55,
+        "face": "holoform",
+        "blurb": "A hololucent design of pure sound: concentric "
+                 "translucent waves rippling out from a bright heart "
+                 "of light — the voice travelling through glass.",
+        "source": "Solo's direction 2027-01-01 (hololucent designs). "
+                  "Amara's mic-driven rings and ASDprogrammer521's "
+                  "voice ring — the waveform drawn as closed rippling "
+                  "circles. Ideas only, original drawing.",
+    },
+    "holovoice": {
+        "label": "Hollow Voice",
+        "core": "waves", "rings": "none", "particles": "none",
+        "waveform": "bars", "spin": 1.0, "pulse": 0.6,
+        "face": "voice",
+        "blurb": "No orb, no head — a hollow: just the voice itself, "
+                 "made visible as a band of light that breathes when "
+                 "Jarvis is quiet and dances while he speaks.",
+        "source": "Solo's direction 2027-01-01: 'it doesn't even have "
+                  "to be an orb — it could just be a hollow, a voice "
+                  "that speaks, that's Hololucent just like the other "
+                  "UI designs.' ElevenLabs' UI visuals replace the "
+                  "avatar with a live waveform or bar visualizer; "
+                  "slaviboy/SiriAnimation's horizontal band is a "
+                  "flowing ribbon of light with a bright centre. "
+                  "Ideas only, original drawing.",
+    },
+    "reactor": {
+        "label": "Reactor Rings",
+        "core": "solid", "rings": "reactor", "particles": "halo",
+        "waveform": "none", "spin": 1.15, "pulse": 0.55,
+        "face": "orb",
+        "blurb": "Tony's Jarvis, as an orb: concentric segmented "
+                 "rings and rotating dial arcs around a bright "
+                 "reactor core, a fine tick dial outside them, every "
+                 "ring turning at its own speed — the film's "
+                 "arc-reactor instrument, drawn fresh.",
+        "source": "Solo's direction 2027-01-01: 'add a version that "
+                  "looks like Tony's Jarvis.' The Iron Man films' "
+                  "J.A.R.V.I.S. interface — cyan-blue translucent "
+                  "hologram, segmented rings and dial arcs around a "
+                  "glowing core — is the design inspiration only: "
+                  "the palette, the ring parameters and every line "
+                  "of drawing code are original to this project. "
+                  "No Marvel assets, logos or artwork. Pairs with "
+                  "the Stark Reactor colour style.",
+    },
 }
 
-HOLOGRAM_ORDER = ["classic", "gyroscope", "particle", "galaxy",
-                  "waveform", "glyph", "globe"]
-DEFAULT_HOLOGRAM = "classic"
+HOLOGRAM_ORDER = ["orb", "classic", "orbgyro", "gyroscope",
+                  "orbparticle", "particle", "orbgalaxy", "galaxy",
+                  "orbwave", "waveform", "orbglyph", "glyph",
+                  "orbglobe", "globe", "orbsaturn", "orbface",
+                  "orbhead", "holohead", "holorings", "holowaves",
+                  "holovoice", "reactor"]
+DEFAULT_HOLOGRAM = "orb"
+
+# Which gender of head the Orb Head face draws for each persona —
+# it follows the persona's VOICE, as Solo directed ("woman if the
+# voice is a woman, male if it looks like a male head"). Grounded in
+# the repo's own voice data: voice.py prefers a feminine system voice
+# for lilbear by name; personas.py and docs/PERSONAS.md use "his" for
+# Ultron and Gecko, "she/her" for Jocasta, Sage and Lilbear; the app
+# calls Jarvis "he"; the rest follow the persona's established
+# identity in docs/PERSONAS.md (FRIDAY, EDITH, Karen, Veronica, Agata,
+# Ada, Maya, Nona, Wren and Oracle are women; Vision, Heimdall and
+# Forge are men). Blip, a drone companion with no gendered voice in
+# any source, is deliberately unlisted: the renderer's fallback
+# (the app's picked voice style, else Jarvis's own "man") decides.
+PERSONA_VOICE_GENDERS = {
+    "jarvis": "man", "ultron": "man", "friday": "woman",
+    "jocasta": "woman", "lilbear": "woman",
+    "edith": "woman", "vision": "man", "karen": "woman",
+    "oracle": "woman", "gecko": "man", "veronica": "woman",
+    "forge": "man", "heimdall": "man", "agata": "woman",
+    "wren": "woman", "sage": "woman", "nona": "woman",
+    "ada": "woman", "maya": "woman", "stark": "man",
+}
 
 # Which hologram each persona wears (colour map PERSONA_STYLES,
 # design map PERSONA_DESIGNS).
@@ -639,6 +1357,9 @@ PERSONA_HOLOGRAMS = {
     # Ada & Maya (2027-01-01, persona sweep): declared holograms.
     "ada": "waveform",
     "maya": "waveform",
+    # Stark (2027-01-01, Solo's ask): the inventor's face is the
+    # Reactor Rings — his style's own face.
+    "stark": "reactor",
 }
 
 _HOLOGRAM_ALIASES = {
@@ -651,6 +1372,28 @@ _HOLOGRAM_ALIASES = {
     "glyph halo": "glyph", "glyph ring": "glyph", "glyphs": "glyph",
     "wireframe globe": "globe", "globe": "globe",
     "wireframe": "globe",
+    # The orb family (2027-01-01): every orb answers to its own name.
+    "original jarvis orb": "orb", "original orb": "orb",
+    "jarvis orb": "orb",
+    "gyro orb": "orbgyro", "gyroscope orb": "orbgyro",
+    "particle orb": "orbparticle",
+    "galaxy orb": "orbgalaxy",
+    "voice orb": "orbwave", "voice ring orb": "orbwave",
+    "glyph orb": "orbglyph",
+    "globe orb": "orbglobe", "wireframe orb": "orbglobe",
+    "saturn orb": "orbsaturn", "saturn": "orbsaturn",
+    "orb face": "orbface", "face orb": "orbface",
+    "orb head": "orbhead", "head orb": "orbhead",
+    "3d model head": "orbhead", "model head": "orbhead",
+    "3d head": "orbhead",
+    "hololucent head": "holohead", "translucent head": "holohead",
+    "hololucent rings": "holorings",
+    "hololucent waves": "holowaves",
+    "hollow voice": "holovoice", "voice only": "holovoice",
+    "just the voice": "holovoice",
+    # The reactor face (2027-01-01): Tony's Jarvis as an orb face.
+    "reactor rings": "reactor", "reactor ring": "reactor",
+    "stark reactor rings": "reactor",
 }
 _HOLOGRAM_ALIAS_KEYS = sorted(_HOLOGRAM_ALIASES, key=len, reverse=True)
 # Hologram names distinctive enough to claim a "use ..." sentence
@@ -663,6 +1406,14 @@ _DISTINCTIVE_HOLOGRAM_ALIASES = (
     "particle sphere", "particles", "galaxy core", "waveform ring",
     "glyph halo", "glyph ring", "glyphs", "wireframe globe", "globe",
     "wireframe",
+    "original jarvis orb", "original orb", "jarvis orb", "gyro orb",
+    "gyroscope orb", "particle orb", "galaxy orb", "voice orb",
+    "voice ring orb", "glyph orb", "globe orb", "wireframe orb",
+    "saturn orb", "saturn", "orb face", "face orb",
+    "orb head", "head orb",
+    "hololucent head", "translucent head", "hololucent rings",
+    "hololucent waves", "hollow voice",
+    "reactor rings", "stark reactor rings",
 )
 
 # Friendly words Solo might say -> style id. Longest phrases first so
@@ -673,6 +1424,29 @@ _ALIASES = {
     "cyan": "classic", "blue": "classic", "hologram blue": "classic",
     "crimson": "crimson", "ultron": "crimson", "blood red": "crimson",
     "dark red": "crimson",
+    "magenta pulse": "magenta", "magenta": "magenta", "hot pink": "magenta",
+    "pink": "magenta",
+    "cobalt deep": "cobalt", "cobalt": "cobalt", "deep blue": "cobalt",
+    "solar flare": "solar", "solar": "solar", "orange": "solar",
+    "glacier": "glacier", "ice blue": "glacier", "frost": "glacier",
+    "ember": "ember", "orange and black": "ember", "ember orange": "ember",
+    "royal": "royal", "royal purple": "royal", "purple and black": "royal",
+    "gilded": "gilded", "gilded gold": "gilded", "gold and black": "gilded",
+    "silver": "silver", "silver and black": "silver", "chrome": "silver",
+    "blue and gold": "bluegold", "blue gold": "bluegold",
+    "rose": "rose", "rose and black": "rose",
+    "teal and gold": "tealgold", "teal gold": "tealgold",
+    "aurora": "aurora", "northern lights": "aurora",
+    "peacock": "peacock",
+    # Stark Reactor (2027-01-01): Tony's Jarvis colour. The long
+    # phrases ride first so "reactor blue" never lands on Classic
+    # Cyan's bare "blue"; bare "stark" and the label fragment in
+    # STYLES resolve the rest. handle_command strips apostrophes,
+    # so the spoken "tony's" arrives as "tony s" — both are listed.
+    "stark reactor": "stark", "tony jarvis": "stark",
+    "tony's jarvis": "stark", "tony s jarvis": "stark",
+    "tonys jarvis": "stark", "tony stark": "stark",
+    "reactor blue": "stark", "stark": "stark",
     "gold": "gold", "amber": "gold", "warm": "gold", "friday": "gold",
     "emerald": "emerald", "green": "emerald", "teal": "emerald",
     "violet": "violet", "purple": "violet", "jocasta": "violet",
@@ -1190,6 +1964,10 @@ def web_payload():
             "particles": hologram["particles"],
             "waveform": hologram["waveform"],
             "spin": hologram["spin"], "pulse": hologram["pulse"],
+            # What the app page's stage draws: "orb" / "hybrid" faces
+            # are drawn as orbs; the first seven entries predate the
+            # field and are the head faces.
+            "face": hologram.get("face", "head"),
         }
     with _LOCK:
         state = _load_state()
@@ -1197,6 +1975,9 @@ def web_payload():
     persona_designs = {pid: design_for_persona(pid, state) for pid in _PERSONA_NAMES}
     persona_holograms = {pid: hologram_for_persona(pid, state)
                          for pid in _PERSONA_NAMES}
+    persona_voice_genders = {pid: PERSONA_VOICE_GENDERS[pid]
+                             for pid in PERSONA_HOLOGRAMS
+                             if pid in PERSONA_VOICE_GENDERS}
     return {
         "styles": styles,
         "order": list(STYLE_ORDER),
@@ -1207,6 +1988,7 @@ def web_payload():
         "holograms": holograms,
         "hologramOrder": list(HOLOGRAM_ORDER),
         "personaHolograms": persona_holograms,
+        "personaVoiceGenders": persona_voice_genders,
         "state": {"mode": state["mode"], "style": current_style(),
                   "persona": state["persona"], "design": state["design"],
                   "hologram": state["hologram"]},

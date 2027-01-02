@@ -191,6 +191,9 @@ VOICE_STYLES = {
     # (warm, unhurried).
     "ada": {"label": "Ada Clear", "pitch": 1.02, "rate": 182},
     "maya": {"label": "Maya Warm", "pitch": 1.06, "rate": 172},
+    # Stark (2027-01-01, Solo's ask): the inventor — fast talker, quick
+    # and dry. Pitch/speed only, like every preset here.
+    "stark": {"label": "Stark Quick", "pitch": 0.98, "rate": 200},
 }
 _style = None
 

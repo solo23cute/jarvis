@@ -250,6 +250,8 @@ _ALIASES = {
     "ada": "ada", "the programmer": "ada", "programmer": "ada",
     "coder": "ada", "the coder": "ada",
     "maya": "maya", "the desktop companion": "maya", "desktop companion": "maya",
+    "stark": "stark", "tony": "stark", "tony stark": "stark",
+    "inventor": "stark", "the inventor": "stark",
 }
 
 _FIELDS = ("id", "name", "tagline", "prompt", "greeting", "voice_style",

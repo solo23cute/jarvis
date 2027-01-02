@@ -62,14 +62,15 @@ EXPECTED = {"jarvis", "ultron", "friday", "lilbear",          # built in
             "veronica", "forge", "heimdall", "agata", "wren", "sage",
             "nona",                                            # found roster
             "blip",                                            # 2027-01-01 ask
-            "ada", "maya"}                                     # the sweep
+            "ada", "maya",                                     # the sweep
+            "stark"}                                           # 2027-01-01 ask
 
 
 class RosterTest(unittest.TestCase):
     def test_complete_roster_loads(self):
         allp = personas.all_personas()
         self.assertEqual(set(allp), EXPECTED)
-        self.assertEqual(len(allp), 20)
+        self.assertEqual(len(allp), 21)
 
     def test_every_persona_has_own_memory_and_voice(self):
         for pid, persona in personas.all_personas().items():
@@ -88,11 +89,59 @@ class RosterTest(unittest.TestCase):
 
     def test_switching_to_new_personas(self):
         import switcher
-        for pid in ("blip", "ada", "maya"):
+        for pid in ("blip", "ada", "maya", "stark"):
             message = switcher.set_persona(pid)
             self.assertIn(personas.get_persona(pid)["name"], message)
             self.assertEqual(personas.active_persona_id(), pid)
         switcher.set_persona("jarvis")
+
+
+class StarkTest(unittest.TestCase):
+    """Stark (2027-01-01, Solo's ask): Tony as a switchable brain who
+    talks like Stark — his own persona file, voice, delivery entry,
+    aliases, and the reactor look pairing in ui_styles."""
+
+    def test_stark_loads_with_inventor_character(self):
+        stark = personas.get_persona("stark")
+        self.assertIsNotNone(stark)
+        self.assertEqual(stark["name"], "Stark")
+        self.assertEqual(stark["memory_partition"], "stark")
+        self.assertEqual(stark["voice_style"], "stark")
+        self.assertIn("boss", stark["prompt"])
+        self.assertIn("inventor", stark["prompt"].lower())
+
+    def test_stark_aliases(self):
+        for alias in ("stark", "tony", "tony stark", "inventor",
+                      "the inventor"):
+            self.assertEqual(personas.get_persona(alias)["id"], "stark",
+                             alias)
+
+    def test_stark_voice_and_delivery(self):
+        self.assertIn("stark", voice.VOICE_STYLES)
+        self.assertEqual(voice.VOICE_STYLES["stark"]["label"],
+                         "Stark Quick")
+        self.assertIn("stark", voice_delivery.DEFAULT_DELIVERY)
+        self.assertEqual(
+            voice_delivery.DEFAULT_DELIVERY["stark"]["emotion"], "dry")
+
+    def test_stark_reactor_look_pairing(self):
+        # The pairing contract every file persona is held to (the
+        # test_research_personas pattern): the persona's declared
+        # accent/design/hologram in its JSON ARE its entries in the
+        # ui_styles persona maps — and Stark's declared look is the
+        # reactor pairing Solo asked for.
+        import ui_styles
+        stark = personas.get_persona("stark")
+        self.assertEqual(stark["accent"], "stark")
+        self.assertEqual(stark["design"], "hologram")
+        self.assertEqual(stark["hologram"], "reactor")
+        self.assertEqual(ui_styles.PERSONA_STYLES["stark"],
+                         stark["accent"])
+        self.assertEqual(ui_styles.PERSONA_DESIGNS["stark"],
+                         stark["design"])
+        self.assertEqual(ui_styles.PERSONA_HOLOGRAMS["stark"],
+                         stark["hologram"])
+        self.assertEqual(ui_styles.PERSONA_VOICE_GENDERS["stark"], "man")
 
 
 class DesktopShelfTest(unittest.TestCase):

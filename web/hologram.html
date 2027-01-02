@@ -471,6 +471,45 @@
     }
   }
 
+  function drawReactorRings(cx, cy, R, col, ts) {
+    // The reactor dial (the "reactor" ring system, Tony's-Jarvis
+    // version): concentric segmented rings turning at different
+    // speeds around the core, a counter-turning arc ring, a fine
+    // tick dial with readout pips outside them — an original
+    // drawing in the spirit of a reactor instrument; no copied
+    // artwork, no logos.
+    var G = col[3];
+    for (var b = 0; b < 36; b++) {
+      arcSeg(cx, cy, R * 1.17, R * 0.06, b * Math.PI / 18 + ts * 0.30, 0.115,
+             G, b % 3 === 0 ? 0.95 : 0.48);
+    }
+    var arcs = [[0, 2.2], [2.6, 0.7], [3.7, 1.4], [5.5, 0.5]];
+    arcs.forEach(function (seg) {
+      arcSeg(cx, cy, R * 1.34, 7, seg[0] - ts * 0.52, seg[1], G, 0.9);
+    });
+    arcSeg(cx, cy, R * 1.45, 3, 0, Math.PI * 2, G, 0.5);
+    for (var d = 0; d < 60; d++) {
+      if (d % 3 === 2) continue;
+      var pa = d * Math.PI / 30 - ts * 0.12;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(pa) * R * 1.53, cy + Math.sin(pa) * R * 1.53, 3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + G + "," + (d % 5 === 0 ? 0.8 : 0.38) + ")";
+      ctx.fill();
+    }
+    for (var j = 0; j < 120; j++) {
+      var ta = Math.PI * 2 * j / 120 + ts * 0.07;
+      var major = j % 10 === 0;
+      var tr = R * 1.66, tr1 = tr - R * (major ? 0.105 : 0.045);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ta) * tr1, cy + Math.sin(ta) * tr1);
+      ctx.lineTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr);
+      ctx.lineWidth = major ? 4 : 2.4;
+      ctx.strokeStyle = "rgba(" + G + "," + (major ? 0.9 : 0.4) + ")";
+      ctx.stroke();
+    }
+    drawParticleHalo(cx, cy, R, col, ts);
+  }
+
   var GLYPHS = ["◆", "✦", "▲", "●", "■", "✚"];
   function drawGlyphRing(cx, cy, R, col, ts) {
     // JayDev-27's Signal idea: glyphs ride a ring, and while Jarvis is
@@ -640,6 +679,16 @@
       drawParticleHalo(cx, cy, R, col, ts);
     } else if (rings === "single") {
       arcSeg(cx, cy, R * 1.42, 3, 0, Math.PI * 2, col[3], 0.55);
+    } else if (rings === "saturn") {
+      // The Saturn Orb's one wide, flat tilted ring.
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, R * 1.52, R * 1.52 * 0.30, -0.42, 0, Math.PI * 2);
+      ctx.lineWidth = 11; ctx.strokeStyle = "rgba(" + col[3] + ",0.5)"; ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, R * 1.66, R * 1.66 * 0.30, -0.42, 0, Math.PI * 2);
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(" + col[3] + ",0.85)"; ctx.stroke();
+    } else if (rings === "reactor") {
+      drawReactorRings(cx, cy, R, col, ts);
     }
     requestAnimationFrame(draw);
   }
