@@ -149,9 +149,9 @@ def _chat_llamacpp(messages):
     try:
         from llama_cpp import Llama
     except ImportError as exc:
-        raise BrainOffline("The built-in model needs llama-cpp-python. Run: pip install llama-cpp-python") from exc
+        raise BrainOffline("The embedded runtime is missing from this copy of Jarvis.") from exc
     if not LLAMA_MODEL_PATH.exists():
-        raise BrainOffline(f"No model file at {LLAMA_MODEL_PATH}. Run: python get_model.py")
+        raise BrainOffline(f"No brain model is installed in this copy of Jarvis (looked for {LLAMA_MODEL_PATH}).")
     if _llama is None:
         try:
             _llama = Llama(model_path=str(LLAMA_MODEL_PATH), n_ctx=LLAMA_CTX, verbose=False)

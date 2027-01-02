@@ -21,15 +21,19 @@ How that is built here:
   from main.py on a background thread) and stops it when he stops
   (stop(), plus atexit for the child process). From Solo's side there
   is no second program to open, ever.
-- **The model is a file in Jarvis's own folder.** GGUF weights live
-  in model_profiles.MODEL_DIR (Jarvis's data folder, jarvis_models/).
-  If no model file is there yet, the own brain is simply asleep:
-  everything falls back to the existing brains, and the status tools
-  explain the one-time, free, in-Jarvis download (get_model.py /
-  model_profiles.install_local_model, which asks Solo first and
-  renames the file to a neutral local name). The recommended model
-  (below) is a ~7B Q4 GGUF, about 4.7 GB — sized to fit the 6 GB
-  VRAM of Solo's RTX 1660 Ti Max-Q, with a ~3B fallback.
+- **The model ships inside Jarvis.** A GGUF model (the shelf's
+  vetted "steady-bear": Qwen2.5-1.5B-Instruct Q4_K_M, Apache-2.0,
+  ~1.0 GB) is bundled into the app at packaging time and lives at
+  config.BUNDLED_MODEL_PATH (`bundled_model/` inside the app).
+  installed_models() always counts it, so a fresh install has a
+  working brain from the first run — nothing to download, ever.
+  Bigger brains remain available as OPTIONAL shelf extras in
+  model_profiles.MODEL_DIR (Jarvis's data folder, jarvis_models/);
+  own_brain_download_model fetches one only when Solo asks for it.
+  Only if a copy of Jarvis somehow has no model anywhere is the own
+  brain asleep: everything falls back to the existing brains, and
+  the status tools say plainly that the model is missing from that
+  copy — they never pitch a download.
 - **Model choice rides the existing brain layers.** The model picker
   (model_picker.py, layer 1) informs which installed GGUF the own
   brain loads: Solo's saved override / the picker's recommendation
@@ -57,8 +61,10 @@ Packaging note (honest): this module is the complete integration and
 launcher. The llama.cpp runtime itself is bundled at packaging time —
 either `pip install llama-cpp-python` into Jarvis's environment, or a
 `llama-server` binary placed in the runtime folder (see
-docs/OWN-BRAIN.md and SETUP-PC.md). Until one of those is present,
-detection reports the brain asleep and the fallback brains serve.
+docs/OWN-BRAIN.md and SETUP-PC.md) — and so is the bundled brain
+model (see EMBEDDED-BRAIN-WORKFLOW-DIFF.md). Until the runtime is
+present, detection reports the brain asleep and the fallback brains
+serve.
 
 Free and local only. Original implementation; llama.cpp is MIT.
 """
@@ -76,9 +82,11 @@ _LOCK = threading.RLock()
 
 CHOICE_NAME = "Jarvis's own brain (embedded)"
 
-# The documented one-time download (free, from Hugging Face, through
-# model_profiles.install_local_model — which asks Solo first). The 7B
-# Q4_K_M file is ~4.7 GB: it fits a 6 GB VRAM card with room for
+# Optional extra brains Solo can ask Jarvis to fetch (free, from
+# Hugging Face, through model_profiles.install_local_model — which
+# asks Solo first). These are shelf extras only: the brain Jarvis
+# ships with is the bundled model in config.BUNDLED_MODEL_PATH. The
+# 7B Q4_K_M file is ~4.7 GB: it fits a 6 GB VRAM card with room for
 # context. The 3B is the smaller fallback for tight machines.
 RECOMMENDED_REPO = "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF"
 RECOMMENDED_FILE = "qwen2.5-coder-7b-instruct-q4_k_m.gguf"
@@ -360,14 +368,28 @@ def _model_dir():
 
 
 def installed_models():
-    """GGUF model files in Jarvis's own model folder (Paths, may be [])."""
-    folder = _model_dir()
-    if folder is None:
-        return []
+    """GGUF model files Jarvis carries (Paths, may be []).
+
+    That is the brain bundled inside the app itself (config's
+    BUNDLED_MODEL_PATH — present in every packaged copy) plus any
+    optional extra models in Jarvis's own model folder.
+    """
+    files = []
     try:
-        return sorted(folder.glob("*.gguf")) if folder.is_dir() else []
-    except OSError:
-        return []
+        import config
+        bundled = Path(config.BUNDLED_MODEL_PATH)
+        if bundled.is_file():
+            files.append(bundled)
+    except Exception:
+        pass
+    folder = _model_dir()
+    if folder is not None:
+        try:
+            if folder.is_dir():
+                files.extend(sorted(folder.glob("*.gguf")))
+        except OSError:
+            pass
+    return files
 
 
 def _choose_model(persona, files):
@@ -449,15 +471,10 @@ def detect(persona="", force=False):
         status["model_path"] = str(chosen)
     if runtime is None:
         status["error"] = (
-            "Jarvis's embedded runtime is not bundled in this copy yet "
-            "(packaging step: install llama-cpp-python or place a "
-            "llama-server binary in Jarvis's runtime folder).")
+            "Jarvis's embedded runtime is missing from this copy of Jarvis.")
     elif not files:
         status["error"] = (
-            "No brain model is installed yet. One free download, done "
-            "from inside Jarvis, fixes that: %s (%s), or the smaller "
-            "%s (%s)." % (RECOMMENDED_FILE, RECOMMENDED_REPO,
-                          FALLBACK_FILE, FALLBACK_REPO))
+            "No brain model is installed in this copy of Jarvis.")
     else:
         status["available"] = True
     with _LOCK:
@@ -663,7 +680,7 @@ def own_brain_status():
     status = detect(force=True)
     lines = ["%s: %s." % (CHOICE_NAME,
                           "AWAKE" if status["available"] else "asleep"),
-             "Runtime: %s." % (status["runtime"] or "not bundled in this copy yet"),
+             "Runtime: %s." % (status["runtime"] or "missing from this copy"),
              "Model folder: %s." % (_model_dir() or "(unknown)")]
     if status["models"]:
         lines.append("Installed models: %s." % ", ".join(status["models"][:12]))
@@ -684,11 +701,7 @@ def own_brain_models():
     """List the brain model files stored in Jarvis's own model folder, with sizes."""
     files = installed_models()
     if not files:
-        return ("No brain model is installed yet. The one-time free "
-                "download is %s from %s (about 4.7 GB, fits a 6 GB "
-                "graphics card), or the smaller %s from %s."
-                % (RECOMMENDED_FILE, RECOMMENDED_REPO,
-                   FALLBACK_FILE, FALLBACK_REPO))
+        return "No brain model is installed in this copy of Jarvis."
     lines = ["Brain models in %s:" % _model_dir()]
     for path in files:
         try:
@@ -700,7 +713,7 @@ def own_brain_models():
 
 
 def own_brain_download_model(repo_id="", filename=""):
-    """Download Jarvis's brain model into his own folder, from inside Jarvis. Only call this when Solo has said yes to the download. With no repo/file given, the recommended model is used (a ~7B Q4 GGUF that fits a 6 GB graphics card); the smaller fallback is in own_brain_models. Free; no account needed."""
+    """Download an OPTIONAL extra brain model into Jarvis's own folder, from inside Jarvis. Jarvis already ships with a built-in brain, so only call this when Solo has asked for a bigger extra brain. With no repo/file given, the recommended model is used (a ~7B Q4 GGUF that fits a 6 GB graphics card); the smaller fallback is in own_brain_models. Free; no account needed."""
     repo = str(repo_id or "").strip() or RECOMMENDED_REPO
     file = str(filename or "").strip() or RECOMMENDED_FILE
     try:

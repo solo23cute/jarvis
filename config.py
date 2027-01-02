@@ -135,6 +135,17 @@ DESKTOP_DRY_RUN = os.environ.get("JARVIS_DESKTOP_DRY_RUN", "0") == "1"
 # Folder that holds Jarvis's own files (knowledge guides, phone web app).
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # PyInstaller bundles files here
 
+# The brain Jarvis ships with: a GGUF model bundled inside the app at
+# packaging time (see EMBEDDED-BRAIN-WORKFLOW-DIFF.md). It is the shelf's
+# vetted "steady-bear" (Qwen2.5-1.5B-Instruct Q4_K_M, Apache-2.0, ~1.0 GB).
+# When it is present and Solo has not picked another model, it IS Jarvis's
+# model: a fresh install thinks with its own brain — nothing to download.
+BUNDLED_MODEL_FILENAME = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+BUNDLED_MODEL_PATH = BASE_DIR / "bundled_model" / BUNDLED_MODEL_FILENAME
+if not os.environ.get("JARVIS_GGUF", "").strip() \
+        and not LLAMA_MODEL_PATH.is_file() and BUNDLED_MODEL_PATH.is_file():
+    LLAMA_MODEL_PATH = BUNDLED_MODEL_PATH
+
 # Phone / browser access (python server.py). The token is created on first run and
 # must be sent with every chat request, so strangers on your Wi-Fi cannot use Jarvis.
 WEB_PORT = int(os.environ.get("JARVIS_PORT", "8765"))

@@ -27,6 +27,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import config  # noqa: E402
 import model_profiles  # noqa: E402
 import own_brain as ob  # noqa: E402
 
@@ -108,20 +109,40 @@ class DetectionTests(OwnBrainTestCase):
         self.assertEqual(status["model"], MODEL_NAME)
         self.assertIsNone(status["error"])
 
-    def test_no_model_yet_means_asleep_with_download_explained(self):
+    def test_no_model_anywhere_means_asleep_without_download_pitch(self):
         status = ob.detect("jarvis", force=True)
         self.assertFalse(status["available"])
-        self.assertIn(ob.RECOMMENDED_FILE, status["error"])
+        self.assertEqual(status["error"],
+                         "No brain model is installed in this copy of Jarvis.")
+        self.assertNotIn("download", status["error"].lower())
         self.assertIsNone(ob.try_chat([{"role": "user", "content": "hi"}]))
         with self.assertRaises(ob.OwnBrainUnavailable):
             ob.chat([{"role": "user", "content": "hi"}])
+
+    def test_bundled_model_counts_as_installed(self):
+        # The brain Jarvis ships with: a GGUF at config.BUNDLED_MODEL_PATH,
+        # outside the model folder. Detection must see it, so a packaged
+        # fresh install wakes up with a working brain and no error.
+        bundled = Path(self._tmp) / "bundled_model" / config.BUNDLED_MODEL_FILENAME
+        bundled.parent.mkdir()
+        bundled.write_bytes(b"\0" * 2048)
+        with mock.patch.object(config, "BUNDLED_MODEL_PATH", bundled):
+            status = ob.detect("jarvis", force=True)
+            self.assertTrue(status["available"])
+            self.assertIsNone(status["error"])
+            self.assertEqual(status["models"], [bundled.name])
+            self.assertEqual(status["model_path"], str(bundled))
+            out = ob.chat([{"role": "user", "content": "hello"}],
+                          persona="jarvis")
+            self.assertEqual(out, "hello")
+            self.assertEqual(self.runtime.started_with, [str(bundled)])
 
     def test_unbundled_runtime_means_asleep(self):
         self.add_model()
         ob.register_runtime(FakeRuntime(probe_ok=False))
         status = ob.detect("jarvis", force=True)
         self.assertFalse(status["available"])
-        self.assertIn("runtime is not bundled", status["error"])
+        self.assertIn("missing from this copy", status["error"])
 
     def test_no_runtime_resolvable_at_all(self):
         self.add_model()
@@ -300,9 +321,10 @@ class ToolsTests(OwnBrainTestCase):
         self.assertIn("fake embedded runtime", out)
         self.assertNotIn("api_key", out.lower())
 
-    def test_models_tool_lists_files_and_download_hint(self):
+    def test_models_tool_lists_files_without_download_pitch(self):
         out = ob.own_brain_models()
-        self.assertIn(ob.RECOMMENDED_FILE, out)
+        self.assertIn("No brain model is installed in this copy of Jarvis.", out)
+        self.assertNotIn("download", out.lower())
         self.add_model()
         out = ob.own_brain_models()
         self.assertIn(MODEL_NAME, out)

@@ -16,12 +16,10 @@ Terminal mode without the window: Jarvis.exe --console (or python launcher.py --
 """
 import atexit
 import os
-import shutil
 import sys
 import threading
 from pathlib import Path
 
-import get_model
 import main as jarvis_voice
 import server
 
@@ -95,36 +93,6 @@ def _stop_speech_server():
         pass
 
 
-def ensure_model():
-    """First run: offer to download the chat model (about 4.7 GB, once).
-
-    Jarvis still runs without the model (it uses the free online brain or built-in answers), so a
-    full or small disk never stops it from starting.
-    """
-    from config import DATA_ROOT, LLAMA_MODEL_PATH, LLM_BACKEND, MODEL_NEEDS_BYTES
-    if LLAMA_MODEL_PATH.exists():
-        return
-    try:
-        free = shutil.disk_usage(str(DATA_ROOT)).free
-    except OSError:
-        free = 0
-    if free < MODEL_NEEDS_BYTES:
-        print("Jarvis starts now without the big chat model.")
-        print(f"There is not enough free space at {DATA_ROOT} (needs about 6 GB).")
-        print("Jarvis can still start with its lightweight online or offline fallback. Install the full local brain later.")
-        print("Set JARVIS_DATA_DIR to a folder on a drive with space to get the model later.")
-        return
-    try:
-        answer = input("Jarvis can install its built-in local brain (about 2.5 GB). Download now? (yes/no): ")
-    except (EOFError, OSError):
-        return
-    if answer.strip().lower() in ("y", "yes"):
-        try:
-            get_model.main()
-        except Exception as exc:
-            print(f"Could not download the model now ({exc}). Jarvis still works without it.")
-
-
 def run():
     try:  # crisp DPI before any window (fuzzy-fix); gui.run repeats it safely
         import gui as _gui
@@ -165,7 +133,6 @@ def run():
     args = sys.argv[1:]
     console_mode = ("--text" in args or "--console" in args or os.environ.get("JARVIS_CONSOLE") == "1")
     if console_mode:
-        ensure_model()
         threading.Thread(target=start_web_app, daemon=True).start()
         _start_speech_server()
         sys.argv = ["main.py"] + (["--text"] if "--text" in args else [])
@@ -201,7 +168,6 @@ def run():
             "The Jarvis control panel could not open either (%s: %s). "
             "Falling back to the terminal assistant."
             % (type(exc).__name__, exc))
-    ensure_model()
     sys.argv = ["main.py"]
     jarvis_voice.main()
     _stop_speech_server()
