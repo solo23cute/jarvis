@@ -19,6 +19,7 @@
   };
 
   var THEMES = {
+    bear:   { bg: "#0a0103", panel: "#1c0509", line: "#c81e2b", accent: "#ff2a3c" },
     neon:   { bg: "#07090d", panel: "#0f1218", line: "#1c222d", accent: "#4f8ff7" },
     sunset: { bg: "#170f17", panel: "#2a1a26", line: "#472a3c", accent: "#fb7185" },
     ocean:  { bg: "#07131c", panel: "#0f2733", line: "#1b4050", accent: "#22d3ee" },
@@ -67,7 +68,7 @@
 
   function freshProfile() {
     return {
-      userName: "", jarvisName: "Jarvis", voiceOn: true, rate: 1, pitch: 1, theme: "neon", personality: "warm", boldCreative: true,
+      userName: "", jarvisName: "Jarvis", voiceOn: true, rate: 1, pitch: 1, theme: "bear", personality: "warm", boldCreative: true,
       city: "", facts: [], reminders: [], todos: [], calendar: [], mood: "", moodAt: 0,
       firstSeen: now(), lastSeen: now(), days: [], chats: 0, bond: 0, _seq: 1
     };

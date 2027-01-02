@@ -310,8 +310,13 @@ class BundledServerTests(OwnBrainTestCase):
 class ToolsTests(OwnBrainTestCase):
     def test_tools_registered(self):
         for name in ("own_brain_status", "own_brain_models",
-                     "own_brain_download_model", "own_brain_ask"):
+                     "own_brain_ask"):
             self.assertIn(name, ob.TOOLS)
+        # Solo's bar (2027-01-02): the download helper must NOT be an
+        # agent tool — Jarvis never decides to download a model; every
+        # brain is built in. It stays callable only via the labelled
+        # optional-extra route.
+        self.assertNotIn("own_brain_download_model", ob.TOOLS)
 
     def test_status_mentions_model_without_keys(self):
         self.add_model()

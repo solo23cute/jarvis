@@ -561,21 +561,44 @@ def system_prompt(persona_id=None):
 
 # ------------------------------------------------------- deterministic voice
 
+# (pattern, strong): a STRONG switch verb ("switch to Maya", "switch
+# brains to Maya", "get me Maya") with an unknown name earns a plain
+# "I don't have them — here is who I have" reply; a weak shape (bare
+# "be ...", "... mode") with an unknown name is left for the model,
+# so ordinary sentences are never hijacked.
 _SWITCH_PATTERNS = (
-    re.compile(r"^(?:hey )?(?:jarvis|ultron|friday)?[ ,]*"
-               r"(?:please )?(?:become|turn into|switch to|change to|load|be) "
-               r"(?:the )?(?P<who>[a-z -]+?)[.! ]*$"),
-    re.compile(r"^(?:hey )?(?:jarvis)?[ ,]*(?:please )?"
-               r"(?P<who>[a-z -]+?) mode[.! ]*$"),
-    re.compile(r"^back to (?P<who>[a-z -]+?)[.! ]*$"),
+    (re.compile(r"^(?:hey )?(?:jarvis|ultron|friday)?[ ,]*"
+                r"(?:please )?(?P<verb>become|turn into|switch to|change to|load|be) "
+                r"(?:the )?(?P<who>[a-z -]+?)[.! ]*$"), "verb"),
+    (re.compile(r"^(?:hey )?(?:jarvis)?[ ,]*(?:please )?"
+                r"(?:switch (?:brains|brain|personas|persona) to|talk to|get me) "
+                r"(?:the )?(?P<who>[a-z -]+?)[.! ]*$"), True),
+    (re.compile(r"^(?:hey )?(?:jarvis)?[ ,]*(?:please )?"
+                r"(?P<who>[a-z -]+?) mode[.! ]*$"), False),
+    (re.compile(r"^back to (?P<who>[a-z -]+?)[.! ]*$"), True),
 )
+
+# "Talk to you", "get me a coffee" — switch-shaped, but not switches.
+_NOT_A_SWITCH_WHO = ("you", "me", "him", "her", "them", "someone",
+                     "somebody", "a", "an")
+
+
+def _unknown_persona_reply(who):
+    names = ", ".join(p["name"] for p in all_personas().values())
+    return ("I don't have a persona called '%s'. The personas built "
+            "into me are: %s. Say 'switch to' one of those and I'll "
+            "switch right away." % (who.strip().title(), names))
 
 
 def handle_command(text):
     """Deterministic persona voice commands, quick_commands-style.
 
-    'Become Ultron', 'Ultron mode', 'switch to Friday', 'back to Jarvis' —
-    answered with no model at all, so switching works fully offline.
+    'Become Ultron', 'Ultron mode', 'switch to Friday', 'back to Jarvis',
+    'switch brains to Maya', 'talk to Stark', 'get me Friday' (Solo,
+    2027-01-02) — answered with no model at all, so switching works
+    fully offline, through the same set_active_persona the Switch
+    persona button ends at. An unknown name after a strong switch
+    verb gets a plain "I don't have them" reply listing the roster.
     Response styles ride along here too: 'Bold and Creative mode',
     'standard style', 'which style'.
     Returns the spoken reply, or None when the text is not a switch.
@@ -603,17 +626,27 @@ def handle_command(text):
     if low in ("which style", "what style", "current style",
                "which response style", "list styles", "what styles"):
         return list_response_styles()
-    for pattern in _SWITCH_PATTERNS:
+    for pattern, strong in _SWITCH_PATTERNS:
         m = pattern.match(low)
         if not m:
             continue
         who = m.group("who").strip()
+        if strong == "verb":
+            strong = m.group("verb") != "be"
         if who in ("normal", "yourself", "jarvis"):
             return switch_persona("jarvis")
         persona = get_persona(who)
         if persona is not None:
             return switch_persona(persona["id"])
-        return None  # a switch-shaped sentence for someone we do not know
+        # Unknown name. Strong switch verbs with a short, name-shaped
+        # target get the plain answer (Solo, 2027-01-02: say so and
+        # list who he has); anything else is ordinary talk — leave it
+        # for the model.
+        words = who.split()
+        if (strong and len(words) <= 3
+                and words[0] not in _NOT_A_SWITCH_WHO):
+            return _unknown_persona_reply(who)
+        return None
     return None
 
 

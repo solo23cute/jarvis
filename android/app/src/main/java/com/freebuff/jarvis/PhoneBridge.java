@@ -401,6 +401,16 @@ public class PhoneBridge {
                                 listening = false;
                                 ArrayList<String> list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                                 String text = (list != null && !list.isEmpty()) ? list.get(0) : "";
+                                // Noise floor (Solo, 2027-01-02): when
+                                // the recognizer reports a confidence
+                                // score and it is very low, the "speech"
+                                // was room noise — drop it instead of
+                                // letting it become a chat turn.
+                                float[] conf = results.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES);
+                                if (conf != null && conf.length > 0 && conf[0] < 0.30f) {
+                                    js("window.jarvisSpeech && window.jarvisSpeech('', '', false)");
+                                    return;
+                                }
                                 js("window.jarvisSpeech && window.jarvisSpeech(" + JSONObject.quote(text) + ", '', true)");
                             }
                         });
@@ -410,8 +420,12 @@ public class PhoneBridge {
                     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
                     intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
                     intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
-                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L);
+                    // Patient endpointing (Solo, 2027-01-02): she may
+                    // pause mid-thought. 3.0s of silence ends a turn,
+                    // 2.5s marks "possibly complete" — up from
+                    // 1.5s/1.2s, which cut her off mid-sentence.
+                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L);
+                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
                     listening = true;
                     recognizer.startListening(intent);
                 } catch (Exception e) {

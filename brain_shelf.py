@@ -617,7 +617,11 @@ def brain_shelf_desktop_download(model=""):
 TOOLS = {
     "brain_shelf_list": brain_shelf_list,
     "brain_shelf_pick": brain_shelf_pick,
-    "brain_shelf_download": brain_shelf_download,
+    # brain_shelf_download / brain_shelf_desktop_download are
+    # deliberately NOT agent tools (Solo's bar, 2027-01-02): every
+    # brain is built into Jarvis, and Jarvis must never decide on his
+    # own to download a model. Downloads happen only through the
+    # clearly-labelled optional-extra route — the switcher panel's
+    # Advanced section — where a person asks on purpose.
     "brain_shelf_desktop_list": brain_shelf_desktop_list,
-    "brain_shelf_desktop_download": brain_shelf_desktop_download,
 }

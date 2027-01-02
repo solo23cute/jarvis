@@ -777,6 +777,11 @@ def own_brain_ask(question="", persona=""):
 TOOLS = {
     "own_brain_status": own_brain_status,
     "own_brain_models": own_brain_models,
-    "own_brain_download_model": own_brain_download_model,
+    # own_brain_download_model is deliberately NOT an agent tool
+    # (Solo's bar, 2027-01-02): every brain is built into Jarvis, and
+    # Jarvis must never decide on his own to download a model. The
+    # function stays for the clearly-labelled optional-extra route
+    # (the switcher panel's Advanced section / a human-run script),
+    # where a person asks for a download on purpose.
     "own_brain_ask": own_brain_ask,
 }

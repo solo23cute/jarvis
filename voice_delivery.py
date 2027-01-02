@@ -78,6 +78,8 @@ DEFAULT_DELIVERY = {
     # Stark (2027-01-01, Solo's ask): dry wit is his home emotion, a
     # little larger than life and a touch quick.
     "stark": {"emotion": "dry", "intensity": 0.6, "rate": 1.05, "pitch": 1.0},
+    "hitachi": {"emotion": "calm", "intensity": 0.4, "rate": 0.98, "pitch": 1.0},
+    "sasuke": {"emotion": "serious", "intensity": 0.45, "rate": 1.0, "pitch": 0.97},
     # The rest of the roster (2027-01-01 completion): every persona gets
     # its own performance out of the box, as this module promises —
     # before this, these eleven silently fell back to NEUTRAL.

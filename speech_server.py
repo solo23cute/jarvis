@@ -343,7 +343,20 @@ def _handle(method, path, body, content_type):
             text = transcribe(audio)
         except RuntimeError as exc:
             return _error(503, str(exc))
-        return 200, "application/json", json.dumps({"text": text}).encode("utf-8")
+        payload = {"text": text}
+        # Speaker note (Solo, 2027-01-02): when Lady Bear's voiceprint
+        # is enrolled (voiceprint.py, stored on this PC only), every
+        # transcription also carries how well the voice matched hers,
+        # so callers can tell her apart from the room. A heuristic
+        # score, reported as-is — never a certainty.
+        try:
+            import voiceprint
+            match = voiceprint.verify(audio)
+            if match.get("enrolled"):
+                payload["speaker"] = match
+        except Exception:
+            pass
+        return 200, "application/json", json.dumps(payload).encode("utf-8")
     if method == "POST" and path in ("/v1/audio/speech", "/audio/speech"):
         try:
             payload = json.loads(body.decode("utf-8") or "{}")

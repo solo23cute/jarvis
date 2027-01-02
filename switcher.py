@@ -83,11 +83,33 @@ def _clean(value):
     return " ".join(str(value or "").split()).strip()[:160]
 
 
+def _bundled_model_name():
+    """The filename of the brain model bundled inside Jarvis, or "".
+
+    The packaged app carries one GGUF inside it (config's
+    BUNDLED_MODEL_PATH). When that file is actually present, it is
+    the own brain's model out of the box — never the picker's
+    recommendation, which may name a model that is not installed
+    and reads to Solo as a download demand.
+    """
+    try:
+        import config
+        if config.BUNDLED_MODEL_PATH.is_file():
+            return config.BUNDLED_MODEL_FILENAME
+    except Exception:
+        pass
+    return ""
+
+
 def brain_choice(persona=""):
     """The saved brain choice for a persona: {"choice", "model"}.
 
-    Defaults to the own brain with no named model — the behaviour
-    Jarvis has always had — when nothing was ever saved.
+    Defaults to the own brain — the behaviour Jarvis has always
+    had — when nothing was ever saved. When the own brain is the
+    choice and no model file was ever named, the model defaults to
+    the GGUF bundled inside Jarvis (when that file is present), so
+    the panel and the chat path name the real built-in brain
+    instead of "the picker's choice".
     """
     data = _load_settings()
     pid = str(persona or "").strip().lower()
@@ -102,7 +124,10 @@ def brain_choice(persona=""):
     choice = str(record.get("choice") or "own").strip().lower()
     if choice not in CHOICES:
         choice = "own"
-    return {"choice": choice, "model": _clean(record.get("model"))}
+    model = _clean(record.get("model"))
+    if choice == "own" and not model:
+        model = _bundled_model_name()
+    return {"choice": choice, "model": model}
 
 
 def _save_choice(persona, choice, model):
