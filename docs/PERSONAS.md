@@ -118,16 +118,17 @@ judejulius/jarvis, naveen-anon/JarvisAI, AbuZar-Ansarii/Jarvis
 VibE-CodeR-KRK's PALM. Most of those ship ONE assistant, not a roster —
 the only new multi-persona team genuinely found was a university
 J.A.R.V.I.S. multi-agent project (three agents: a head agent, a
-programming expert, a writing expert). Its two specialists join the
-roster here, written originally like everyone else:
+programming expert, a writing expert). Its programming specialist
+joins the roster here, written originally like everyone else. (Its
+writing specialist was first added as Maya too — she has since been
+re-grounded in the Jarvis-family project actually named Maya; see
+"Maya, done properly" below.)
 
 | Persona | Role (idea from) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
 |---|---|---|---|---|---|
 | **Ada** | The programming expert agent in a university J.A.R.V.I.S. multi-agent project write-up (UMBC independent study, 2026) | Ada Clear | `ada` + shared | on | violet / workbench / waveform |
-| **Maya** | The writing expert agent in the same project write-up | Maya Warm | `maya` + shared | off | emerald (declared accent word: teal) / soft / waveform |
 
-Say **"become Ada"** (or "the programmer" / "the coder"), and
-**"become Maya"** (or "the writer").
+Say **"become Ada"** (or "the programmer" / "the coder").
 
 ### Found in the sweep, not added — and why
 
@@ -149,6 +150,44 @@ Say **"become Ada"** (or "the programmer" / "the coder"), and
   self-evolution engine, not a persona. The same author's separate
   **Ultron** project is Ultron himself, already in the roster.
 - judejulius/jarvis (GPL-3.0) ships Jarvis alone — no roster to add.
+
+## Maya, done properly (2027-01-01)
+
+Solo asked for Maya grounded in the Jarvis project actually called
+Maya, so the sweep's quick add (a writing expert, borrowed from the
+university write-up above) was researched again and rebuilt. The
+project is **VedantJadhav701/maya-desktop-assistant** (Apache-2.0):
+a Jarvis-style desktop assistant named Maya who lives in a small
+window on a Windows desktop and works entirely by voice — the same
+species as Solo's Jarvis. (Other same-name projects were weighed and
+set aside: workvar's Maya AI is a front-desk receptionist product,
+limbuslabteam's Maya is a voice front-end for a coding-agent deck,
+and shaikhtaha258-maker's Maya AI is a macOS command clone; the
+desktop assistant is the one whose Maya is a full personal-assistant
+persona.)
+
+| Persona | Role (idea from) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Maya** | The desktop companion in VedantJadhav701/maya-desktop-assistant (Apache-2.0) | Maya Warm | `maya` + shared | off | emerald / soft / waveform |
+
+Only the name and the role idea come from the source project; every
+word of Maya's character here is written originally for Solo's
+Jarvis. What the research grounded, in her own words rather than
+theirs: she is voice-first and works the computer one step at a
+time, checking each step actually landed before taking the next;
+she stops talking the moment Solo takes over; she asks before
+anything that sends, deletes, pays, signs in or closes, and never
+touches passwords; she reads any message back before it can be
+sent; she learns from plain-word corrections and remembers them,
+including the words speech-to-text mangles; and she keeps reminders,
+the task list, and a private picture of Solo's work that Solo can
+read, correct, or have forgotten. Not taken: their code, their
+text, and their Caramel-2 voice model — Maya here speaks with the
+roster's own "Maya Warm" preset and her delivery entry in
+`voice_delivery.py`, like everyone else. Her declared accent is now
+emerald, a style the registry really has (the sweep entry declared
+"teal", which exists only as an alias for emerald). Say **"become
+Maya"** (or "the desktop companion") to switch to her.
 
 ## Ultron, honestly
 
