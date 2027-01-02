@@ -1247,6 +1247,17 @@ window.JARVIS_UI_STYLES = {
       "pulse": 0.5,
       "face": "orb"
     },
+    "bearface": {
+      "label": "Lilbear Hologram",
+      "blurb": "The little bear herself: Solo's holographic bear \u2014 round ears, red-and-black dreads, glasses and hoops, drawn in light over her projector base. The Bear UI's own face, and the face of the Bear Red/Black default look.",
+      "core": "solid",
+      "rings": "none",
+      "particles": "halo",
+      "waveform": "none",
+      "spin": 1.0,
+      "pulse": 0.5,
+      "face": "bear"
+    },
     "classic": {
       "label": "Classic Orb",
       "blurb": "The smooth glass orb with swirling energy inside and the design's own rings \u2014 the hologram Jarvis ships with.",
@@ -1477,10 +1488,22 @@ window.JARVIS_UI_STYLES = {
       "spin": 1.15,
       "pulse": 0.55,
       "face": "orb"
+    },
+    "eye": {
+      "label": "Hitachi Eye",
+      "blurb": "Hitachi's own eye: a red-and-black holographic eye \u2014 almond outline in light, an iris of concentric HUD rings, a glowing orb for a pupil, light-ray lashes \u2014 watching from over its projector base. It follows your pointer and blinks.",
+      "core": "rings",
+      "rings": "none",
+      "particles": "halo",
+      "waveform": "none",
+      "spin": 0.9,
+      "pulse": 0.6,
+      "face": "eye"
     }
   },
   "hologramOrder": [
     "orb",
+    "bearface",
     "classic",
     "orbgyro",
     "gyroscope",
@@ -1501,14 +1524,15 @@ window.JARVIS_UI_STYLES = {
     "holorings",
     "holowaves",
     "holovoice",
-    "reactor"
+    "reactor",
+    "eye"
   ],
   "personaHolograms": {
     "jarvis": "classic",
     "ultron": "gyroscope",
     "friday": "particle",
     "jocasta": "galaxy",
-    "lilbear": "classic"
+    "lilbear": "bearface"
   },
   "personaVoiceGenders": {
     "jarvis": "man",
@@ -1537,6 +1561,6 @@ window.JARVIS_UI_STYLES = {
     "style": "bear",
     "persona": "jarvis",
     "design": "hologram",
-    "hologram": "orb"
+    "hologram": "particle"
   }
 };

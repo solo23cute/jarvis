@@ -47,6 +47,35 @@ def _app_url(timeout=15.0):
     return f"http://127.0.0.1:{WEB_PORT}/" + (f"?token={tok}" if tok else "")
 
 
+def _wait_for_server(url, timeout=10.0):
+    """Wait until the web app actually answers an HTTP request.
+
+    The window used to open as soon as the token file existed, while
+    the server thread was still starting up (imports, the Discord
+    bot's auto-start, binding the socket). The page then had nothing
+    live behind it and the window sat frozen/"not responding" for
+    minutes on first launch. Now the window opens only once the app
+    behind it answers — any HTTP response counts, even an error —
+    so the first screen Solo sees is a working one. Returns False
+    when the server never answered in time (the caller still opens
+    the window, as before, and logs the problem).
+    """
+    import time
+    import urllib.error
+    import urllib.request
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=2) as resp:
+                resp.read(64)
+            return True
+        except urllib.error.HTTPError:
+            return True   # the server answered; that is all we need
+        except Exception:
+            time.sleep(0.25)
+    return False
+
+
 def _note_startup_problem(text):
     """Record a startup problem where it can be found, not swallowed.
 
@@ -147,7 +176,20 @@ def run():
     # recorded in jarvis-startup.log instead of failing silently.
     threading.Thread(target=start_web_app, daemon=True).start()
     _start_speech_server()
+    try:
+        # Warm the own brain in the background (it used to warm only
+        # in terminal mode, so the window's first chat paid the whole
+        # model-load cost and looked hung).
+        import own_brain
+        threading.Thread(target=own_brain.warm_up, daemon=True).start()
+    except Exception:
+        pass
     url = _app_url()
+    if not _wait_for_server(url):
+        _note_startup_problem(
+            "The Jarvis web app did not answer promptly after "
+            "starting; opening the window anyway — it may take a "
+            "little longer to come alive.")
     try:
         import app_window
         app_window.show_url(url)

@@ -739,6 +739,12 @@ PERSONA_STYLES = {
     # Stark (2027-01-01, Solo's ask): the inventor wears his own
     # reactor style — the pairing Solo asked for.
     "stark": "stark",
+    # Hitachi (2027-01-02, Solo's ask): the day-keeper wears Solo's
+    # own Bear Red/Black — its declared accent in its JSON file.
+    "hitachi": "bear",
+    # Sasuke (2027-01-02, Solo's ask): the anime game maker declares
+    # violet, like the galaxy he wears.
+    "sasuke": "violet",
 }
 
 # --------------------------------------------------------------------- designs
@@ -957,6 +963,10 @@ PERSONA_DESIGNS = {
     # Stark (2027-01-01, Solo's ask): the inventor wears the classic
     # hologram design under his reactor colours.
     "stark": "hologram",
+    # Hitachi & Sasuke (2027-01-02): the classic hologram design,
+    # like Jarvis.
+    "hitachi": "hologram",
+    "sasuke": "hologram",
 }
 
 _DESIGN_ALIASES = {
@@ -1298,15 +1308,54 @@ HOLOGRAMS = {
                   "No Marvel assets, logos or artwork. Pairs with "
                   "the Stark Reactor colour style.",
     },
+    "bearface": {
+        "label": "Lilbear Hologram",
+        "core": "solid", "rings": "none", "particles": "halo",
+        "waveform": "none", "spin": 1.0, "pulse": 0.5,
+        "face": "bear",
+        "blurb": "The little bear herself: Solo's holographic bear — "
+                 "round ears, red-and-black dreads, glasses and hoops, "
+                 "drawn in light over her projector base. The Bear "
+                 "UI's own face, and the face of the Bear Red/Black "
+                 "default look.",
+        "source": "Solo's direction 2027-01-02: the holographic bear "
+                  "picture she shared 2027-01-01 (red-and-black bear, "
+                  "dreads in a ponytail, glasses, hoops, scan-line "
+                  "hologram on a projector base) 'must be IN Jarvis, "
+                  "in the Bear UI — the little bear UI.' Drawn fresh "
+                  "in the app's own renderer from that reference; "
+                  "original drawing code, no copied artwork.",
+    },
+    "eye": {
+        "label": "Hitachi Eye",
+        "core": "rings", "rings": "none", "particles": "halo",
+        "waveform": "none", "spin": 0.9, "pulse": 0.6,
+        "face": "eye",
+        "blurb": "Hitachi's own eye: a red-and-black holographic eye "
+                 "— almond outline in light, an iris of concentric "
+                 "HUD rings, a glowing orb for a pupil, light-ray "
+                 "lashes — watching from over its projector base. "
+                 "It follows your pointer and blinks.",
+        "source": "Solo's direction 2027-01-02: 'make our own eye "
+                  "shaped character that Jarvises use' — her approved "
+                  "design (red/black holographic eye, ring iris, "
+                  "orb-core pupil, ray lashes, projector base) drawn "
+                  "fresh in the app's own renderer. An original "
+                  "design: no tomoe or anime-eye symbols, no "
+                  "character art, nothing copied.",
+    },
 }
 
-HOLOGRAM_ORDER = ["orb", "classic", "orbgyro", "gyroscope",
+HOLOGRAM_ORDER = ["orb", "bearface", "classic", "orbgyro", "gyroscope",
                   "orbparticle", "particle", "orbgalaxy", "galaxy",
                   "orbwave", "waveform", "orbglyph", "glyph",
                   "orbglobe", "globe", "orbsaturn", "orbface",
                   "orbhead", "holohead", "holorings", "holowaves",
-                  "holovoice", "reactor"]
-DEFAULT_HOLOGRAM = "orb"
+                  "holovoice", "reactor", "eye"]
+# The default face of the Bear Red/Black default look is the little
+# bear herself (Solo, 2027-01-02). The Original Jarvis Orb stays a
+# first-class switchable face, first in the picker after the bear.
+DEFAULT_HOLOGRAM = "bearface"
 
 # Which gender of head the Orb Head face draws for each persona —
 # it follows the persona's VOICE, as Solo directed ("woman if the
@@ -1337,7 +1386,9 @@ PERSONA_HOLOGRAMS = {
     "ultron": "gyroscope",
     "friday": "particle",
     "jocasta": "galaxy",
-    "lilbear": "classic",
+    # Lilbear wears her own face now (2027-01-02): the holographic
+    # bear Solo put into the Bear UI.
+    "lilbear": "bearface",
     # The found roster: each persona's declared hologram from its JSON file.
     "edith": "glyph",
     "vision": "globe",
@@ -1360,6 +1411,12 @@ PERSONA_HOLOGRAMS = {
     # Stark (2027-01-01, Solo's ask): the inventor's face is the
     # Reactor Rings — his style's own face.
     "stark": "reactor",
+    # Hitachi (2027-01-02, Solo's ask): the day-keeper's face is its
+    # own eye — the original eye character Solo approved.
+    "hitachi": "eye",
+    # Sasuke (2027-01-02, Solo's ask): the anime game maker wears
+    # the Galaxy Orb — his declared hologram in his JSON file.
+    "sasuke": "orbgalaxy",
 }
 
 _HOLOGRAM_ALIASES = {
@@ -1394,6 +1451,12 @@ _HOLOGRAM_ALIASES = {
     # The reactor face (2027-01-01): Tony's Jarvis as an orb face.
     "reactor rings": "reactor", "reactor ring": "reactor",
     "stark reactor rings": "reactor",
+    # The little bear's own face (2027-01-02): Solo's holographic bear.
+    "lilbear hologram": "bearface", "lilbear": "bearface",
+    "little bear": "bearface", "bear face": "bearface",
+    "bear hologram": "bearface",
+    # Hitachi's eye (2027-01-02): the day-keeper's signature face.
+    "hitachi eye": "eye", "watching eye": "eye", "the eye": "eye",
 }
 _HOLOGRAM_ALIAS_KEYS = sorted(_HOLOGRAM_ALIASES, key=len, reverse=True)
 # Hologram names distinctive enough to claim a "use ..." sentence
@@ -1519,6 +1582,12 @@ def resolve_persona(name):
         return key
     if key in ("lil bear", "bear"):
         return "lilbear"
+    # The full roster resolves by id too (2027-01-02): every persona
+    # is built in, so every persona in the look maps must be
+    # reachable here — Hitachi and Sasuke included, not just the
+    # first five.
+    if key in PERSONA_HOLOGRAMS:
+        return key
     return None
 
 

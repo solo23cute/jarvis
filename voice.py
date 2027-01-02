@@ -194,6 +194,11 @@ VOICE_STYLES = {
     # Stark (2027-01-01, Solo's ask): the inventor — fast talker, quick
     # and dry. Pitch/speed only, like every preset here.
     "stark": {"label": "Stark Quick", "pitch": 0.98, "rate": 200},
+    # Hitachi & Sasuke (2027-01-02, Solo's ask): the day-keeper with
+    # the eye (clear, steady, unhurried) and the anime game maker
+    # (cool, spare). Pitch/speed only, like every preset here.
+    "hitachi": {"label": "Hitachi Clear", "pitch": 1.0, "rate": 168},
+    "sasuke": {"label": "Sasuke Cool", "pitch": 0.92, "rate": 174},
 }
 _style = None
 
@@ -711,9 +716,20 @@ def listen(timeout=8, phrase_limit=12):
     """Record one spoken phrase and return the text (lower-case). Returns '' if nothing heard."""
     import speech_recognition as sr
     recognizer = sr.Recognizer()
-    recognizer.pause_threshold = 0.8
+    # Patient endpointing (Solo, 2027-01-02): 1.6s of silence ends a
+    # phrase, up from 0.8s — she may pause mid-thought and must not be
+    # cut off. One phrase is also the hard bound: a listen turn can
+    # never grow into an open-ended recording.
+    recognizer.pause_threshold = 1.6
     with sr.Microphone() as source:
         recognizer.adjust_for_ambient_noise(source, duration=0.4)
+        # Noise gate: after learning the room's ambient level, require
+        # clearly-above-the-room energy before anything counts as
+        # speech, so the TV and room noise don't trigger or pollute
+        # listening. (SpeechRecognition's recognizer applies its own
+        # noise handling on top of this threshold.)
+        recognizer.energy_threshold = max(
+            recognizer.energy_threshold * 1.5, 300)
         try:
             audio = recognizer.listen(source, timeout=timeout, phrase_time_limit=phrase_limit)
         except sr.WaitTimeoutError:

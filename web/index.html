@@ -213,6 +213,11 @@ header{border:1px solid var(--line);margin:10px 10px 0;background:var(--panel);b
 .hudTalk{width:100%;margin-bottom:6px;min-height:40px;padding:9px 14px;border-radius:var(--btn-radius,6px);border:1px solid var(--line);background:transparent;color:var(--text);font-size:14px;font-weight:600;text-align:left;cursor:pointer}
 .hudTalk:hover{border-color:var(--accent)}
 .hudcenter #stage{border:1px solid var(--line);flex:1 1 auto}
+/* Hololucent stage treatment (original, in the Bear Red/Black theme):
+   a fine scanline overlay and a soft glass sheen across the stage,
+   so the hologram reads as projected light on glass. Pure CSS —
+   repeating gradients, no images, no copied assets. */
+.hudcenter #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,42,60,.045) 0 1px,transparent 1px 3px),linear-gradient(115deg,rgba(255,255,255,.05) 0%,transparent 42%);mix-blend-mode:screen}
 .stageCorner{position:absolute;top:8px;font-family:Consolas,ui-monospace,monospace;font-size:10px;letter-spacing:1px;color:var(--accent2,var(--accent));line-height:1.5;pointer-events:none;z-index:2}
 .stageCorner.tl{left:10px;text-align:left}
 .stageCorner.tr{right:10px;text-align:right}
@@ -252,7 +257,7 @@ header{border:1px solid var(--line);margin:10px 10px 0;background:var(--panel);b
       <p>BRAIN&nbsp;&nbsp;<span id="sysBrain">—</span></p>
       <p>LOOK&nbsp;&nbsp;<span id="sysLook">—</span></p>
       <p>STATE&nbsp;&nbsp;<span id="sysState">READY</span></p>
-      <p class="mute">VOICE CORE // ONLINE</p>
+      <p class="mute">VOICE CORE // <span id="sysVoice">ONLINE</span></p>
     </section>
     <section class="hudpanel"><h2>// SUBSYSTEMS</h2>
       <p class="ok">● VOICE CORE ONLINE</p>
@@ -286,22 +291,27 @@ header{border:1px solid var(--line);margin:10px 10px 0;background:var(--panel);b
 <div id="panels">
   <div class="panel" id="p-memory"></div>
   <div class="panel" id="p-brains">
-    <h4>Switch Jarvis — brain, persona, look</h4>
-    <p style="font-size:12px;color:var(--mute)">One place to switch who Jarvis is, what he thinks with, and how he looks — the holographic face is one look setting among many. The same switches work in the PC app window and here through the PC link, and every switch applies right away and is remembered per persona.</p>
+    <h4>Switch Jarvis — persona, look</h4>
+    <p style="font-size:12px;color:var(--mute)">One place to switch who Jarvis is and how he looks — the holographic face is one look setting among many. Every persona is built into Jarvis and thinks with the brain inside him: pick a persona, tap Switch persona, done. There is no model to select and nothing to download. The same switches work in the PC app window and here through the PC link, and every switch applies right away and is remembered per persona.</p>
     <div id="switcherStatus" style="font-size:12px;color:var(--mute);margin:6px 0 10px">Loading the switcher…</div>
     <div class="field"><label for="swPersona">Persona — who you are talking to</label><select id="swPersona"><option value="">Connect to Jarvis PC to load personas</option></select></div>
     <div class="rrow"><button class="act" id="swPersonaGo">Switch persona</button></div>
-    <div class="field"><label for="swBrain">Brain — what they think with</label><select id="swBrain"></select></div>
-    <div class="field"><label for="swBrainModel">Own-brain model file (only for Jarvis's own brain)</label><select id="swBrainModel"><option value="">The picker's choice</option></select></div>
-    <div class="rrow"><button class="act" id="swBrainGo">Switch brain</button></div>
-    <div id="swBrainDetail" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
-    <div class="field"><label for="swShelf">Brain shelf — a downloadable brain for this persona</label><select id="swShelf"></select></div>
-    <div class="rrow"><button class="qb" id="swShelfPick">Give this brain to the persona</button><button class="qb" id="swShelfDownload">Download selected brain</button></div>
+    <p style="font-size:12px;color:var(--mute)">Brains: every persona above runs on Jarvis's built-in brain, already inside him. Optional extra brains live under Advanced at the bottom of this panel — nothing there is needed, and nothing there is ever required.</p>
     <div class="field"><label for="swStyle">Look — colours</label><select id="swStyle"></select></div>
     <div class="field"><label for="swDesign">Look — design</label><select id="swDesign"></select></div>
     <div class="field"><label for="swHologram">Face — holographic designs (the orbs, the head &amp; every face)</label><select id="swHologram"></select></div>
     <p style="font-size:12px;color:var(--mute)">Colours, design and face apply <b>live, right here in the app</b> — no restart, no browser, no settings files. The Face list holds the orb family — the Original Jarvis Orb first — the holographic head, and every Jarvis face design; pick one and the stage changes on the spot. The app opens in the flagship holographic look — Bear Red/Black, Classic Hologram design, Original Jarvis Orb face — until you pick your own.</p>
     <div class="rrow"><button class="act" id="swLookGo">Switch look</button><button class="qb" id="swRefresh">Refresh switcher</button></div>
+    <details id="swAdvanced" style="margin:10px 0">
+      <summary style="font-size:12px;color:var(--mute);cursor:pointer">Advanced — optional extra brains (not needed: every persona already thinks with the brain built into Jarvis)</summary>
+      <p style="font-size:12px;color:var(--mute)">Only for experimenting. The normal path never comes here: no persona needs a model picked, and Jarvis never asks for a download. Anything chosen here is an optional extra on top of the built-in brain.</p>
+      <div class="field"><label for="swBrain">Brain route (advanced)</label><select id="swBrain"></select></div>
+      <div class="field"><label for="swBrainModel">Own-brain model file (advanced)</label><select id="swBrainModel"><option value="">The brain inside Jarvis (bundled)</option></select></div>
+      <div class="rrow"><button class="act" id="swBrainGo">Switch brain</button></div>
+      <div id="swBrainDetail" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
+      <div class="field"><label for="swShelf">Brain shelf — an optional downloadable extra brain for this persona</label><select id="swShelf"></select></div>
+      <div class="rrow"><button class="qb" id="swShelfPick">Give this brain to the persona</button><button class="qb" id="swShelfDownload">Download selected brain</button></div>
+    </details>
     <div id="swSpecialists" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
     <h4>Jarvis specialist brains</h4>
     <p style="font-size:12px;color:var(--mute)">Distinct specialist personalities using Jarvis's configured brain. No separate public model download or paid unlock. A PC link is required to use these Python-backed specialist profiles from the phone.</p>
@@ -321,7 +331,7 @@ header{border:1px solid var(--line);margin:10px 10px 0;background:var(--panel);b
     <div class="field"><label for="sMood">Jarvis style</label><select id="sMood"><option value="warm">Warm</option><option value="witty">Witty</option><option value="calm">Calm</option><option value="energetic">Energetic</option></select></div>
     <div class="field"><label for="sDirect">Bold &amp; Creative style</label><select id="sDirect"><option value="1">On - bold, playful, creative answers</option><option value="0">Off - standard answers</option></select></div>
     <p style="font-size:12px;color:var(--mute)">Bold &amp; Creative style talks bold, playful and creative, and skips lectures and boilerplate warnings for lawful requests. It changes tone only — it still says no to real harm, like malware, attacks on other people's systems, or child abuse.</p>
-    <div class="field"><label for="sTheme">Colors</label><select id="sTheme"><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mono">Mono</option><option value="aurora">Aurora</option><option value="cherry">Cherry</option><option value="ember">Ember</option><option value="royal">Royal</option><option value="ice">Ice</option><option value="gold">Gold</option><option value="night">Night</option></select></div>
+    <div class="field"><label for="sTheme">Colors</label><select id="sTheme"><option value="bear">Bear Red/Black</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mono">Mono</option><option value="aurora">Aurora</option><option value="cherry">Cherry</option><option value="ember">Ember</option><option value="royal">Royal</option><option value="ice">Ice</option><option value="gold">Gold</option><option value="night">Night</option></select></div>
     <h4>Voice</h4>
     <div class="field"><label for="sHandsFree">Hands-free talk</label><select id="sHandsFree"><option value="1">On - always listening</option><option value="0">Off - tap mic to talk</option></select></div>
     <div class="field"><label for="sVoice">Speak replies</label><select id="sVoice"><option value="1">On</option><option value="0">Off</option></select></div>
@@ -329,6 +339,11 @@ header{border:1px solid var(--line);margin:10px 10px 0;background:var(--panel);b
     <div class="field"><label for="sPitch">Voice pitch</label><input id="sPitch" type="range" min="0.6" max="1.6" step="0.05"></div>
     <div class="field"><label for="sVoiceStyle">Voice style</label><select id="sVoiceStyle"><option value="default">Default - Jarvis</option><option value="terminator">Terminator - deep robot</option><option value="animated">Animated - bright cartoon</option><option value="sweet">Sweet girl - light and sweet</option><option value="shy">Shy kid - soft and slow</option><option value="announcer">Hype announcer - loud and fast</option><option value="robot">Robot - flat and deep</option><option value="villain">Villain - low and smooth</option><option value="narrator">Calm narrator - warm and steady</option></select></div>
     <div class="rrow"><button class="qb" id="sVoiceTry">Hear this voice</button></div>
+    <h4>Your voice — voiceprint</h4>
+    <p style="font-size:12px;color:var(--mute)">Jarvis can learn how YOUR voice sounds, so he can tell you apart from the TV and other people in the room. Enrol once on the PC app: Jarvis says three short lines out loud, you read each one back, and your voiceprint is stored on this PC only — never uploaded. It is a careful sound-match, not a fingerprint: Jarvis will say "that sounds like you" or "that does NOT sound like Lady Bear" with the score, honestly.</p>
+    <div class="row"><b>Voiceprint</b><span id="vpStatus">Checking…</span></div>
+    <div class="rrow"><button class="qb" id="vpEnroll">Enrol my voice (PC mic)</button><button class="qb" id="vpTest">Test my voice</button><button class="qb" id="vpClear">Forget my voiceprint</button></div>
+    <div id="vpResult" style="font-size:12px;color:var(--mute);margin:6px 0 10px"></div>
     <h4>About Jarvis Mobile</h4>
     <p id="appAbout" style="font-size:12px;color:var(--mute)">Jarvis Mobile v5.2 - phones, tablets and browsers. It has its own brain and works without a PC link. Jarvis was made by thatladybears (ThatLadyBears on Twitch).</p>
     <h4>Jarvis numbers (in-app calls)</h4>
@@ -664,7 +679,11 @@ let token = lsGet("jarvisToken") || "";
 // switcher sets) first, then this page's own saved keys, which are the
 // same keys the hologram page uses (jarvisTheme / jarvisDesign /
 // jarvisHologram), so a look picked anywhere is the look everywhere.
-const UI_FLAGSHIP = { style: "bear", design: "hologram", hologram: "orb" };
+// Flagship default (Solo, 2027-01-02): Bear Red/Black colours, the
+// Classic Hologram design, and the little bear herself as the face —
+// her holographic bear belongs in the Bear UI. The Original Jarvis
+// Orb remains a first-class switchable face in the picker.
+const UI_FLAGSHIP = { style: "bear", design: "hologram", hologram: "bearface" };
 let uiLook = { style: UI_FLAGSHIP.style, design: UI_FLAGSHIP.design, hologram: UI_FLAGSHIP.hologram };
 let uiLookSource = lsGet("jarvisUiLookSource") || "registry";   // "core" when Settings > Colors was picked last
 function uiRegistry() { return (typeof window !== "undefined" && window.JARVIS_UI_STYLES) || null; }
@@ -725,6 +744,13 @@ function loadUiStyles() {
   sc.id = "uiStylesDyn";
   sc.src = "ui_styles.js?look=" + Date.now();
   sc.onload = () => applyUiLook();
+  sc.onerror = () => {
+    // Never fail silently: a missing look registry is exactly why the
+    // stage once stayed in the wrong colours with no explanation.
+    const msg = "The look files (ui_styles.js) could not be loaded from Jarvis, so colours/design/face cannot change right now.";
+    const st = $("switcherStatus"); if (st) st.textContent = msg;
+    const fs = $("hudFrameStatus"); if (fs) fs.textContent = msg;
+  };
   document.head.appendChild(sc);
 }
 
@@ -1130,12 +1156,18 @@ function drawOrbFace(t, OC, holo, dsgn, st) {
   const pulseAmt = (typeof holo.pulse === "number") ? holo.pulse : 0.5;
   const cy = 128 + Math.sin(t * 1.35) * 1.8;
   const R = 56 * (1 + (0.005 + 0.05 * pulseAmt) * orbLevel * st.pulse);
-  const glow = fctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 2.15);
-  glow.addColorStop(0, "rgba(" + col[3] + ",0.42)");
-  glow.addColorStop(0.55, "rgba(" + col[3] + ",0.16)");
+  // Audio-reactive aura (original implementation of the dual-hologram
+  // idea): the halo around the core breathes with the LIVE voice
+  // energy (orbLevel) — it swells and brightens as Jarvis speaks,
+  // settles back when he is quiet — in the active style's own glow
+  // colour, so Bear Red/Black wears a red aura.
+  const auraR = R * (2.15 + 0.55 * orbLevel);
+  const glow = fctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, auraR);
+  glow.addColorStop(0, "rgba(" + col[3] + "," + (0.34 + 0.26 * orbLevel) + ")");
+  glow.addColorStop(0.55, "rgba(" + col[3] + "," + (0.12 + 0.12 * orbLevel) + ")");
   glow.addColorStop(1, "rgba(" + col[3] + ",0)");
   fctx.fillStyle = glow;
-  fctx.beginPath(); fctx.arc(cx, cy, R * 2.15, 0, Math.PI * 2); fctx.fill();
+  fctx.beginPath(); fctx.arc(cx, cy, auraR, 0, Math.PI * 2); fctx.fill();
   const core = holo.core || "solid";
   if (core === "particles") {
     orbParticleSphere(cx, cy, R, col, orbLevel, ts, st.pulse);
@@ -1348,6 +1380,290 @@ function drawModelHeadGender(woman, cx, G, grad) {
 // a band of light. Both breathe with the same eased voice energy
 // (orbLevel) the orb faces use, driven by the app's real speaking /
 // listening / thinking state — never a free-running loop.
+// ---------------------------------------------------------------------
+// The little bear's own face (Solo, 2027-01-02): her holographic bear
+// from the picture she shared — round ears, red-and-black dreads with
+// bead cuffs, glasses, hoop earrings, scan-line treatment over a
+// projector base — drawn fresh here in the renderer's own holographic
+// stroke language. Original drawing code; no copied artwork.
+function drawBearFace(t, OC, holo, dsgn, st) {
+  const W = faceCv.width, cx = W / 2;
+  const target = st.speaking ? 1.0 : st.listening ? 0.85 : st.thinking ? 0.6 : 0.3;
+  orbLevel += (target - orbLevel) * 0.06;
+  const G = OC.glow;
+  const bob = Math.sin(t * 1.35) * 1.8;
+  const cy = 112 + bob;
+  const gx = rigX * 6, gy = rigY * 4;
+  // Aura, breathing with the voice like the orb's.
+  const aura = fctx.createRadialGradient(cx, cy, 20, cx, cy, 118 + 26 * orbLevel);
+  aura.addColorStop(0, "rgba(" + G + "," + (0.30 + 0.22 * orbLevel) + ")");
+  aura.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = aura;
+  fctx.fillRect(0, 0, W, faceCv.height);
+  // Projector base + light cone (the hololucent presentation).
+  fctx.save();
+  fctx.beginPath();
+  fctx.moveTo(cx - 34, 236); fctx.lineTo(cx - 62, cy + 66);
+  fctx.lineTo(cx + 62, cy + 66); fctx.lineTo(cx + 34, 236);
+  fctx.closePath();
+  const cone = fctx.createLinearGradient(0, cy + 60, 0, 238);
+  cone.addColorStop(0, "rgba(" + G + ",0)");
+  cone.addColorStop(1, "rgba(" + G + ",0.20)");
+  fctx.fillStyle = cone; fctx.fill();
+  fctx.beginPath(); fctx.ellipse(cx, 238, 56, 10, 0, 0, Math.PI * 2);
+  fctx.fillStyle = "rgba(" + G + ",0.20)"; fctx.fill();
+  fctx.beginPath(); fctx.ellipse(cx, 238, 56, 10, 0, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",0.9)"; fctx.lineWidth = 1.6; fctx.stroke();
+  fctx.beginPath(); fctx.ellipse(cx, 238, 34, 6, 0, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",0.65)"; fctx.lineWidth = 1.2; fctx.stroke();
+  fctx.beginPath(); fctx.ellipse(cx, 234, 12, 3, 0, 0, Math.PI * 2);
+  fctx.fillStyle = "rgba(255,240,242,0.9)"; fctx.fill();
+  fctx.restore();
+  fctx.save();
+  fctx.translate(gx * 0.4, gy * 0.4);
+  // Shoulders / bust line under the head.
+  fctx.beginPath();
+  fctx.ellipse(cx, cy + 96, 62, 26, 0, Math.PI * 1.08, Math.PI * 1.92);
+  fctx.strokeStyle = "rgba(" + G + ",0.75)"; fctx.lineWidth = 2; fctx.stroke();
+  // Ears.
+  [-52, 52].forEach(function (dx) {
+    fctx.beginPath(); fctx.arc(cx + dx, cy - 50, 21, 0, Math.PI * 2);
+    fctx.fillStyle = OC.deep; fctx.fill();
+    fctx.strokeStyle = "rgba(" + G + ",0.95)"; fctx.lineWidth = 2.2; fctx.stroke();
+    fctx.beginPath(); fctx.arc(cx + dx, cy - 50, 10, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",0.55)"; fctx.lineWidth = 1.4; fctx.stroke();
+  });
+  // Head.
+  fctx.beginPath(); fctx.arc(cx, cy, 58, 0, Math.PI * 2);
+  fctx.fillStyle = OC.deep; fctx.globalAlpha = 0.88; fctx.fill(); fctx.globalAlpha = 1;
+  fctx.strokeStyle = "rgba(" + G + ",0.95)"; fctx.lineWidth = 2.4;
+  fctx.shadowColor = "rgba(" + G + ",0.8)"; fctx.shadowBlur = 9; fctx.stroke();
+  fctx.shadowBlur = 0;
+  // Dreads: thick strands falling both sides, red and black
+  // alternating, bead cuffs near the ends of every other strand.
+  const strands = [-58, -47, -36, 36, 47, 58];
+  strands.forEach(function (dx, i) {
+    const sway = Math.sin(t * 1.1 + i * 1.7) * 2.2;
+    const topX = cx + dx * 0.72, topY = cy - 48 + Math.abs(dx) * 0.18;
+    const endX = cx + dx + sway, endY = cy + 74 + (i % 3) * 7;
+    fctx.beginPath();
+    fctx.moveTo(topX, topY);
+    fctx.quadraticCurveTo(cx + dx * 1.12 + sway, cy + 6, endX, endY);
+    fctx.strokeStyle = i % 2 ? OC.deep : OC.mid;
+    fctx.lineWidth = 7.5; fctx.lineCap = "round"; fctx.stroke();
+    fctx.beginPath();
+    fctx.moveTo(topX, topY);
+    fctx.quadraticCurveTo(cx + dx * 1.12 + sway, cy + 6, endX, endY);
+    fctx.strokeStyle = "rgba(" + G + ",0.5)"; fctx.lineWidth = 2; fctx.stroke();
+    if (i % 2 === 0) {  // the bead cuff
+      fctx.beginPath();
+      fctx.moveTo(endX - sway * 0.3, endY - 15);
+      fctx.lineTo(endX, endY - 6);
+      fctx.strokeStyle = OC.mid; fctx.lineWidth = 9; fctx.stroke();
+      fctx.strokeStyle = "rgba(255,235,238,0.75)"; fctx.lineWidth = 2; fctx.stroke();
+    }
+  });
+  // A gathered fall at the top — the ponytail's root.
+  fctx.beginPath(); fctx.arc(cx, cy - 56, 13, Math.PI, Math.PI * 2);
+  fctx.strokeStyle = OC.mid; fctx.lineWidth = 6; fctx.stroke();
+  // Hoop earrings.
+  [-59, 59].forEach(function (dx) {
+    fctx.beginPath(); fctx.arc(cx + dx, cy + 20, 9, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + ",0.9)"; fctx.lineWidth = 1.8; fctx.stroke();
+  });
+  // Face (shifts a little with the gaze).
+  fctx.save(); fctx.translate(gx, gy);
+  // Muzzle + nose + mouth (the mouth moves while she speaks).
+  fctx.beginPath(); fctx.ellipse(cx, cy + 27, 21, 13, 0, 0, Math.PI * 2);
+  fctx.fillStyle = "rgba(" + G + ",0.20)"; fctx.fill();
+  fctx.strokeStyle = "rgba(" + G + ",0.6)"; fctx.lineWidth = 1.2; fctx.stroke();
+  fctx.beginPath(); fctx.ellipse(cx, cy + 17, 7.5, 5, 0, 0, Math.PI * 2);
+  fctx.fillStyle = "#16030a"; fctx.fill();
+  fctx.strokeStyle = "rgba(255,235,238,0.8)"; fctx.lineWidth = 1; fctx.stroke();
+  const open = st.speaking ? 2.2 + 3.4 * orbLevel * (0.5 + 0.5 * st.pulse) : 0.8;
+  fctx.beginPath(); fctx.ellipse(cx, cy + 29, 5.5, open, 0, 0, Math.PI);
+  fctx.strokeStyle = "rgba(255,235,238,0.9)"; fctx.lineWidth = 1.6; fctx.stroke();
+  // Eyes: bright, with lashes.
+  [-24, 24].forEach(function (dx) {
+    const ex = cx + dx, ey = cy - 7;
+    fctx.beginPath(); fctx.arc(ex, ey, 8.6, 0, Math.PI * 2);
+    fctx.fillStyle = "#fff5f6"; fctx.fill();
+    fctx.beginPath(); fctx.arc(ex + rigX * 2.4, ey + rigY * 1.8, 5.2, 0, Math.PI * 2);
+    fctx.fillStyle = OC.mid; fctx.fill();
+    fctx.beginPath(); fctx.arc(ex + rigX * 2.4, ey + rigY * 1.8, 2.5, 0, Math.PI * 2);
+    fctx.fillStyle = "#16030a"; fctx.fill();
+    fctx.beginPath(); fctx.arc(ex + rigX * 2.4 + 1.6, ey + rigY * 1.8 - 1.6, 1.1, 0, Math.PI * 2);
+    fctx.fillStyle = "#ffffff"; fctx.fill();
+    for (let l = 0; l < 3; l++) {
+      const la = -2.25 + l * 0.38 + (dx < 0 ? -0.25 : 0.25);
+      fctx.beginPath();
+      fctx.moveTo(ex + Math.cos(la) * 8.4, ey + Math.sin(la) * 8.4);
+      fctx.lineTo(ex + Math.cos(la) * 12.6, ey + Math.sin(la) * 12.6);
+      fctx.strokeStyle = "rgba(255,235,238,0.9)"; fctx.lineWidth = 1.4; fctx.stroke();
+    }
+  });
+  // Glasses: rounded frames, bridge and temples — her red-and-black pair.
+  [-24, 24].forEach(function (dx) {
+    fctx.beginPath();
+    if (fctx.roundRect) fctx.roundRect(cx + dx - 15.5, cy - 19, 31, 25, 7);
+    else fctx.rect(cx + dx - 15.5, cy - 19, 31, 25);
+    fctx.strokeStyle = "#1a0208"; fctx.lineWidth = 3.6; fctx.stroke();
+    fctx.strokeStyle = "rgba(" + G + ",0.85)"; fctx.lineWidth = 1.3; fctx.stroke();
+  });
+  fctx.beginPath(); fctx.moveTo(cx - 8.5, cy - 10); fctx.lineTo(cx + 8.5, cy - 10);
+  fctx.strokeStyle = "#1a0208"; fctx.lineWidth = 3.2; fctx.stroke();
+  fctx.beginPath(); fctx.moveTo(cx - 39.5, cy - 13); fctx.lineTo(cx - 55, cy - 17);
+  fctx.moveTo(cx + 39.5, cy - 13); fctx.lineTo(cx + 55, cy - 17);
+  fctx.strokeStyle = "rgba(" + G + ",0.7)"; fctx.lineWidth = 2.2; fctx.stroke();
+  fctx.restore();
+  // Scan-line treatment across the whole form + a travelling band.
+  fctx.save();
+  fctx.beginPath(); fctx.arc(cx, cy, 59, 0, Math.PI * 2); fctx.clip();
+  fctx.fillStyle = "rgba(" + G + ",0.06)";
+  for (let y = cy - 60; y < cy + 62; y += 4) fctx.fillRect(cx - 62, y, 124, 1);
+  const scanY = cy - 60 + ((t * 30) % 124);
+  const band = fctx.createLinearGradient(0, scanY - 7, 0, scanY + 7);
+  band.addColorStop(0, "rgba(" + G + ",0)");
+  band.addColorStop(0.5, "rgba(" + G + ",0.20)");
+  band.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = band; fctx.fillRect(cx - 62, scanY - 7, 124, 14);
+  fctx.restore();
+  fctx.restore();
+}
+
+// ---------------------------------------------------------------------
+// Kestrel's eye (Solo, 2027-01-02 — her approved design): a red-and-
+// black holographic eye: almond outline in light, an iris of
+// concentric HUD rings, a glowing orb for a pupil, light-ray lashes,
+// over a projector base. It follows the pointer and blinks. An
+// original design — no tomoe or anime-eye symbols, nothing copied.
+function drawEyeFace(t, OC, holo, dsgn, st) {
+  const W = faceCv.width, cx = W / 2;
+  const target = st.speaking ? 1.0 : st.listening ? 0.85 : st.thinking ? 0.6 : 0.3;
+  orbLevel += (target - orbLevel) * 0.06;
+  const G = OC.glow;
+  const bob = Math.sin(t * 1.2) * 1.6;
+  const cy = 106 + bob;
+  // Blink: a ~0.16s closure every ~4.4s, eased.
+  const cyc = (t % 4.4);
+  const blink = cyc > 4.22 ? Math.sin((cyc - 4.22) / 0.18 * Math.PI) : 0;
+  const openK = 1 - 0.92 * blink;
+  const HW = 106, HH = 56 * openK;
+  // Aura.
+  const aura = fctx.createRadialGradient(cx, cy, 16, cx, cy, 122 + 24 * orbLevel);
+  aura.addColorStop(0, "rgba(" + G + "," + (0.30 + 0.22 * orbLevel) + ")");
+  aura.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = aura;
+  fctx.fillRect(0, 0, W, faceCv.height);
+  // Projector base + light cone.
+  fctx.save();
+  fctx.beginPath();
+  fctx.moveTo(cx - 34, 234); fctx.lineTo(cx - 84, cy + 44);
+  fctx.lineTo(cx + 84, cy + 44); fctx.lineTo(cx + 34, 234);
+  fctx.closePath();
+  const cone = fctx.createLinearGradient(0, cy + 40, 0, 236);
+  cone.addColorStop(0, "rgba(" + G + ",0)");
+  cone.addColorStop(1, "rgba(" + G + ",0.18)");
+  fctx.fillStyle = cone; fctx.fill();
+  fctx.beginPath(); fctx.ellipse(cx, 236, 58, 10, 0, 0, Math.PI * 2);
+  fctx.fillStyle = "rgba(" + G + ",0.20)"; fctx.fill();
+  fctx.strokeStyle = "rgba(" + G + ",0.9)"; fctx.lineWidth = 1.6; fctx.stroke();
+  fctx.beginPath(); fctx.ellipse(cx, 236, 34, 6, 0, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",0.65)"; fctx.lineWidth = 1.2; fctx.stroke();
+  fctx.restore();
+  // Faint outer HUD arcs, turning slowly (the reference's orbit arcs).
+  fctx.save();
+  fctx.translate(cx, cy); fctx.rotate(t * 0.05);
+  fctx.setLineDash([3, 9]);
+  fctx.beginPath(); fctx.arc(0, 0, 122, -0.5, 1.15); fctx.strokeStyle = "rgba(" + G + ",0.4)"; fctx.lineWidth = 1.2; fctx.stroke();
+  fctx.beginPath(); fctx.arc(0, 0, 122, Math.PI - 0.5, Math.PI + 1.15); fctx.stroke();
+  fctx.restore(); fctx.setLineDash([]);
+  // The almond outline (double, glowing).
+  function almondPath(scale) {
+    const hw = HW * scale, hh = HH * scale;
+    fctx.beginPath();
+    fctx.moveTo(cx - hw, cy);
+    fctx.quadraticCurveTo(cx, cy - hh * 1.18, cx + hw, cy);
+    fctx.quadraticCurveTo(cx, cy + hh * 1.18, cx - hw, cy);
+    fctx.closePath();
+  }
+  fctx.save();
+  almondPath(1);
+  fctx.strokeStyle = "rgba(" + G + ",0.95)"; fctx.lineWidth = 2.6;
+  fctx.shadowColor = "rgba(" + G + ",0.85)"; fctx.shadowBlur = 10; fctx.stroke();
+  fctx.shadowBlur = 0;
+  almondPath(0.93);
+  fctx.strokeStyle = "rgba(" + G + ",0.45)"; fctx.lineWidth = 1.2; fctx.stroke();
+  // Inside the eye: clip, then iris + scan lines.
+  almondPath(0.97); fctx.clip();
+  const ix = cx + rigX * 11, iy = cy + rigY * 6;
+  const irisGlow = fctx.createRadialGradient(ix, iy, 2, ix, iy, 52);
+  irisGlow.addColorStop(0, "rgba(" + G + ",0.35)");
+  irisGlow.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = irisGlow;
+  fctx.fillRect(cx - HW, cy - HH - 8, HW * 2, (HH + 8) * 2);
+  // Concentric HUD rings — solid, dashed counter-turning, tick ring.
+  const rings = [46, 38, 30, 22];
+  rings.forEach(function (r, i) {
+    fctx.beginPath(); fctx.arc(ix, iy, r, 0, Math.PI * 2);
+    fctx.strokeStyle = "rgba(" + G + "," + (0.75 - i * 0.13) + ")";
+    fctx.lineWidth = i === 0 ? 2 : 1.3; fctx.stroke();
+  });
+  fctx.save();
+  fctx.translate(ix, iy); fctx.rotate(t * 0.25);
+  fctx.setLineDash([14, 8]);
+  fctx.beginPath(); fctx.arc(0, 0, 42, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",0.65)"; fctx.lineWidth = 3; fctx.stroke();
+  fctx.restore();
+  fctx.save();
+  fctx.translate(ix, iy); fctx.rotate(-t * 0.16);
+  fctx.setLineDash([4, 6]);
+  fctx.beginPath(); fctx.arc(0, 0, 34, 0, Math.PI * 2);
+  fctx.strokeStyle = "rgba(" + G + ",0.55)"; fctx.lineWidth = 2; fctx.stroke();
+  fctx.restore(); fctx.setLineDash([]);
+  for (let k = 0; k < 60; k++) {
+    const a = k * Math.PI / 30 + t * 0.05;
+    const r1 = 47.5, r2 = k % 5 === 0 ? 53 : 50;
+    fctx.beginPath();
+    fctx.moveTo(ix + Math.cos(a) * r1, iy + Math.sin(a) * r1);
+    fctx.lineTo(ix + Math.cos(a) * r2, iy + Math.sin(a) * r2);
+    fctx.strokeStyle = "rgba(" + G + ",0.5)"; fctx.lineWidth = 1; fctx.stroke();
+  }
+  // The pupil: a glowing orb core that swells with the voice.
+  const pr = 10.5 * (1 + 0.22 * orbLevel * st.pulse);
+  const pupil = fctx.createRadialGradient(ix, iy, 0, ix, iy, pr * 1.9);
+  pupil.addColorStop(0, "#fff6f7");
+  pupil.addColorStop(0.35, OC.core);
+  pupil.addColorStop(0.7, "rgba(" + G + ",0.55)");
+  pupil.addColorStop(1, "rgba(" + G + ",0)");
+  fctx.fillStyle = pupil;
+  fctx.beginPath(); fctx.arc(ix, iy, pr * 1.9, 0, Math.PI * 2); fctx.fill();
+  fctx.beginPath(); fctx.arc(ix, iy, pr * 0.55, 0, Math.PI * 2);
+  fctx.fillStyle = "#fff"; fctx.fill();
+  // Scan lines inside the eye.
+  fctx.fillStyle = "rgba(" + G + ",0.05)";
+  for (let y = cy - HH - 6; y < cy + HH + 6; y += 4) fctx.fillRect(cx - HW, y, HW * 2, 1);
+  fctx.restore();
+  // Light-ray lashes: short rays along the upper lid, and three long
+  // sweeping rays flowing out of the outer (left) corner.
+  for (let l = 0; l <= 8; l++) {
+    const fr = l / 8, lx = cx - HW + fr * HW * 2;
+    const ly = cy - HH * 1.18 * (1 - Math.pow(2 * fr - 1, 2)) - 1;
+    const ang = Math.atan2(ly - cy, lx - cx);
+    fctx.beginPath();
+    fctx.moveTo(lx, ly);
+    fctx.lineTo(lx + Math.cos(ang) * 9, ly + Math.sin(ang) * 9 - 2);
+    fctx.strokeStyle = "rgba(" + G + ",0.75)"; fctx.lineWidth = 1.5; fctx.stroke();
+  }
+  for (let s = 0; s < 3; s++) {
+    fctx.beginPath();
+    fctx.moveTo(cx - HW + 3, cy - 3 + s * 4);
+    fctx.quadraticCurveTo(cx - HW - 26, cy - 14 + s * 9, cx - HW - 44 - s * 7, cy - 20 + s * 13);
+    fctx.strokeStyle = "rgba(" + G + "," + (0.65 - s * 0.15) + ")";
+    fctx.lineWidth = 1.8 - s * 0.4; fctx.stroke();
+  }
+}
+
 function drawHoloForm(t, OC, holo, dsgn, st) {
   const col = [OC.core, OC.mid, OC.deep, OC.glow];
   const G = col[3];
@@ -1482,10 +1798,13 @@ function faceLoop(ts) {
     rigY += (gazeTY - rigY) * 0.06;
   }
   if (holo.face === "orb" || holo.face === "hybrid" ||
-      holo.face === "holoform" || holo.face === "voice") {
+      holo.face === "holoform" || holo.face === "voice" ||
+      holo.face === "bear" || holo.face === "eye") {
     const st = { speaking: speaking, listening: listening, thinking: thinking, pulse: pulse };
     if (holo.face === "holoform") drawHoloForm(t, OC, holo, dsgn, st);
     else if (holo.face === "voice") drawHollowVoice(t, OC, holo, dsgn, st);
+    else if (holo.face === "bear") drawBearFace(t, OC, holo, dsgn, st);
+    else if (holo.face === "eye") drawEyeFace(t, OC, holo, dsgn, st);
     else drawOrbFace(t, OC, holo, dsgn, st);
     const line = (core.profile.jarvisName || "Jarvis") + (speaking ? " is talking..." : listening ? " is listening..." : thinking ? " is thinking..." : " holographic projection online.");
     if (line !== faceLineText) { faceLineText = line; const el = $("faceLine"); if (el) el.textContent = line; }
@@ -1870,6 +2189,7 @@ function voiceStyle() {
   const key = lsGet("jarvisVoiceStyle") || "default";
   return VOICE_STYLES[key] || VOICE_STYLES.default;
 }
+let speakGen = 0;  // increments per speak(): stale speech-end callbacks retire themselves
 function speak(text, emotion) {
   const prof = core.profile;
   const e = core.emotionObj(emotion || lastEmotion);
@@ -1885,6 +2205,34 @@ function speak(text, emotion) {
   speakTimer = setTimeout(() => { speakingNow = false; applyEmotion("calm", false); hfResume(); }, ms);
   if (P && P.speakTuned) { try { P.speakTuned(text, pitch, rate); return; } catch (err) {} }
   if (P && P.speak) { try { P.speak(text); return; } catch (err) {} }
+  // Inside the PC app window (this page served by Jarvis on this PC):
+  // the browser's speechSynthesis is silent in the packaged WebView2
+  // window — no voices, no error, no sound. Jarvis's real voice lives
+  // on the PC (voice.py), so ask the PC to say it and REPORT the
+  // result where Solo can see it instead of pretending it spoke.
+  if (!P && location.protocol.indexOf("http") === 0 && pcBase() && pcBase() === location.origin) {
+    // The server speaks synchronously, so this request resolves when
+    // the speech actually ENDS. Only then may the mic reopen —
+    // reopening on the length estimate alone let the mic catch the
+    // tail of Jarvis's own voice and answer himself (the listen
+    // glitch). The estimate timer stays as a safety net if the
+    // request never comes back.
+    const gen = ++speakGen;
+    pcRequest("POST", "/api/speak", { text: String(text || "") }).then(res => {
+      const sv = $("sysVoice");
+      if (res && res.ok && res.data && res.data.ok) { if (sv) sv.textContent = "ONLINE"; }
+      else {
+        const why = (res && res.data && res.data.error) ? res.data.error : "the PC speech request failed";
+        if (sv) sv.textContent = "ERROR — " + why;
+        add("tool", "Voice problem: Jarvis could not speak out loud (" + why + "). His words are in the chat above.");
+      }
+      if (gen === speakGen && speakingNow) {
+        clearTimeout(speakTimer);
+        speakingNow = false; applyEmotion("calm", false); hfResume();
+      }
+    }).catch(() => {});
+    return;
+  }
   if ("speechSynthesis" in window) {
     try {
       speechSynthesis.cancel();
@@ -2126,7 +2474,19 @@ async function runAgentIfAny(text) {
   else { applyEmotion("calm", false); hfResume(); }
   return true;
 }
+// One turn at a time for listening (Solo, 2027-01-02): while a chat
+// turn is running, the hands-free mic stays closed. Room noise used
+// to become extra "utterances" that queued behind the running turn
+// on the server's serial chat lock and padded the history, so the
+// longer Jarvis listened, the longer he took to think. Now: one
+// utterance in, one thought out, then the mic opens again.
+let chatPending = false;
 async function send(text) {
+  chatPending = true;
+  try { await sendInner(text); }
+  finally { chatPending = false; hfResume(); }
+}
+async function sendInner(text) {
   text = String(text || "").trim();
   if (!text) return;
   add("you", text);
@@ -2218,7 +2578,20 @@ async function send(text) {
   if (pcBase()) {
     try { if (await pcRemoteChat(text)) { applyEmotion("calm", false); hfResume(); return; } } catch (e) {}
   }
-  const pc = await pcRequest("POST", "/api/chat", { text });
+  // The PC answers a chat within a hard budget (the server caps a
+  // turn at 120s); if nothing comes back a little after that, stop
+  // waiting HERE too, say so in the open, and leave the thinking
+  // state — the app once sat in "Jarvis is thinking…" for minutes
+  // with every switch queued behind one stuck request.
+  const pc = await Promise.race([
+    pcRequest("POST", "/api/chat", { text }),
+    new Promise(res => setTimeout(() => res("timeout"), 135000))
+  ]);
+  if (pc === "timeout") {
+    add("jarvis", "That took too long, so I stopped waiting. Nothing is stuck — ask me again, or ask for something smaller.", "gentle");
+    applyEmotion("calm", false); hfResume();
+    return;
+  }
   if (pc && pc.ok && pc.data && Array.isArray(pc.data.events)) {
     let said = "";
     for (const ev of pc.data.events) {
@@ -3370,13 +3743,19 @@ function renderSwitcher(state) {
   else {
     swFill("swBrain", brain.choices.map(c => ({ value: c.id, name: c.name, available: c.available, def: c.default })), brain.choice.choice,
       c => c.name + (c.def ? " (default)" : "") + (c.available ? "" : " (not available)"));
-    const models = [{ value: "", name: "The picker's choice" }];
+    const models = [{ value: "", name: "The brain inside Jarvis (bundled)" }];
     for (const name of brain.installed_models || []) models.push({ value: name, name });
     if (brain.choice.model && !models.some(m => m.value === brain.choice.model)) models.push({ value: brain.choice.model, name: brain.choice.model });
     swFill("swBrainModel", models, brain.choice.model, m => m.name);
     const rec = brain.recommendation || {};
-    $("swBrainDetail").textContent = "This PC: " + (rec.ram_gb ? "about " + Math.round(rec.ram_gb) + " GB of RAM" : "RAM unread") +
-      ", " + (rec.tier || "") + " tier. Picker's model: " + (rec.model || "none") + " (" + (rec.source || "") + ").";
+    const ownChoice = (brain.choices || []).find(c => c.id === "own");
+    const inUse = brain.choice.choice === "own"
+      ? "Jarvis's own brain — " + (brain.choice.model || "the model inside Jarvis") + " (inside Jarvis; nothing to download)"
+      : brain.choice.choice === "picker" ? "the model picker's installed model" : "the built-in brains";
+    $("swBrainDetail").textContent = "Brain in use: " + inUse + "." +
+      (ownChoice && !ownChoice.available ? " Own brain note: " + ownChoice.detail : "") +
+      " This PC: " + (rec.ram_gb ? "about " + Math.round(rec.ram_gb) + " GB of RAM" : "RAM unread") +
+      ", " + (rec.tier || "") + " tier. Optional picker suggestion (extra, only if you install it yourself): " + (rec.model || "none") + ".";
   }
   const shelf = state.shelf || {};
   if (!shelf.error) {
@@ -3725,6 +4104,46 @@ if ($("sVoiceStyle")) $("sVoiceStyle").onchange = () => {
   speakPreview();
 };
 if ($("sVoiceTry")) $("sVoiceTry").onclick = () => speakPreview();
+// ------------------------------------------------------------------
+// Lady Bear's voiceprint (Settings > Your voice): status, guided
+// enrolment and a one-clip test, all against the PC app (the clips
+// are recorded by the PC's own microphone and never leave it).
+async function vpRefresh() {
+  const el = $("vpStatus");
+  if (!el) return;
+  const res = await pcRequest("GET", "/api/voiceprint");
+  if (res && res.ok && res.data) {
+    el.textContent = res.data.enrolled
+      ? "Enrolled (" + res.data.samples + " reading" + (res.data.samples === 1 ? "" : "s") + ") — Jarvis can compare voices"
+      : "Not enrolled yet";
+  } else {
+    el.textContent = "Enrol in the Jarvis PC app window";
+  }
+}
+if ($("vpEnroll")) $("vpEnroll").onclick = async () => {
+  const out = $("vpResult");
+  if (out) out.textContent = "Listen to Jarvis — he will say three lines out loud. Read each one back after he says it. This takes about half a minute…";
+  const res = await pcRequest("POST", "/api/voiceprint/enroll_pc", {});
+  if (out) out.textContent = (res && res.ok && res.data && res.data.ok)
+    ? "Done — your voice is enrolled on this PC."
+    : "Enrolment didn't finish: " + ((res && res.data && res.data.error) || "the PC app didn't answer. Enrol from the Jarvis PC app window, with a microphone plugged in.");
+  vpRefresh();
+};
+if ($("vpTest")) $("vpTest").onclick = async () => {
+  const out = $("vpResult");
+  if (out) out.textContent = "Say something out loud now — Jarvis is listening for four seconds…";
+  const res = await pcRequest("POST", "/api/voiceprint/verify_pc", {});
+  if (out) out.textContent = (res && res.ok && res.data && res.data.ok && res.data.result)
+    ? res.data.result.line
+    : "The test didn't finish: " + ((res && res.data && res.data.error) || "the PC app didn't answer.");
+};
+if ($("vpClear")) $("vpClear").onclick = async () => {
+  await pcRequest("POST", "/api/voiceprint/clear", {});
+  const out = $("vpResult");
+  if (out) out.textContent = "Voiceprint forgotten. Jarvis won't compare voices until you enrol again.";
+  vpRefresh();
+};
+vpRefresh();
 if ($("sDirect")) $("sDirect").onchange = () => {
   core.profile.boldCreative = $("sDirect").value === "1"; core.save();
   add("jarvis", core.profile.boldCreative ? "Bold & Creative style is on. I talk bold, playful and creative, and skip the lectures for lawful requests. I still say no to real harm." : "Standard style is on. I keep my answers plain and even-toned.", "calm");
@@ -3984,7 +4403,7 @@ function hfStatus(t) {
   el.style.display = t ? "block" : "none";
 }
 function hfCanRun() {
-  return handsFree && !speakingNow && !callOpen && !listenWaiter && !document.hidden && hfSupported();
+  return handsFree && !speakingNow && !chatPending && !callOpen && !listenWaiter && !document.hidden && hfSupported();
 }
 function hfSchedule(ms) {
   clearTimeout(hfTimer);
@@ -4038,7 +4457,7 @@ function hfStart() {
     };
     rec.onend = () => {
       if (hfRec === rec) hfRec = null;
-      if (hfActive) { hfActive = false; mic.classList.remove("on"); hfStatus(""); hfSchedule(500); }
+      if (hfActive) { hfActive = false; mic.classList.remove("on"); hfStatus(""); hfSchedule(900); }
     };
     rec.start();
   } catch (e) {
@@ -4061,6 +4480,13 @@ function hfSetHandsFree(on, quiet) {
 window.jarvisHeard = text => {
   if (text) { hfStatus("Heard: " + text); if (!speakingNow) applyEmotion("thinking", false); }
 };
+// Ambient (hands-free) utterances pass a noise gate before they can
+// become chat turns; a deliberate mic tap never does. TV chatter,
+// filler sounds and Jarvis's own echoed tail used to become turns
+// that queued up and slowed every later answer.
+let tapListenOnce = false;
+let lastAmbientText = "", lastAmbientAt = 0;
+const AMBIENT_FILLER = /^(uh+|um+|hmm+|mm+|ah+|oh+|er+|yeah|okay|ok|right|so|and|the|a|background noise|noise|music|\[.*\]|\(.*\))$/;
 window.jarvisSpeech = (text, err, ok) => {
   mic.classList.remove("on");
   hfActive = false;
@@ -4071,6 +4497,19 @@ window.jarvisSpeech = (text, err, ok) => {
     return;
   }
   if (ok && text) {
+    const ambient = handsFree && !tapListenOnce;
+    tapListenOnce = false;
+    if (ambient) {
+      const clean = String(text).toLowerCase().replace(/[.!?,♪*]/g, "").trim();
+      const dupe = clean === lastAmbientText && (Date.now() - lastAmbientAt) < 5000;
+      if (clean.length < 3 || AMBIENT_FILLER.test(clean) || dupe) {
+        hfStatus("Heard background noise — ignored.");
+        hfResume();
+        return;
+      }
+      lastAmbientText = clean; lastAmbientAt = Date.now();
+      text = String(text).slice(0, 500);  // one bounded utterance per turn
+    }
     const low = String(text).toLowerCase().replace(/[.!?,]/g, "").trim();
     if (/^(stop listening|stop talking|stop|quiet|be quiet|shut up|mute|stop voice)$/.test(low)) {
       hfSetHandsFree(false, true);
@@ -4098,6 +4537,7 @@ window.jarvisSpeech = (text, err, ok) => {
   hfResume();
 };
 function startListen() {
+  tapListenOnce = true;  // a deliberate tap: the ambient noise gate skips this one
   mic.classList.add("on");
   applyEmotion("thinking", false);
   if (P && P.listen) { try { P.listen(); return; } catch (e) { mic.classList.remove("on"); } }
@@ -4279,6 +4719,9 @@ if (!lsGet("jarvisPcUrl") && params.get("token") && location.protocol.indexOf("h
   lsSet("jarvisPcUrl", location.origin + "/?token=" + params.get("token"));
   updatePcStatus();
 }
+// (The boot switcher load lives here, after the PC link is saved
+// above, so even a first-run window fills its frames/personas.)
+try { if (pcBase()) loadSwitcher(); } catch (e) {}
 if ($("sHandsFree")) {
   handsFree = lsGet(handsFreeKey) === "1" || (lsGet(handsFreeKey) === null && isPhone);
   $("sHandsFree").value = handsFree ? "1" : "0";

@@ -63,14 +63,15 @@ EXPECTED = {"jarvis", "ultron", "friday", "lilbear",          # built in
             "nona",                                            # found roster
             "blip",                                            # 2027-01-01 ask
             "ada", "maya",                                     # the sweep
-            "stark"}                                           # 2027-01-01 ask
+            "stark",                                           # 2027-01-01 ask
+            "hitachi", "sasuke"}                               # 2027-01-02 ask
 
 
 class RosterTest(unittest.TestCase):
     def test_complete_roster_loads(self):
         allp = personas.all_personas()
         self.assertEqual(set(allp), EXPECTED)
-        self.assertEqual(len(allp), 21)
+        self.assertEqual(len(allp), 23)
 
     def test_every_persona_has_own_memory_and_voice(self):
         for pid, persona in personas.all_personas().items():

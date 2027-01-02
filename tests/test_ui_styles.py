@@ -81,7 +81,8 @@ class RegistryTests(_StateCase):
             "forge": "mono", "heimdall": "gold", "agata": "violet",
             "wren": "gold", "sage": "emerald", "nona": "violet",
             "blip": "gold", "ada": "violet", "maya": "emerald",
-            "stark": "stark"})
+            "stark": "stark", "hitachi": "bear",
+            "sasuke": "violet"})
 
     def test_aliases(self):
         self.assertEqual(ui_styles.resolve_style("crimson"), "crimson")
@@ -270,7 +271,8 @@ class DesignRegistryTests(_StateCase):
             "forge": "angular", "heimdall": "galaxy", "agata": "soft",
             "wren": "soft", "sage": "hologram", "nona": "soft",
             "blip": "soft", "ada": "workbench", "maya": "soft",
-            "stark": "hologram"})
+            "stark": "hologram", "hitachi": "hologram",
+            "sasuke": "hologram"})
 
     def test_design_aliases(self):
         self.assertEqual(ui_styles.resolve_design("angular tech"), "angular")
@@ -414,15 +416,19 @@ class HologramRegistryTests(_StateCase):
         # Hollow Voice) follows, and the Reactor Rings face — Tony's
         # Jarvis as an orb — closes the list.
         self.assertEqual(ui_styles.HOLOGRAM_ORDER,
-                         ["orb", "classic", "orbgyro", "gyroscope",
+                         ["orb", "bearface", "classic", "orbgyro",
+                          "gyroscope",
                           "orbparticle", "particle", "orbgalaxy", "galaxy",
                           "orbwave", "waveform", "orbglyph", "glyph",
                           "orbglobe", "globe", "orbsaturn", "orbface",
                           "orbhead", "holohead", "holorings", "holowaves",
-                          "holovoice", "reactor"])
+                          "holovoice", "reactor", "eye"])
         self.assertEqual(set(ui_styles.HOLOGRAMS),
                          set(ui_styles.HOLOGRAM_ORDER))
-        self.assertEqual(ui_styles.DEFAULT_HOLOGRAM, "orb")
+        # Solo (2027-01-02): the little bear is the face of the Bear
+        # Red/Black default look; the Original Jarvis Orb stays a
+        # first-class switchable face.
+        self.assertEqual(ui_styles.DEFAULT_HOLOGRAM, "bearface")
 
     def test_every_hologram_is_complete(self):
         cores = {"solid", "nucleus", "galaxy", "particles", "wireframe",
@@ -432,7 +438,7 @@ class HologramRegistryTests(_StateCase):
         particles = {"none", "halo", "sphere", "field"}
         waveforms = {"bars", "ring", "none"}
         faces = {"orb", "head", "hybrid", "orbhead", "holohead",
-                 "holoform", "voice"}
+                 "holoform", "voice", "bear", "eye"}
         for hid, holo in ui_styles.HOLOGRAMS.items():
             self.assertIn(holo["core"], cores, hid)
             self.assertIn(holo["rings"], rings, hid)
@@ -459,7 +465,7 @@ class HologramRegistryTests(_StateCase):
                          "orbhead")
         self.assertEqual(payload["holograms"]["classic"]["face"],
                          "head")
-        self.assertEqual(payload["state"]["hologram"], "orb")
+        self.assertEqual(payload["state"]["hologram"], "bearface")
 
     def test_orb_family_aliases(self):
         self.assertEqual(ui_styles.resolve_hologram("original jarvis orb"),
@@ -600,13 +606,14 @@ class HologramRegistryTests(_StateCase):
         self.assertEqual(ui_styles.PERSONA_HOLOGRAMS, {
             "jarvis": "classic", "ultron": "gyroscope",
             "friday": "particle", "jocasta": "galaxy",
-            "lilbear": "classic",
+            "lilbear": "bearface",
             "edith": "glyph", "vision": "globe", "karen": "waveform",
             "oracle": "gyroscope", "gecko": "classic", "veronica": "waveform",
             "forge": "gyroscope", "heimdall": "globe", "agata": "particle",
             "wren": "waveform", "sage": "classic", "nona": "particle",
             "blip": "particle", "ada": "waveform", "maya": "waveform",
-            "stark": "reactor"})
+            "stark": "reactor", "hitachi": "eye",
+            "sasuke": "orbgalaxy"})
 
     def test_hologram_aliases(self):
         self.assertEqual(ui_styles.resolve_hologram("gyroscope rings"),
@@ -625,13 +632,15 @@ class HologramRegistryTests(_StateCase):
 
 class HologramSwitchingTests(_StateCase):
     def test_fresh_install_hologram_is_classic(self):
-        # Renamed in substance 2027-01-01: a fresh install opens on
-        # the Original Jarvis Orb — Solo's verdict ("the original
-        # Jarvis has always been an orb"). Classic Orb remains a
-        # switchable head face (see the registry tests above).
-        self.assertEqual(ui_styles.current_hologram(), "orb")
+        # Renamed in substance again 2027-01-02: a fresh install
+        # opens on the little bear herself — Solo's verdict that her
+        # holographic bear "must be IN Jarvis, in the Bear UI" as
+        # the face of the Bear Red/Black default look. (2027-01-01
+        # it was the Original Jarvis Orb; the orb remains a
+        # first-class switchable face, see the registry tests.)
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
         self.assertEqual(ui_styles.current()["hologram_label"],
-                         "Original Jarvis Orb")
+                         "Lilbear Hologram")
 
     def test_persona_switch_applies_all_three_axes(self):
         ui_styles.on_persona_changed("ultron")
@@ -641,7 +650,11 @@ class HologramSwitchingTests(_StateCase):
         ui_styles.on_persona_changed("jocasta")
         self.assertEqual(ui_styles.current_hologram(), "galaxy")
         ui_styles.on_persona_changed("lilbear")
-        self.assertEqual(ui_styles.current_hologram(), "classic")
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
+        ui_styles.on_persona_changed("hitachi")
+        self.assertEqual(ui_styles.current_hologram(), "eye")
+        ui_styles.on_persona_changed("sasuke")
+        self.assertEqual(ui_styles.current_hologram(), "orbgalaxy")
 
     def test_manual_hologram_pin_survives_persona_switch(self):
         ui_styles.set_hologram("globe")
@@ -655,8 +668,8 @@ class HologramSwitchingTests(_StateCase):
     def test_colour_pin_freezes_hologram_too(self):
         ui_styles.set_style("emerald")
         ui_styles.on_persona_changed("ultron")
-        # Frozen at the fresh-install default: the Original Jarvis Orb.
-        self.assertEqual(ui_styles.current_hologram(), "orb")
+        # Frozen at the fresh-install default: the little bear.
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
 
     def test_persona_hologram_override_is_remembered(self):
         self.assertEqual(
@@ -694,7 +707,7 @@ class HologramCommandAndToolTests(_StateCase):
         reply = ui_styles.handle_command("use classic hologram design")
         self.assertIn("Classic Hologram", reply)
         self.assertEqual(ui_styles.current_design(), "hologram")
-        self.assertEqual(ui_styles.current_hologram(), "orb")
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
         # "hologram blue" is a colour.
         reply = ui_styles.handle_command("use hologram blue style")
         self.assertIn("Classic Cyan", reply)
@@ -703,13 +716,13 @@ class HologramCommandAndToolTests(_StateCase):
         reply = ui_styles.handle_command("use galaxy style")
         self.assertIn("Galaxy", reply)
         self.assertEqual(ui_styles.current_design(), "galaxy")
-        self.assertEqual(ui_styles.current_hologram(), "orb")
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
         # A level-design sentence never touches the hologram. (Whether
         # the design axis claims it is Phase 1 behaviour — in the real
         # pipeline quick_commands' level_handle runs before this module
         # anyway.)
         ui_styles.handle_command("design a galaxy level")
-        self.assertEqual(ui_styles.current_hologram(), "orb")
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
 
     def test_stark_reactor_phrases(self):
         # "Tony's Jarvis" said aloud (apostrophe stripped by the
@@ -722,7 +735,7 @@ class HologramCommandAndToolTests(_StateCase):
         reply = ui_styles.handle_command("use stark reactor style")
         self.assertIn("Stark Reactor", reply)
         self.assertEqual(ui_styles.current_style(), "stark")
-        self.assertEqual(ui_styles.current_hologram(), "orb")
+        self.assertEqual(ui_styles.current_hologram(), "bearface")
         # ...and the rings said by name set the Reactor Rings face.
         reply = ui_styles.handle_command("use reactor rings")
         self.assertIn("Reactor Rings", reply)
@@ -776,7 +789,7 @@ class HologramWebExportTests(_StateCase):
         self.assertEqual(payload["hologramOrder"], ui_styles.HOLOGRAM_ORDER)
         self.assertEqual(payload["personaHolograms"]["ultron"], "gyroscope")
         self.assertEqual(payload["personaHolograms"]["jocasta"], "galaxy")
-        self.assertEqual(payload["state"]["hologram"], "orb")
+        self.assertEqual(payload["state"]["hologram"], "bearface")
         gyro = payload["holograms"]["gyroscope"]
         self.assertEqual(gyro["rings"], "gyroscope")
         self.assertEqual(gyro["waveform"], "ring")
@@ -829,17 +842,18 @@ class NewColourAndDesignTests(_StateCase):
     def test_flagship_defaults_unchanged(self):
         self.assertEqual(ui_styles.DEFAULT_STYLE, "bear")
         self.assertEqual(ui_styles.DEFAULT_DESIGN, "hologram")
-        self.assertEqual(ui_styles.DEFAULT_HOLOGRAM, "orb")
+        self.assertEqual(ui_styles.DEFAULT_HOLOGRAM, "bearface")
         payload = ui_styles.web_payload()
         self.assertEqual(payload["state"]["style"], "bear")
         self.assertEqual(payload["state"]["design"], "hologram")
-        self.assertEqual(payload["state"]["hologram"], "orb")
-        # 21 colours x 6 designs x 22 holograms (7 original head faces
+        self.assertEqual(payload["state"]["hologram"], "bearface")
+        # 21 colours x 6 designs x 24 holograms (7 original head faces
         # + 9 orb faces + the Orb Head + the 4 hololucent entries +
-        # the Reactor Rings face, all additions, none removed).
+        # the Reactor Rings face + the little bear's own face and
+        # Kestrel's eye, 2027-01-02 — all additions, none removed).
         self.assertEqual(len(payload["styles"]), 21)
         self.assertEqual(len(payload["designs"]), 6)
-        self.assertEqual(len(payload["holograms"]), 22)
+        self.assertEqual(len(payload["holograms"]), 24)
 
     def test_app_page_loads_and_applies_the_registry(self):
         # The fix for "the app opens in the old look": web/index.html —

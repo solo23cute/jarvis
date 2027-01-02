@@ -174,6 +174,39 @@ JSON and mirrored in `ui_styles.py`'s persona maps, exactly like the
 rest of the roster's defaults. Solo's own manual look pick still
 wins over any persona default, as always. Say **"become Stark"**
 (or "Tony", "Tony Stark", "the inventor") to switch to him.
+## Hitachi and Sasuke, at Solo's request (2027-01-02)
+
+Solo asked for a persona modelled on the working style of a
+Windows assistant she had seen (researched as "Atachi"; the project
+is ITACHI, MIT-licensed code). She named ours herself: **Hitachi**
+— the day-keeper in a glass cockpit over the desktop who plans the
+day from the calendar and reminders, remembers what Solo tells it
+and recalls it on ask, explains things with a picture or simple
+steps, finds and opens files and apps by name, works controls in
+other windows one checked step at a time, and answers when called
+by name — otherwise it stays silent in the background. Hitachi
+wears the holographic **eye** Solo designed and approved the same
+day (an original eye: ring iris, orb-core pupil, ray lashes,
+projector base — no character art, nothing copied). Beside her,
+**Sasuke**, a second new persona Solo asked for the same day.
+
+The two share a specialty, in Solo's words: they give info about
+different types of anime games and anime styles; they can MAKE
+different anime games in different styles, and REMAKE anime games
+in different styles — "but as your own": everything they design
+is original (original characters, stories, art direction and game
+designs inspired by anime styles/genres — never copies of
+existing characters, shows, art, or games). Both briefs carry the
+specialty and the originality rule. Like every persona, both are
+built in and think with Jarvis's built-in brain: pick one, tap
+Switch persona — or say "switch to Hitachi" / "switch to
+Sasuke" — done. No model to select, nothing to download.
+
+| Persona | Role (Solo's ask) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Hitachi** | The day-keeper with the eye — plans the day, remembers, explains with pictures, finds/opens files and apps, quiet until called; anime games & styles specialty | Hitachi Clear | `hitachi` + shared | off | red and black / hologram / eye |
+| **Sasuke** | The anime game maker — anime game/style knowledge, builds original anime games in any style, remakes concepts style by style | Sasuke Cool | `sasuke` + shared | off | violet / hologram / orbgalaxy |
+
 ## Maya, done properly (2027-01-01)
 
 Solo asked for Maya grounded in the Jarvis project actually called

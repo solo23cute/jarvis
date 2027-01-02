@@ -51,6 +51,7 @@ STATIC = {
     "/arcade-data.js": ("arcade-data.js", "application/javascript"),
     "/apk.js": ("apk.js", "application/javascript"),
     "/github.js": ("github.js", "application/javascript"),
+    "/ui_styles.js": ("ui_styles.js", "application/javascript"),
     "/ai.js": ("ai.js", "application/javascript"),
     "/agent.js": ("agent.js", "application/javascript"),
     "/craft.js": ("craft.js", "application/javascript"),
@@ -59,7 +60,8 @@ STATIC = {
     "/.well-known/assetlinks.json": ("assetlinks.json", "application/json"),  # Android app link (see android/)
 }
 
-lock = threading.Lock()   # one request at a time: the tools share state
+lock = threading.Lock()   # one chat turn at a time: the tools share state
+CHAT_TURN_TIMEOUT = 120.0  # seconds; a turn that outlives this is reported, not waited on forever
 history = []
 TOKEN = ""
 DISCOVERY_PORT = 8766
@@ -339,6 +341,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/switcher":
             import switcher
             return self._json(200, switcher.panel_state())
+        if path == "/api/voiceprint":
+            import voiceprint
+            return self._json(200, voiceprint.status())
         if path == "/api/computer":
             import computer_check
             return self._json(200, computer_check.status())
@@ -646,6 +651,55 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Choose a brain and enter a question."})
             result = tools.run_tool("ask_specialist_brain", {"name": brain_id, "question": question})
             return self._json(200, {"brain": brain_id, "answer": result})
+        if path == "/api/speak":
+            # The PC app window's voice: the page's browser speech is
+            # silent inside the packaged WebView2 window, so the page
+            # asks Jarvis himself to say the line out loud on this PC
+            # (voice.py — pyttsx3/SAPI on Windows, Piper/edge when set
+            # up). The result is reported honestly: ok=False carries
+            # the reason, which the page shows instead of pretending
+            # Jarvis spoke.
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 12000:
+                return self._json(413, {"error": "message too long"})
+            try:
+                data = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(data, dict):
+                    raise ValueError
+            except (json.JSONDecodeError, ValueError):
+                return self._json(400, {"error": "bad request"})
+            line = str(data.get("text", "")).strip()
+            if not line:
+                return self._json(400, {"error": "nothing to say"})
+            try:
+                import voice
+                spoken = voice.speak(line[:600])
+                error = "" if spoken else (voice.last_speech_error()
+                                           or "no speech engine answered")
+            except Exception as exc:
+                spoken, error = False, str(exc)
+            return self._json(200, {"ok": bool(spoken), "error": error})
+        if path in ("/api/voiceprint/enroll_pc", "/api/voiceprint/verify_pc",
+                    "/api/voiceprint/clear"):
+            # Lady Bear's voiceprint (voiceprint.py): enrolment and
+            # test clips are recorded on THIS PC's microphone and the
+            # profile is stored on this PC only — nothing is uploaded.
+            if not self._authorised():
+                return self._json(401, {"error": "bad token"})
+            try:
+                import voiceprint
+                if path == "/api/voiceprint/clear":
+                    return self._json(200, {"ok": True,
+                                            "status": voiceprint.clear()})
+                if path == "/api/voiceprint/enroll_pc":
+                    return self._json(200, {"ok": True,
+                                            "status": voiceprint.enroll_from_pc()})
+                result = voiceprint.verify_from_pc()
+                return self._json(200, {"ok": True, "result": result})
+            except Exception as exc:
+                return self._json(200, {"ok": False, "error": str(exc)})
         if path == "/api/switcher":
             if not self._authorised():
                 return self._json(401, {"error": "bad token"})
@@ -795,9 +849,59 @@ class Handler(BaseHTTPRequestHandler):
                     text, call_me=bool(body.get("call_me")))
             return self._json(200, {"started": started, "running": desktop_agent.is_running()})
         events = []
-        with lock:
-            run_turn(text, history, lambda kind, t: events.append({"kind": kind, "text": t}))
-            del history[:-60]
+        # Deterministic voice commands answer BEFORE the model, the
+        # same quick_commands layer the Tk cockpit already uses
+        # (gui.py) — so "switch to Stark", "switch brains to Maya",
+        # "talk to Friday", "what time is it" and friends work in the
+        # app window exactly as they do by voice in the cockpit, with
+        # no model involved. Persona switches land in
+        # personas.set_active_persona — the very function the Switch
+        # persona button ends at (via switcher.set_persona) — so
+        # voice and taps can never disagree. The reply is a normal
+        # "say" event, so it is shown in the dialogue and spoken
+        # aloud by the page like any other reply.
+        try:
+            import quick_commands
+            quick = quick_commands.handle(text)
+        except Exception:
+            quick = None
+        if quick:
+            return self._json(200, {"events": [
+                {"kind": "say", "text": quick}]})
+        # One chat turn gets a hard time budget. A single brain call
+        # used to be able to run for minutes (an in-process model
+        # generating with no deadline), which left the app sitting in
+        # "Jarvis is thinking…" with every other control starved
+        # behind it. The turn now runs on a worker thread; when the
+        # budget runs out the app answers with a visible "took too
+        # long" line instead of thinking forever. The worker may
+        # finish in the background — it still holds the chat lock, so
+        # turns stay serialised and history stays consistent — but
+        # the window is never held hostage by it.
+        done = threading.Event()
+
+        def _run_turn():
+            with lock:
+                try:
+                    run_turn(text, history,
+                             lambda kind, t: events.append(
+                                 {"kind": kind, "text": t}))
+                    del history[:-60]
+                except Exception as exc:
+                    events.append({
+                        "kind": "say",
+                        "text": "Something went wrong while I was "
+                                "thinking: %s" % exc})
+                finally:
+                    done.set()
+
+        threading.Thread(target=_run_turn, daemon=True).start()
+        if not done.wait(timeout=CHAT_TURN_TIMEOUT):
+            events.append({
+                "kind": "say",
+                "text": "That took too long, so I stopped it. Nothing "
+                        "is stuck — ask me again, or ask for something "
+                        "smaller."})
         self._json(200, {"events": events})
 
     def log_message(self, fmt, *args):  # keep the console quiet
