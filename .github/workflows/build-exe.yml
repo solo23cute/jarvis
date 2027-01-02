@@ -31,14 +31,14 @@ jobs:
       - name: Install packages
         run: python -m pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements.txt pyinstaller segno
 
-            - name: Download the bundled brain model (inside Jarvis)
-                shell: pwsh
-                run: |
-                    New-Item -ItemType Directory -Force bundled_model | Out-Null
-                              curl.exe -L --fail -o bundled_model\qwen2.5-1.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
-                              $size = (Get-Item bundled_model\qwen2.5-1.5b-instruct-q4_k_m.gguf).Length
-                              Write-Host "Bundled brain model size: $size bytes"
-                              if ($size -lt 900MB) { throw "Bundled brain model download looks truncated ($size bytes); refusing to build a brainless Jarvis." }
+      - name: Download the bundled brain model (inside Jarvis)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force bundled_model | Out-Null
+          curl.exe -L --fail -o bundled_model\qwen2.5-1.5b-instruct-q4_k_m.gguf https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          $size = (Get-Item bundled_model\qwen2.5-1.5b-instruct-q4_k_m.gguf).Length
+          Write-Host "Bundled brain model size: $size bytes"
+          if ($size -lt 900MB) { throw "Bundled brain model download looks truncated ($size bytes); refusing to build a brainless Jarvis." }
                     
 
       - name: Build Jarvis.exe
