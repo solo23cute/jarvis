@@ -344,6 +344,692 @@ window.JARVIS_UI_STYLES = {
           "215,215,225"
         ]
       }
+    },
+    "magenta": {
+      "label": "Magenta Pulse",
+      "glow": 0.85,
+      "css": {
+        "--bg": "#12020e",
+        "--panel": "rgba(38,5,28,.86)",
+        "--line": "#d626b8",
+        "--text": "#fff0fa",
+        "--mute": "#f0a6dd",
+        "--accent": "#ff3fd4",
+        "--accent2": "#ff7ae6",
+        "--ok": "#ffb8ec",
+        "--bright": "#ffd7f4",
+        "--deep": "#2a031e",
+        "--mid": "#4a0538",
+        "--terminal": "rgba(18,2,13,.92)",
+        "--btn": "rgba(74,5,56,.88)",
+        "--btn-hover": "rgba(194,24,158,.6)",
+        "--glow": "rgba(255,63,212,.35)",
+        "--grid": "rgba(255,63,212,.07)",
+        "--stage": "rgba(18,2,14,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#fff0fa",
+          "#ff4fd8",
+          "#4a0538",
+          "255,90,210"
+        ],
+        "listening": [
+          "#fff6ec",
+          "#ff8a7a",
+          "#50182a",
+          "255,150,130"
+        ],
+        "speaking": [
+          "#fff0fa",
+          "#ff5ee0",
+          "#600848",
+          "255,120,220"
+        ],
+        "thinking": [
+          "#f2efff",
+          "#a78bfa",
+          "#2a1060",
+          "180,150,255"
+        ]
+      }
+    },
+    "cobalt": {
+      "label": "Cobalt Deep",
+      "glow": 0.8,
+      "css": {
+        "--bg": "#02061a",
+        "--panel": "rgba(5,15,51,.86)",
+        "--line": "#2b50c8",
+        "--text": "#eef4ff",
+        "--mute": "#a6b8f0",
+        "--accent": "#4f7dff",
+        "--accent2": "#7aa2ff",
+        "--ok": "#34e6be",
+        "--bright": "#cfdeff",
+        "--deep": "#030a29",
+        "--mid": "#04104a",
+        "--terminal": "rgba(2,4,15,.92)",
+        "--btn": "rgba(6,20,74,.88)",
+        "--btn-hover": "rgba(43,80,200,.6)",
+        "--glow": "rgba(79,125,255,.35)",
+        "--grid": "rgba(79,125,255,.07)",
+        "--stage": "rgba(2,6,26,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#eef4ff",
+          "#5e8bff",
+          "#04104a",
+          "100,150,255"
+        ],
+        "listening": [
+          "#eafffa",
+          "#4fd8c8",
+          "#043a3d",
+          "90,230,210"
+        ],
+        "speaking": [
+          "#f2f7ff",
+          "#6ea8ff",
+          "#061a66",
+          "130,180,255"
+        ],
+        "thinking": [
+          "#f4f0ff",
+          "#9a7bff",
+          "#1c1060",
+          "170,150,255"
+        ]
+      }
+    },
+    "solar": {
+      "label": "Solar Flare",
+      "glow": 0.85,
+      "css": {
+        "--bg": "#140802",
+        "--panel": "rgba(43,18,3,.86)",
+        "--line": "#c85a12",
+        "--text": "#fff6ec",
+        "--mute": "#f0c4a6",
+        "--accent": "#ff7a2a",
+        "--accent2": "#ffb05e",
+        "--ok": "#ffd23d",
+        "--bright": "#ffe3c2",
+        "--deep": "#2b1002",
+        "--mid": "#4a1c04",
+        "--terminal": "rgba(18,6,2,.92)",
+        "--btn": "rgba(74,28,4,.88)",
+        "--btn-hover": "rgba(200,90,18,.6)",
+        "--glow": "rgba(255,122,42,.35)",
+        "--grid": "rgba(255,122,42,.07)",
+        "--stage": "rgba(20,8,2,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#fff6ec",
+          "#ff8a3d",
+          "#4a1c04",
+          "255,150,80"
+        ],
+        "listening": [
+          "#fffbec",
+          "#ffd23d",
+          "#4a3404",
+          "255,210,90"
+        ],
+        "speaking": [
+          "#fff4ec",
+          "#ff6a3d",
+          "#601f08",
+          "255,120,80"
+        ],
+        "thinking": [
+          "#fff0f2",
+          "#ff5e7a",
+          "#4a0a24",
+          "255,110,140"
+        ]
+      }
+    },
+    "glacier": {
+      "label": "Glacier",
+      "glow": 0.55,
+      "css": {
+        "--bg": "#04141c",
+        "--panel": "rgba(8,38,51,.86)",
+        "--line": "#5eb8d6",
+        "--text": "#f2fcff",
+        "--mute": "#a8d4e6",
+        "--accent": "#a5ecff",
+        "--accent2": "#d8f7ff",
+        "--ok": "#a5ffd8",
+        "--bright": "#ffffff",
+        "--deep": "#06222e",
+        "--mid": "#0a2e3d",
+        "--terminal": "rgba(4,20,26,.92)",
+        "--btn": "rgba(13,61,82,.88)",
+        "--btn-hover": "rgba(43,134,171,.55)",
+        "--glow": "rgba(165,236,255,.3)",
+        "--grid": "rgba(165,236,255,.06)",
+        "--stage": "rgba(4,20,28,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#ffffff",
+          "#a5ecff",
+          "#0a2e3d",
+          "180,240,255"
+        ],
+        "listening": [
+          "#f2fffa",
+          "#a5ffd8",
+          "#0a3d2e",
+          "170,255,220"
+        ],
+        "speaking": [
+          "#ffffff",
+          "#c8f4ff",
+          "#0d3d52",
+          "200,245,255"
+        ],
+        "thinking": [
+          "#f5f8ff",
+          "#c8d8ff",
+          "#16264d",
+          "200,220,255"
+        ]
+      }
+    },
+    "ember": {
+      "label": "Ember Orange/Black",
+      "glow": 0.9,
+      "css": {
+        "--bg": "#050200",
+        "--panel": "rgba(28,13,2,.88)",
+        "--line": "#b34a08",
+        "--text": "#fff3e8",
+        "--mute": "#e8b48f",
+        "--accent": "#ff6a1a",
+        "--accent2": "#ffa03d",
+        "--ok": "#ffd23d",
+        "--bright": "#ffdfc2",
+        "--deep": "#200e01",
+        "--mid": "#381a03",
+        "--terminal": "rgba(13,5,1,.92)",
+        "--btn": "rgba(56,26,3,.88)",
+        "--btn-hover": "rgba(179,74,8,.6)",
+        "--glow": "rgba(255,106,26,.35)",
+        "--grid": "rgba(255,106,26,.07)",
+        "--stage": "rgba(5,2,0,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#fff3e6",
+          "#ff7a26",
+          "#381a03",
+          "255,130,50"
+        ],
+        "listening": [
+          "#fff8ec",
+          "#ffb03d",
+          "#463005",
+          "255,190,90"
+        ],
+        "speaking": [
+          "#fff2e6",
+          "#ff5a1a",
+          "#571f03",
+          "255,110,50"
+        ],
+        "thinking": [
+          "#f2efff",
+          "#a78bfa",
+          "#24104a",
+          "175,145,255"
+        ]
+      }
+    },
+    "royal": {
+      "label": "Royal Purple/Black",
+      "glow": 0.9,
+      "css": {
+        "--bg": "#05010d",
+        "--panel": "rgba(21,5,41,.88)",
+        "--line": "#7c2bd6",
+        "--text": "#f6efff",
+        "--mute": "#c2a3ec",
+        "--accent": "#9d3dff",
+        "--accent2": "#c07dff",
+        "--ok": "#e3b8ff",
+        "--bright": "#ecd9ff",
+        "--deep": "#17052e",
+        "--mid": "#2a0a52",
+        "--terminal": "rgba(10,2,24,.92)",
+        "--btn": "rgba(42,10,82,.88)",
+        "--btn-hover": "rgba(124,43,214,.6)",
+        "--glow": "rgba(157,61,255,.35)",
+        "--grid": "rgba(157,61,255,.08)",
+        "--stage": "rgba(5,1,13,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#f8efff",
+          "#9d4dff",
+          "#2a0a52",
+          "170,100,255"
+        ],
+        "listening": [
+          "#fff0fa",
+          "#e879f9",
+          "#4a044e",
+          "240,171,252"
+        ],
+        "speaking": [
+          "#f6efff",
+          "#8b3dff",
+          "#380a66",
+          "165,110,255"
+        ],
+        "thinking": [
+          "#eef4ff",
+          "#6ea8ff",
+          "#0f2452",
+          "140,180,255"
+        ]
+      }
+    },
+    "gilded": {
+      "label": "Gilded Gold/Black",
+      "glow": 0.85,
+      "css": {
+        "--bg": "#050400",
+        "--panel": "rgba(26,21,2,.88)",
+        "--line": "#a8860a",
+        "--text": "#fffae0",
+        "--mute": "#ddc37a",
+        "--accent": "#ffd21f",
+        "--accent2": "#ffe97a",
+        "--ok": "#fff3b0",
+        "--bright": "#fffbd1",
+        "--deep": "#171204",
+        "--mid": "#2e2403",
+        "--terminal": "rgba(13,10,1,.92)",
+        "--btn": "rgba(46,36,3,.88)",
+        "--btn-hover": "rgba(168,134,10,.6)",
+        "--glow": "rgba(255,210,31,.35)",
+        "--grid": "rgba(255,210,31,.07)",
+        "--stage": "rgba(5,4,0,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#fffce8",
+          "#ffd21f",
+          "#2e2403",
+          "255,215,80"
+        ],
+        "listening": [
+          "#fffef5",
+          "#ffe97a",
+          "#40360a",
+          "255,235,150"
+        ],
+        "speaking": [
+          "#fffbe8",
+          "#ffcf0d",
+          "#4a3a04",
+          "255,220,90"
+        ],
+        "thinking": [
+          "#f4f0ff",
+          "#9a8cff",
+          "#1e1a4d",
+          "170,160,255"
+        ]
+      }
+    },
+    "silver": {
+      "label": "Silver/Black",
+      "glow": 0.5,
+      "css": {
+        "--bg": "#040405",
+        "--panel": "rgba(20,21,24,.88)",
+        "--line": "#7d8590",
+        "--text": "#f7f9fb",
+        "--mute": "#b9c0c9",
+        "--accent": "#d7dee8",
+        "--accent2": "#f2f6fb",
+        "--ok": "#c8ffe9",
+        "--bright": "#ffffff",
+        "--deep": "#101214",
+        "--mid": "#1d2126",
+        "--terminal": "rgba(10,11,12,.94)",
+        "--btn": "rgba(29,33,38,.9)",
+        "--btn-hover": "rgba(125,133,144,.55)",
+        "--glow": "rgba(215,222,232,.3)",
+        "--grid": "rgba(215,222,232,.06)",
+        "--stage": "rgba(4,4,5,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#ffffff",
+          "#d7dee8",
+          "#1d2126",
+          "225,235,245"
+        ],
+        "listening": [
+          "#f2fffa",
+          "#a5ffd8",
+          "#0d2e24",
+          "180,255,220"
+        ],
+        "speaking": [
+          "#ffffff",
+          "#e8eef5",
+          "#262c33",
+          "240,246,252"
+        ],
+        "thinking": [
+          "#f2f5ff",
+          "#aebfff",
+          "#1a2440",
+          "185,205,255"
+        ]
+      }
+    },
+    "bluegold": {
+      "label": "Blue and Gold",
+      "glow": 0.85,
+      "css": {
+        "--bg": "#02081c",
+        "--panel": "rgba(4,18,46,.87)",
+        "--line": "#2b50c8",
+        "--text": "#eef4ff",
+        "--mute": "#a3b8e8",
+        "--accent": "#4f7dff",
+        "--accent2": "#ffcf3d",
+        "--ok": "#ffe97a",
+        "--bright": "#d6e4ff",
+        "--deep": "#030c26",
+        "--mid": "#04103a",
+        "--terminal": "rgba(2,4,15,.92)",
+        "--btn": "rgba(6,20,64,.88)",
+        "--btn-hover": "rgba(43,80,200,.6)",
+        "--glow": "rgba(120,160,255,.35)",
+        "--grid": "rgba(140,170,255,.08)",
+        "--stage": "rgba(2,8,28,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#eef4ff",
+          "#5e8bff",
+          "#04103a",
+          "100,150,255"
+        ],
+        "listening": [
+          "#fffbe8",
+          "#ffcf3d",
+          "#40300a",
+          "255,215,100"
+        ],
+        "speaking": [
+          "#fff6d6",
+          "#ffb020",
+          "#4a3204",
+          "255,200,80"
+        ],
+        "thinking": [
+          "#eef4ff",
+          "#7aa2ff",
+          "#0a1c52",
+          "130,170,255"
+        ]
+      }
+    },
+    "rose": {
+      "label": "Rose/Black",
+      "glow": 0.85,
+      "css": {
+        "--bg": "#0d0207",
+        "--panel": "rgba(36,4,15,.87)",
+        "--line": "#c22a54",
+        "--text": "#fff0f3",
+        "--mute": "#eda3b5",
+        "--accent": "#ff4d6d",
+        "--accent2": "#ff8fa3",
+        "--ok": "#ffc2d1",
+        "--bright": "#ffe0e6",
+        "--deep": "#29040f",
+        "--mid": "#42081a",
+        "--terminal": "rgba(18,3,10,.92)",
+        "--btn": "rgba(66,8,26,.88)",
+        "--btn-hover": "rgba(194,42,84,.6)",
+        "--glow": "rgba(255,77,109,.35)",
+        "--grid": "rgba(255,77,109,.07)",
+        "--stage": "rgba(13,2,7,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#fff0f3",
+          "#ff5c7a",
+          "#42081a",
+          "255,110,140"
+        ],
+        "listening": [
+          "#fff6ec",
+          "#ffb03d",
+          "#463005",
+          "255,190,100"
+        ],
+        "speaking": [
+          "#fff0f2",
+          "#ff4d6d",
+          "#59091f",
+          "255,100,130"
+        ],
+        "thinking": [
+          "#f4f0ff",
+          "#9a8cff",
+          "#241a4d",
+          "170,160,255"
+        ]
+      }
+    },
+    "tealgold": {
+      "label": "Teal and Gold",
+      "glow": 0.8,
+      "css": {
+        "--bg": "#01140f",
+        "--panel": "rgba(3,35,28,.87)",
+        "--line": "#0f8a75",
+        "--text": "#eafffa",
+        "--mute": "#93d8c8",
+        "--accent": "#1fd6b5",
+        "--accent2": "#ffcf3d",
+        "--ok": "#ffe97a",
+        "--bright": "#d2fff2",
+        "--deep": "#04231b",
+        "--mid": "#06382c",
+        "--terminal": "rgba(2,18,13,.92)",
+        "--btn": "rgba(6,56,44,.88)",
+        "--btn-hover": "rgba(15,138,117,.6)",
+        "--glow": "rgba(31,214,181,.33)",
+        "--grid": "rgba(31,214,181,.07)",
+        "--stage": "rgba(1,20,15,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#ebfffa",
+          "#1fd6b5",
+          "#06382c",
+          "70,235,200"
+        ],
+        "listening": [
+          "#fffbe8",
+          "#ffcf3d",
+          "#40300a",
+          "255,215,100"
+        ],
+        "speaking": [
+          "#f2fffa",
+          "#2fe8c0",
+          "#07402f",
+          "110,255,215"
+        ],
+        "thinking": [
+          "#eef4ff",
+          "#6ea8ff",
+          "#14264d",
+          "140,180,255"
+        ]
+      }
+    },
+    "aurora": {
+      "label": "Aurora",
+      "glow": 0.8,
+      "css": {
+        "--bg": "#020d0a",
+        "--panel": "rgba(4,31,24,.87)",
+        "--line": "#1fa37a",
+        "--text": "#eafff6",
+        "--mute": "#9adbbd",
+        "--accent": "#3dffb0",
+        "--accent2": "#b78cff",
+        "--ok": "#a5ffd8",
+        "--bright": "#dcffef",
+        "--deep": "#031f16",
+        "--mid": "#06382a",
+        "--terminal": "rgba(2,18,13,.92)",
+        "--btn": "rgba(6,56,42,.88)",
+        "--btn-hover": "rgba(31,163,122,.6)",
+        "--glow": "rgba(61,255,176,.3)",
+        "--grid": "rgba(61,255,176,.07)",
+        "--stage": "rgba(2,13,10,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#ebfff5",
+          "#3dffb0",
+          "#06382a",
+          "90,255,180"
+        ],
+        "listening": [
+          "#f0f8ff",
+          "#6ee7ff",
+          "#0a2e4a",
+          "130,225,255"
+        ],
+        "speaking": [
+          "#f5fff8",
+          "#4dff9e",
+          "#07402a",
+          "120,255,170"
+        ],
+        "thinking": [
+          "#f8f0ff",
+          "#b78cff",
+          "#2a1060",
+          "190,150,255"
+        ]
+      }
+    },
+    "peacock": {
+      "label": "Peacock",
+      "glow": 0.8,
+      "css": {
+        "--bg": "#010d14",
+        "--panel": "rgba(3,32,46,.87)",
+        "--line": "#0e7d9c",
+        "--text": "#eafcff",
+        "--mute": "#93cbdd",
+        "--accent": "#19c2e6",
+        "--accent2": "#2fe8a8",
+        "--ok": "#a5ffe9",
+        "--bright": "#d2f7ff",
+        "--deep": "#021a24",
+        "--mid": "#06303d",
+        "--terminal": "rgba(2,20,28,.92)",
+        "--btn": "rgba(6,48,61,.88)",
+        "--btn-hover": "rgba(14,125,156,.6)",
+        "--glow": "rgba(25,194,230,.33)",
+        "--grid": "rgba(25,194,230,.07)",
+        "--stage": "rgba(1,13,20,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#ebfcff",
+          "#19c2e6",
+          "#06303d",
+          "70,210,245"
+        ],
+        "listening": [
+          "#ebfff5",
+          "#2fe8a8",
+          "#06382a",
+          "100,245,190"
+        ],
+        "speaking": [
+          "#f2fcff",
+          "#33ccff",
+          "#073a52",
+          "110,220,255"
+        ],
+        "thinking": [
+          "#f4f0ff",
+          "#9a7bff",
+          "#1e1060",
+          "170,150,255"
+        ]
+      }
+    },
+    "stark": {
+      "label": "Stark Reactor",
+      "glow": 0.95,
+      "css": {
+        "--bg": "#010812",
+        "--panel": "rgba(2,24,46,.86)",
+        "--line": "#1595cc",
+        "--text": "#eafcff",
+        "--mute": "#93d4f2",
+        "--accent": "#33ccff",
+        "--accent2": "#99f0ff",
+        "--ok": "#a5ffe9",
+        "--bright": "#d9f9ff",
+        "--deep": "#02182e",
+        "--mid": "#03304d",
+        "--terminal": "rgba(1,10,20,.92)",
+        "--btn": "rgba(3,48,77,.88)",
+        "--btn-hover": "rgba(10,95,143,.6)",
+        "--glow": "rgba(51,204,255,.4)",
+        "--grid": "rgba(51,204,255,.08)",
+        "--stage": "rgba(1,8,18,.55)"
+      },
+      "orb": {
+        "ready": [
+          "#f2fdff",
+          "#38c8ff",
+          "#03304d",
+          "80,210,255"
+        ],
+        "listening": [
+          "#f2fffb",
+          "#3dffd8",
+          "#03453f",
+          "90,255,215"
+        ],
+        "speaking": [
+          "#ffffff",
+          "#54d8ff",
+          "#064a7a",
+          "130,225,255"
+        ],
+        "thinking": [
+          "#f4f8ff",
+          "#7aa8ff",
+          "#122a5e",
+          "140,175,255"
+        ]
+      }
     }
   },
   "order": [
@@ -353,7 +1039,21 @@ window.JARVIS_UI_STYLES = {
     "gold",
     "emerald",
     "violet",
-    "mono"
+    "mono",
+    "magenta",
+    "cobalt",
+    "solar",
+    "glacier",
+    "ember",
+    "royal",
+    "gilded",
+    "silver",
+    "bluegold",
+    "rose",
+    "tealgold",
+    "aurora",
+    "peacock",
+    "stark"
   ],
   "personaStyles": {
     "jarvis": "classic",
@@ -492,6 +1192,32 @@ window.JARVIS_UI_STYLES = {
         "--bgimg": "radial-gradient(circle at 22% 26%, var(--mid) 0, transparent 46%), radial-gradient(circle at 79% 72%, var(--deep) 0, transparent 55%), radial-gradient(circle at 50% 42%, var(--mid) 0, var(--deep) 52%, var(--bg) 85%)",
         "--bgsize": "100% 100%, 100% 100%, 100% 100%"
       }
+    },
+    "neohead": {
+      "label": "Neo Holo Head",
+      "blurb": "The holographic head, refreshed: double counter-turning rings, a particle halo and a brighter scan sweep over rounded glass panels \u2014 the new face of the hologram, beside the classic head it grew from.",
+      "corners": "rounded",
+      "edge": "halo",
+      "button": "pill",
+      "ring": "double",
+      "background": "nebula",
+      "motion": "standard",
+      "motion_speed": 1.15,
+      "font_display": "\"Segoe UI\", Arial, sans-serif",
+      "font_body": "\"Segoe UI\", Consolas, sans-serif",
+      "css": {
+        "--radius": "16px",
+        "--btn-radius": "999px",
+        "--btn-clip": "none",
+        "--font-display": "\"Segoe UI\", Arial, sans-serif",
+        "--font-body": "\"Segoe UI\", Consolas, sans-serif",
+        "--panel-shadow": "0 12px 34px rgba(0,0,0,.5), 0 0 28px var(--glow)",
+        "--btn-shadow": "0 0 18px var(--glow)",
+        "--tracking": "5px",
+        "--grid-size": "42px",
+        "--bgimg": "radial-gradient(circle at 50% 28%, var(--mid) 0, transparent 55%), radial-gradient(circle at 82% 78%, var(--deep) 0, transparent 52%), radial-gradient(circle at 50% 42%, var(--mid) 0, var(--deep) 52%, var(--bg) 85%)",
+        "--bgsize": "100% 100%, 100% 100%, 100% 100%"
+      }
     }
   },
   "designOrder": [
@@ -499,7 +1225,8 @@ window.JARVIS_UI_STYLES = {
     "angular",
     "soft",
     "workbench",
-    "galaxy"
+    "galaxy",
+    "neohead"
   ],
   "personaDesigns": {
     "jarvis": "hologram",
@@ -509,6 +1236,17 @@ window.JARVIS_UI_STYLES = {
     "lilbear": "hologram"
   },
   "holograms": {
+    "orb": {
+      "label": "Original Jarvis Orb",
+      "blurb": "The original Jarvis: a smooth glass orb with swirling energy inside and the design's own reactor rings \u2014 the look Jarvis has always opened with, kept as a named face Solo can always pick by name.",
+      "core": "solid",
+      "rings": "design",
+      "particles": "none",
+      "waveform": "bars",
+      "spin": 1.0,
+      "pulse": 0.5,
+      "face": "orb"
+    },
     "classic": {
       "label": "Classic Orb",
       "blurb": "The smooth glass orb with swirling energy inside and the design's own rings \u2014 the hologram Jarvis ships with.",
@@ -517,7 +1255,19 @@ window.JARVIS_UI_STYLES = {
       "particles": "none",
       "waveform": "bars",
       "spin": 1.0,
-      "pulse": 0.5
+      "pulse": 0.5,
+      "face": "head"
+    },
+    "orbgyro": {
+      "label": "Gyro Orb",
+      "blurb": "The glass orb inside three tilted, precessing gyroscope rings, the voice drawn as one rippling ring \u2014 the Gyroscope Rings construction worn by an orb instead of the head.",
+      "core": "solid",
+      "rings": "gyroscope",
+      "particles": "none",
+      "waveform": "ring",
+      "spin": 1.25,
+      "pulse": 0.4,
+      "face": "orb"
     },
     "gyroscope": {
       "label": "Gyroscope Rings",
@@ -527,7 +1277,19 @@ window.JARVIS_UI_STYLES = {
       "particles": "none",
       "waveform": "ring",
       "spin": 1.25,
-      "pulse": 0.4
+      "pulse": 0.4,
+      "face": "head"
+    },
+    "orbparticle": {
+      "label": "Particle Orb",
+      "blurb": "The orb is hundreds of points on a Fibonacci sphere, turning slowly, with the voice bars as an EQ halo \u2014 Particle Sphere as a true orb.",
+      "core": "particles",
+      "rings": "none",
+      "particles": "sphere",
+      "waveform": "bars",
+      "spin": 0.8,
+      "pulse": 0.7,
+      "face": "orb"
     },
     "particle": {
       "label": "Particle Sphere",
@@ -537,7 +1299,19 @@ window.JARVIS_UI_STYLES = {
       "particles": "sphere",
       "waveform": "bars",
       "spin": 0.8,
-      "pulse": 0.7
+      "pulse": 0.7,
+      "face": "head"
+    },
+    "orbgalaxy": {
+      "label": "Galaxy Orb",
+      "blurb": "A spiral galaxy wheeling inside the orb's place \u2014 three arms of stars around a bright centre, dust drifting beyond one plain ring.",
+      "core": "galaxy",
+      "rings": "single",
+      "particles": "field",
+      "waveform": "bars",
+      "spin": 0.9,
+      "pulse": 0.5,
+      "face": "orb"
     },
     "galaxy": {
       "label": "Galaxy Core",
@@ -547,7 +1321,19 @@ window.JARVIS_UI_STYLES = {
       "particles": "field",
       "waveform": "bars",
       "spin": 0.9,
-      "pulse": 0.5
+      "pulse": 0.5,
+      "face": "head"
+    },
+    "orbwave": {
+      "label": "Voice Orb",
+      "blurb": "A small bright nucleus of an orb, and the voice itself drawn as one closed rippling ring around it \u2014 the quietest orb, all voice.",
+      "core": "nucleus",
+      "rings": "single",
+      "particles": "none",
+      "waveform": "ring",
+      "spin": 0.6,
+      "pulse": 0.85,
+      "face": "orb"
     },
     "waveform": {
       "label": "Waveform Ring",
@@ -557,7 +1343,19 @@ window.JARVIS_UI_STYLES = {
       "particles": "none",
       "waveform": "ring",
       "spin": 0.6,
-      "pulse": 0.85
+      "pulse": 0.85,
+      "face": "head"
+    },
+    "orbglyph": {
+      "label": "Glyph Orb",
+      "blurb": "The glass orb inside a turning ring of glyphs that scrambles, faster and faster, while Jarvis is thinking \u2014 Glyph Halo worn by an orb.",
+      "core": "solid",
+      "rings": "glyph",
+      "particles": "halo",
+      "waveform": "bars",
+      "spin": 0.7,
+      "pulse": 0.5,
+      "face": "orb"
     },
     "glyph": {
       "label": "Glyph Halo",
@@ -567,7 +1365,19 @@ window.JARVIS_UI_STYLES = {
       "particles": "halo",
       "waveform": "bars",
       "spin": 0.7,
-      "pulse": 0.5
+      "pulse": 0.5,
+      "face": "head"
+    },
+    "orbglobe": {
+      "label": "Globe Orb",
+      "blurb": "A rotating wireframe globe of latitude and longitude lines with orbiting nodes \u2014 the Wireframe Globe as the orb itself, no head.",
+      "core": "wireframe",
+      "rings": "single",
+      "particles": "halo",
+      "waveform": "none",
+      "spin": 0.7,
+      "pulse": 0.35,
+      "face": "orb"
     },
     "globe": {
       "label": "Wireframe Globe",
@@ -577,17 +1387,121 @@ window.JARVIS_UI_STYLES = {
       "particles": "halo",
       "waveform": "none",
       "spin": 0.7,
-      "pulse": 0.35
+      "pulse": 0.35,
+      "face": "head"
+    },
+    "orbsaturn": {
+      "label": "Saturn Orb",
+      "blurb": "A particle sphere wearing one wide, flat tilted ring \u2014 a little Saturn of light, unmistakably still an orb.",
+      "core": "particles",
+      "rings": "saturn",
+      "particles": "sphere",
+      "waveform": "bars",
+      "spin": 0.8,
+      "pulse": 0.6,
+      "face": "orb"
+    },
+    "orbface": {
+      "label": "Orb Face",
+      "blurb": "A face living in the orb: eyes and a mouth drawn on the glass of the Original Jarvis Orb, inside its reactor rings \u2014 an orb that is also a face.",
+      "core": "solid",
+      "rings": "design",
+      "particles": "none",
+      "waveform": "bars",
+      "spin": 1.0,
+      "pulse": 0.55,
+      "face": "hybrid"
+    },
+    "orbhead": {
+      "label": "3D Model Head",
+      "blurb": "The 3D-model head: Jarvis's wireframe holographic head \u2014 the model the app has always drawn \u2014 as a face you switch into. Its mouth moves while Jarvis speaks, it turns and looks toward you, and it is a woman's head when the voice is a woman's, a man's when the voice is a man's.",
+      "core": "solid",
+      "rings": "design",
+      "particles": "none",
+      "waveform": "bars",
+      "spin": 1.0,
+      "pulse": 0.5,
+      "face": "orbhead"
+    },
+    "holohead": {
+      "label": "Hololucent Head",
+      "blurb": "The 3D-model head rendered hololucent \u2014 holographic and translucent: a denser wireframe mesh, a glassier see-through face, an echo of light around the outline, dust drifting around it. It keeps the model head's rig: its mouth moves while Jarvis speaks, it turns and looks toward you, and it is a woman's head when the voice is a woman's, a man's when the voice is a man's.",
+      "core": "wireframe",
+      "rings": "design",
+      "particles": "halo",
+      "waveform": "bars",
+      "spin": 1.0,
+      "pulse": 0.5,
+      "face": "holohead"
+    },
+    "holorings": {
+      "label": "Hololucent Rings",
+      "blurb": "A hololucent design with no face at all: tilted translucent rings of light turning on different axes, see-through where they cross, dust drifting around them, the voice drawn as bars of light around the form.",
+      "core": "rings",
+      "rings": "none",
+      "particles": "halo",
+      "waveform": "bars",
+      "spin": 0.8,
+      "pulse": 0.55,
+      "face": "holoform"
+    },
+    "holowaves": {
+      "label": "Hololucent Waves",
+      "blurb": "A hololucent design of pure sound: concentric translucent waves rippling out from a bright heart of light \u2014 the voice travelling through glass.",
+      "core": "waves",
+      "rings": "none",
+      "particles": "none",
+      "waveform": "ring",
+      "spin": 1.0,
+      "pulse": 0.55,
+      "face": "holoform"
+    },
+    "holovoice": {
+      "label": "Hollow Voice",
+      "blurb": "No orb, no head \u2014 a hollow: just the voice itself, made visible as a band of light that breathes when Jarvis is quiet and dances while he speaks.",
+      "core": "waves",
+      "rings": "none",
+      "particles": "none",
+      "waveform": "bars",
+      "spin": 1.0,
+      "pulse": 0.6,
+      "face": "voice"
+    },
+    "reactor": {
+      "label": "Reactor Rings",
+      "blurb": "Tony's Jarvis, as an orb: concentric segmented rings and rotating dial arcs around a bright reactor core, a fine tick dial outside them, every ring turning at its own speed \u2014 the film's arc-reactor instrument, drawn fresh.",
+      "core": "solid",
+      "rings": "reactor",
+      "particles": "halo",
+      "waveform": "none",
+      "spin": 1.15,
+      "pulse": 0.55,
+      "face": "orb"
     }
   },
   "hologramOrder": [
+    "orb",
     "classic",
+    "orbgyro",
     "gyroscope",
+    "orbparticle",
     "particle",
+    "orbgalaxy",
     "galaxy",
+    "orbwave",
     "waveform",
+    "orbglyph",
     "glyph",
-    "globe"
+    "orbglobe",
+    "globe",
+    "orbsaturn",
+    "orbface",
+    "orbhead",
+    "holohead",
+    "holorings",
+    "holowaves",
+    "holovoice",
+    "reactor"
   ],
   "personaHolograms": {
     "jarvis": "classic",
@@ -596,11 +1510,33 @@ window.JARVIS_UI_STYLES = {
     "jocasta": "galaxy",
     "lilbear": "classic"
   },
+  "personaVoiceGenders": {
+    "jarvis": "man",
+    "ultron": "man",
+    "friday": "woman",
+    "jocasta": "woman",
+    "lilbear": "woman",
+    "edith": "woman",
+    "vision": "man",
+    "karen": "woman",
+    "oracle": "woman",
+    "gecko": "man",
+    "veronica": "woman",
+    "forge": "man",
+    "heimdall": "man",
+    "agata": "woman",
+    "wren": "woman",
+    "sage": "woman",
+    "nona": "woman",
+    "ada": "woman",
+    "maya": "woman",
+    "stark": "man"
+  },
   "state": {
     "mode": "persona",
     "style": "bear",
     "persona": "jarvis",
     "design": "hologram",
-    "hologram": "classic"
+    "hologram": "orb"
   }
 };

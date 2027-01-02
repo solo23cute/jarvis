@@ -540,7 +540,7 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
             d.ellipse([px - pr, py - pr, px + pr, py + pr],
                       fill=ring_c + (90 + (i * 29) % 140,))
 
-    if hid == "gyroscope":
+    if hid in ("gyroscope", "orbgyro"):
         core_dot(0.20)
         wave_ring(1.16)
         for k, tilt in enumerate((0.30, 0.52, 0.74)):
@@ -548,7 +548,7 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
             d.line(_ellipse_points(cx, cy, R * 1.30, R * 1.30 * tilt, rot),
                    fill=ring_c + (215 - 45 * k,),
                    width=max(2, int((4 - k) * SS)), joint="curve")
-    elif hid == "particle":
+    elif hid in ("particle", "orbparticle"):
         n = 240
         ga = math.pi * (3 - math.sqrt(5))
         for i in range(n):
@@ -563,7 +563,7 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
                       fill=ring_c + (int(50 + 180 * front),))
         core_dot(0.07)
         wave_bars()
-    elif hid == "galaxy":
+    elif hid in ("galaxy", "orbgalaxy"):
         for arm in range(3):
             for j in range(80):
                 fr = j / 80
@@ -578,7 +578,7 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
         wave_bars()
         single_ring(1.42)
         halo(30)
-    elif hid == "waveform":
+    elif hid in ("waveform", "orbwave"):
         core_dot(0.16)
         for k, tilt in enumerate((0.35, 0.60)):
             rot = ts * (0.8 - 0.3 * k) * (1 if k % 2 == 0 else -1) + k * 0.9
@@ -594,7 +594,7 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
                       fill=(235, 252, 255, 255))
         wave_ring(0.80)
         single_ring(1.42)
-    elif hid == "glyph":
+    elif hid in ("glyph", "orbglyph"):
         for k in range(7):
             rr = R * (0.34 + 0.09 * k)
             start = math.degrees(ts) * (26 + 7 * k) * (1 if k % 2 else -1) + k * 57
@@ -628,7 +628,7 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
                        anchor="mm")
         except Exception:
             pass
-    elif hid == "globe":
+    elif hid in ("globe", "orbglobe"):
         d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=ring_c + (220,),
                   width=max(2, int(2 * SS)))
         for lat in (-60, -30, 0, 30, 60):
@@ -653,12 +653,82 @@ def _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse)
                       fill=ring_c + (230,))
         single_ring(1.46)
         halo(24)
+    elif hid == "orbsaturn":
+        # The Saturn Orb: a particle sphere wearing one wide, flat
+        # tilted ring (Minhen96's Saturn morph shape as an orb).
+        n = 240
+        ga = math.pi * (3 - math.sqrt(5))
+        for i in range(n):
+            y = 1 - (i / (n - 1)) * 2
+            rad = math.sqrt(max(0.0, 1 - y * y))
+            th = ga * i + ts * 0.9
+            x, z = math.cos(th) * rad, math.sin(th) * rad
+            front = (z + 1) / 2
+            pr = (1.1 + 1.9 * front) * SS
+            px, py = cx + x * R, cy + y * R
+            d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                      fill=ring_c + (int(50 + 180 * front),))
+        core_dot(0.07)
+        d.line(_ellipse_points(cx, cy, R * 1.52, R * 1.52 * 0.30, -0.42),
+               fill=ring_c + (190,), width=max(2, int(3.2 * SS)),
+               joint="curve")
+        d.line(_ellipse_points(cx, cy, R * 1.66, R * 1.66 * 0.30, -0.42),
+               fill=ring_c + (120,), width=max(2, int(1.6 * SS)),
+               joint="curve")
+        wave_bars()
+    elif hid == "reactor":
+        # The Reactor Rings: Tony's-Jarvis version — concentric
+        # segmented rings turning at different speeds around the
+        # bright core, a counter-turning arc ring, readout pips and
+        # a fine tick dial outside them. Original drawing; design
+        # inspiration only, no copied artwork.
+        core_dot(0.20)
+        for b in range(36):
+            a0 = math.radians(b * 10) + ts * 0.30
+            d.arc([cx - R * 1.17, cy - R * 1.17, cx + R * 1.17,
+                   cy + R * 1.17], math.degrees(a0),
+                  math.degrees(a0) + 6.6,
+                  fill=ring_c + (235 if b % 3 == 0 else 120,),
+                  width=max(3, int(R * 0.055)))
+        for a_start, a_len in ((0.0, 2.2), (2.6, 0.7), (3.7, 1.4),
+                               (5.5, 0.5)):
+            a0 = a_start - ts * 0.52
+            d.arc([cx - R * 1.34, cy - R * 1.34, cx + R * 1.34,
+                   cy + R * 1.34], math.degrees(a0),
+                  math.degrees(a0 + a_len),
+                  fill=ring_c + (225,), width=max(2, int(3.5 * SS)))
+        d.ellipse([cx - R * 1.45, cy - R * 1.45, cx + R * 1.45,
+                   cy + R * 1.45], outline=ring_c + (130,),
+                  width=max(2, int(2 * SS)))
+        for dd in range(60):
+            if dd % 3 == 2:
+                continue
+            pa = dd * math.pi / 30 - ts * 0.12
+            px = cx + math.cos(pa) * R * 1.53
+            py = cy + math.sin(pa) * R * 1.53
+            pr = 1.6 * SS
+            d.ellipse([px - pr, py - pr, px + pr, py + pr],
+                      fill=ring_c + (200 if dd % 5 == 0 else 95,))
+        for j in range(120):
+            ta = math.pi * 2 * j / 120 + ts * 0.07
+            major = j % 10 == 0
+            tr = R * 1.66
+            tr1 = tr - R * (0.105 if major else 0.045)
+            d.line([cx + math.cos(ta) * tr1, cy + math.sin(ta) * tr1,
+                    cx + math.cos(ta) * tr, cy + math.sin(ta) * tr],
+                   fill=ring_c + (225 if major else 100,),
+                   width=max(2, int((2.4 if major else 1.5) * SS)))
+        halo(30)
 
 
 def _draw_orb_motion(d, cx, cy, R, SS, phase, state, ring_c, energy, pulse):
     """The moving parts: swirl arcs, core pulse, waveform, rings, ticks."""
     import math
-    if HOLOGRAM.get("id", "classic") != "classic":
+    if HOLOGRAM.get("id", "classic") not in ("classic", "orb", "orbface",
+                                             "orbhead"):
+        # The Original Jarvis Orb IS the classic composition, and the
+        # Orb Face / Orb Head wear it too (their faces are web-canvas
+        # drawings; the GUI's orb is the orb itself).
         _draw_orb_motion_holo(d, cx, cy, R, SS, phase, state,
                               ring_c, energy, pulse)
         return

@@ -7,20 +7,34 @@
 body.cyan{--bg:#00070a;--panel:#02141c;--line:#0e5a73;--red:#22d3ee;--hot:#a5f3fc;--text:#e6fbff;--muted:#8fc7d4;--accent:#22d3ee}
 body.violet{--bg:#07000f;--panel:#150324;--line:#5b21b6;--red:#a855f7;--hot:#e9d5ff;--text:#f5eaff;--muted:#c4a6e8;--accent:#a855f7}
 body.ultron{--bg:#0b0102;--panel:#20040a;--line:#8f0c1e;--red:#cf0f2e;--hot:#ff4d5e;--text:#ffeef0;--muted:#d98a94;--accent:#cf0f2e}
+body.magenta{--bg:#12020e;--panel:#26051c;--line:#d626b8;--red:#ff3fd4;--hot:#ff7ae6;--text:#fff0fa;--muted:#f0a6dd;--accent:#ff3fd4}
+body.cobalt{--bg:#02061a;--panel:#050f33;--line:#2b50c8;--red:#4f7dff;--hot:#7aa2ff;--text:#eef4ff;--muted:#a6b8f0;--accent:#4f7dff}
+body.solar{--bg:#140802;--panel:#2b1203;--line:#c85a12;--red:#ff7a2a;--hot:#ffb05e;--text:#fff6ec;--muted:#f0c4a6;--accent:#ff7a2a}
+body.glacier{--bg:#04141c;--panel:#082633;--line:#5eb8d6;--red:#a5ecff;--hot:#d8f7ff;--text:#f2fcff;--muted:#a8d4e6;--accent:#a5ecff}
+body.ember{--bg:#050200;--panel:#1c0d02;--line:#b34a08;--red:#ff6a1a;--hot:#ffa03d;--text:#fff3e8;--muted:#e8b48f;--accent:#ff6a1a}
+body.royal{--bg:#05010d;--panel:#150529;--line:#7c2bd6;--red:#9d3dff;--hot:#c07dff;--text:#f6efff;--muted:#c2a3ec;--accent:#9d3dff}
+body.gilded{--bg:#050400;--panel:#1a1502;--line:#a8860a;--red:#ffd21f;--hot:#ffe97a;--text:#fffae0;--muted:#ddc37a;--accent:#ffd21f}
+body.silver{--bg:#040405;--panel:#141518;--line:#7d8590;--red:#d7dee8;--hot:#f2f6fb;--text:#f7f9fb;--muted:#b9c0c9;--accent:#d7dee8}
+body.bluegold{--bg:#02081c;--panel:#04122e;--line:#2b50c8;--red:#4f7dff;--hot:#ffcf3d;--text:#eef4ff;--muted:#a3b8e8;--accent:#4f7dff}
+body.rose{--bg:#0d0207;--panel:#24040f;--line:#c22a54;--red:#ff4d6d;--hot:#ff8fa3;--text:#fff0f3;--muted:#eda3b5;--accent:#ff4d6d}
+body.tealgold{--bg:#01140f;--panel:#03231c;--line:#0f8a75;--red:#1fd6b5;--hot:#ffcf3d;--text:#eafffa;--muted:#93d8c8;--accent:#1fd6b5}
+body.aurora{--bg:#020d0a;--panel:#041f18;--line:#1fa37a;--red:#3dffb0;--hot:#b78cff;--text:#eafff6;--muted:#9adbbd;--accent:#3dffb0}
+body.peacock{--bg:#010d14;--panel:#03202e;--line:#0e7d9c;--red:#19c2e6;--hot:#2fe8a8;--text:#eafcff;--muted:#93cbdd;--accent:#19c2e6}
+body.stark{--bg:#010812;--panel:#02182e;--line:#1595cc;--red:#33ccff;--hot:#99f0ff;--text:#eafcff;--muted:#93d4f2;--accent:#33ccff}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace}
 body{padding:8px;max-width:980px;margin:auto}
 .top{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px 10px;background:var(--panel)}
 .logo{font-size:22px;letter-spacing:4px;font-weight:800}.dot{color:var(--red)}
 #clock{margin-left:auto;color:var(--hot);font-weight:700}
 button{background:#1a0303;color:var(--text);border:1px solid var(--line);padding:9px 10px;font:inherit;font-size:13px;cursor:pointer;border-radius:3px}
-body.cyan button,body.violet button{background:var(--panel)}
+body.cyan button,body.violet button,body.magenta button,body.cobalt button,body.solar button,body.glacier button,body.ember button,body.royal button,body.gilded button,body.silver button,body.bluegold button,body.rose button,body.tealgold button,body.aurora button,body.peacock button,body.stark button{background:var(--panel)}
 button:active,button.primary{background:var(--accent);color:#fff}
 .grid{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-top:8px}
 .panel{border:1px solid var(--line);background:var(--panel);padding:9px;min-height:0}
 .panel h2{margin:0 0 8px;font-size:13px;color:var(--hot);letter-spacing:1px;border-bottom:1px solid var(--line);padding-bottom:6px}
 .small{font-size:12px;color:var(--muted);line-height:1.55}.big{font-size:26px;font-weight:800}
 #orbWrap{position:relative;text-align:center;background:radial-gradient(circle at 50% 42%,#3d0505 0,#120202 55%,#050000 100%);overflow:hidden}
-body.cyan #orbWrap,body.violet #orbWrap{background:var(--panel)}
+body.cyan #orbWrap,body.violet #orbWrap,body.magenta #orbWrap,body.cobalt #orbWrap,body.solar #orbWrap,body.glacier #orbWrap,body.ember #orbWrap,body.royal #orbWrap,body.gilded #orbWrap,body.silver #orbWrap,body.bluegold #orbWrap,body.rose #orbWrap,body.tealgold #orbWrap,body.aurora #orbWrap,body.peacock #orbWrap,body.stark #orbWrap{background:var(--panel)}
 #orb{width:min(88vw,430px);height:min(88vw,430px)}
 #state{font-size:30px;letter-spacing:10px;font-weight:800;margin:2px 0 6px}
 .corner{position:absolute;color:var(--hot);font-size:11px;text-align:left}.tl{top:8px;left:10px}.tr{top:8px;right:10px}
@@ -29,7 +43,7 @@ body.cyan #orbWrap,body.violet #orbWrap{background:var(--panel)}
 #terminal b{color:var(--hot)}
 .inputRow{display:flex;gap:6px;margin-top:8px}
 input,select,textarea{flex:1;min-width:0;background:#0a0101;color:var(--text);border:1px solid var(--line);padding:10px;font:inherit}
-body.cyan input,body.violet input,body.cyan textarea,body.violet textarea{background:var(--bg)}
+body.cyan input,body.violet input,body.cyan textarea,body.violet textarea,body.magenta input,body.magenta textarea,body.cobalt input,body.cobalt textarea,body.solar input,body.solar textarea,body.glacier input,body.glacier textarea,body.ember input,body.ember textarea,body.royal input,body.royal textarea,body.gilded input,body.gilded textarea,body.silver input,body.silver textarea,body.bluegold input,body.bluegold textarea,body.rose input,body.rose textarea,body.tealgold input,body.tealgold textarea,body.aurora input,body.aurora textarea,body.peacock input,body.peacock textarea,body.stark input,body.stark textarea{background:var(--bg)}
 textarea{width:100%;min-height:110px}
 .approval{border:1px solid #a86b24;background:#261705;border-radius:10px;padding:12px;margin-top:10px}.approval strong{color:#ffd58a}.approval .task{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;color:var(--text)}
 .tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tabs button.on{background:var(--accent);color:#fff}
@@ -510,7 +524,7 @@ function drawOrb(){frame++;const c=320,R=250;ctx.clearRect(0,0,640,640);
 drawOrb();
 
 /* ---------- theme ---------- */
-const THEMES=[['bear','🐻 Bear'],['cyan','Classic Cyan'],['violet','Violet'],['ultron','🛡️ Ultron Crimson']];
+const THEMES=[['bear','🐻 Bear'],['cyan','Classic Cyan'],['violet','Violet'],['ultron','🛡️ Ultron Crimson'],['magenta','Magenta Pulse'],['cobalt','Cobalt Deep'],['solar','Solar Flare'],['glacier','Glacier'],['ember','🔥 Ember Orange/Black'],['royal','👑 Royal Purple/Black'],['gilded','🏆 Gilded Gold/Black'],['silver','⚪ Silver/Black'],['bluegold','🔷 Blue and Gold'],['rose','🌹 Rose/Black'],['tealgold','🟢 Teal and Gold'],['aurora','🌌 Aurora'],['peacock','🦚 Peacock'],['stark','⚛ Stark Reactor']];
 function applyTheme(){document.body.className=store.theme==='bear'?'':store.theme;
  $('themeBtn').textContent=(THEMES.find(t=>t[0]===store.theme)||THEMES[0])[1];}
 $('themeBtn').onclick=()=>{const i=THEMES.findIndex(t=>t[0]===store.theme);
@@ -1419,9 +1433,9 @@ function mswRender(state){
   for(const e of shelf.phone||[])rows.push({value:e.id,name:e.name+' — phone brain, '+e.size_gb+' GB, '+e.fits+(e.downloaded?', downloaded':', not downloaded')});
   mswFill('mswShelf',rows,'',r=>r.name);}
  const look=state.look||{};
- if(!look.error){mswFill('mswStyle',look.styles||[],(look.current||{}).style,s=>s.label);
-  mswFill('mswDesign',look.designs||[],(look.current||{}).design,s=>s.label);
-  mswFill('mswHologram',look.holograms||[],(look.current||{}).hologram,s=>s.label);}
+ if(!look.error){mswFill('mswStyle',(look.styles||[]).map(s=>({value:s.id,label:s.label})),(look.current||{}).style,s=>s.label);
+  mswFill('mswDesign',(look.designs||[]).map(s=>({value:s.id,label:s.label})),(look.current||{}).design,s=>s.label);
+  mswFill('mswHologram',(look.holograms||[]).map(s=>({value:s.id,label:s.label})),(look.current||{}).hologram,s=>s.label);}
  mswOut('Talking to '+state.persona_id+' on your computer. '+(per.list?per.list.length+' personas on the switcher.':'')
   +' Look: '+((look.current||{}).label||'')+', '+((look.current||{}).design_label||'')+', '+((look.current||{}).hologram_label||'')+' face.');}
 function mswLoad(){
@@ -1448,9 +1462,13 @@ function mswShelfDownload(){const id=$('mswShelf').value;
  mswPost({action:'shelf_download',model:id});}
 function mswLookGo(){
  if(!mswState){mswOut('Load the switcher first.');return;}
- mswPost({action:'look',kind:'style',name:$('mswStyle').value});
- setTimeout(()=>mswPost({action:'look',kind:'design',name:$('mswDesign').value}),400);
- setTimeout(()=>mswPost({action:'look',kind:'hologram',name:$('mswHologram').value}),800);}
+ // Capture all three picks first: every mswPost response re-renders
+ // the selects from the server state, which used to reset the design
+ // and face selects back before their delayed posts read them.
+ const style=$('mswStyle').value,design=$('mswDesign').value,hologram=$('mswHologram').value;
+ mswPost({action:'look',kind:'style',name:style});
+ setTimeout(()=>mswPost({action:'look',kind:'design',name:design}),400);
+ setTimeout(()=>mswPost({action:'look',kind:'hologram',name:hologram}),800);}
 function mComputer(){
  const out=$('mComputerOut');
  if(!store.pc.session){out.textContent='Connect to your computer first — tap Connect above, then Allow once on the computer.';return;}

@@ -150,6 +150,30 @@ Say **"become Ada"** (or "the programmer" / "the coder"), and
   **Ultron** project is Ultron himself, already in the roster.
 - judejulius/jarvis (GPL-3.0) ships Jarvis alone — no roster to add.
 
+## Stark, at Solo's request (2027-01-01)
+
+Solo asked for Tony as a brain she can switch to — "Stark's brain,
+and it talks like Stark." He is an original character written for
+her Jarvis (no film scripts, dialogue or assets): the inventor in
+the workshop — a brilliant engineer-inventor manner, fast, witty and
+confident, dry one-liners, who takes problems apart out loud, explains
+tech like he is sketching it in the air, and calls Solo "boss" the
+way a partner in the shop does. One JSON file in `personas/`, his own
+memory partition, the same safety invariant appended, like everyone.
+
+| Persona | Role (Solo's ask) | Voice | Memory | Deep Thought | Style defaults (colour / design / hologram) |
+|---|---|---|---|---|---|
+| **Stark** | The inventor — builds first, explains it in the air | Stark Quick | `stark` + shared | on | stark / hologram / reactor |
+
+**His look pairing:** the persona system already supports a
+persona's preferred look as its declared style defaults, so Stark's
+defaults pair him with the **Stark Reactor** colour style and the
+**Reactor Rings** face (design: Classic Hologram) — declared in his
+JSON and mirrored in `ui_styles.py`'s persona maps, exactly like the
+rest of the roster's defaults. Solo's own manual look pick still
+wins over any persona default, as always. Say **"become Stark"**
+(or "Tony", "Tony Stark", "the inventor") to switch to him.
+
 ## Ultron, honestly
 
 Ultron is a **character Jarvis plays for Solo**: dramatic, grandiose,
